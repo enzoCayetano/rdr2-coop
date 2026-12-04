@@ -45,6 +45,9 @@ namespace RDR2Coop.Mod
 
                 // Roughly centred over them, sitting on that point (text hangs down from y), over a black shadow.
                 float tx = x - name.Length * 0.00875f * scale, ty = y - 0.07f * scale;
+                // Never over the posse HUD's rows (upstream's check, kept with our markers).
+                var label = NameTag.Bounds(x, y, name.Length, scale, Ui.Aspect());
+                if (PosseHud.ScreenBounds is HudRect hud && hud.Intersects(label)) continue;
                 Ui.Text(name, tx + 1f / 1280f, ty + 1f / 720f, scale, Shadow, Ui.BodyFont);
                 Ui.Text(name, tx, ty, scale, Colour, Ui.BodyFont);
             }

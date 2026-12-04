@@ -1,4 +1,4 @@
-// No slow motion ([Gameplay] NoSlowMotion, beta 8.5; the testers' request, 13 Nov: slow motion from the weapon wheel,
+// No slow motion ([Gameplay] NoSlowMotion, only while [Gameplay] SharedSlowMotion=No (Mod/SlowMo.cs), beta 8.5; the testers' request, 13 Nov: slow motion from the weapon wheel,
 // Dead Eye and the like unsettles the mod): the game's menu slow-down (weapon wheel, satchel) is switched off and the
 // time scale is held at 1 every frame, so no game script can slow our game down. The menu slow-down stays off with
 // shared slow motion on too (Tick still runs then): a partner switching weapons must not slow everyone; the wheel's own
@@ -38,7 +38,7 @@ namespace RDR2Coop.Mod
             _menuSlowOff = menusOff;
             if (!On || SlowMo.On) return;   // shared slow motion sets the game's speed itself
             if (!_said) { _said = true; _startTick = System.Environment.TickCount; CoopScript.Log("no slow motion: the weapon wheel, Dead Eye and the like run at normal speed ([Gameplay] NoSlowMotion=No turns it off)"); }
-            if (Cutscenes.Playing || MissionProbe.InMissionScene || HUD.IS_PAUSE_MENU_ACTIVE() || DLC.GET_IS_LOADING_SCREEN_ACTIVE()) { _slow = false; _run = 0; _ratioSum = 0; return; }
+            if (PauseAll.Paused || Cutscenes.Playing || MissionProbe.InMissionScene || HUD.IS_PAUSE_MENU_ACTIVE() || DLC.GET_IS_LOADING_SCREEN_ACTIVE()) { _slow = false; _run = 0; _ratioSum = 0; return; }
             MISC.SET_TIME_SCALE(1f);
             float real = MISC.GET_SYSTEM_TIME_STEP(), game = MISC.GET_FRAME_TIME();
             if (real <= 0.0005f || real >= CappedAbove || unchecked(System.Environment.TickCount - _startTick) < StartGraceMs) return;   // a stutter or no clock: says nothing either way

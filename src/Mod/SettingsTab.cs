@@ -128,8 +128,11 @@ namespace RDR2Coop.Mod
             if (Save(t.Section, t.Key, now ? "Yes" : "No")) CoopScript.Log($"settings: {t.Section} {t.Key} = {(now ? "Yes" : "No")} (F10 > Settings)");
         }
 
-        static bool Save(string section, string key, string value)
+        /// <summary>Writes one setting and applies the file again (false: couldn't, and the player was told).
+        /// Before Register (no file yet) nothing is written.</summary>
+        public static bool Save(string section, string key, string value)
         {
+            if (_path == null) return false;
             try
             {
                 Ini.Set(_path, section, new Dictionary<string, string> { { key, value } });

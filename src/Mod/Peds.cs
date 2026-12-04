@@ -79,6 +79,24 @@ namespace RDR2Coop.Mod
 
         public static Vector3 Position(int ped) => ENTITY.GET_ENTITY_COORDS(ped, true, true);
 
+        public static bool TieOnGround(int ped)
+        {
+            // Index 1 selects the living human hogtie configuration. The knockout task reduces a
+            // healthy captive to 1 HP and can keep its restraint active through a cut-free request.
+            uint config = ENTITY._GET_OPTIMAL_CARRY_CONFIG(ped, 1);
+            if (config == 0) return false;
+            TASK.TASK_CARRIABLE(ped, config, 0, 0, 0);
+            ENTITY._SET_ENTITY_CARRYING_FLAG(ped, 1, true); // CAN_BE_CUT_FREE
+            return true;
+        }
+
+        public static void FreeOnGround(int ped)
+        {
+            if (ENTITY.GET_CARRIABLE_ENTITY_STATE(ped) > 3) return; // never interrupt a carrier or a cut in progress
+            TASK.CLEAR_PED_TASKS_IMMEDIATELY(ped, false, true);
+            TASK.UNHOGTIE_PED(ped, 0, 0, null, null, 0f);
+        }
+
         public static void Delete(int ped)
         {
             Ours.Remove(ped);
@@ -134,7 +152,7 @@ namespace RDR2Coop.Mod
 
             // Walking into something only it has here (a door closed in this game, a cart, a fence): it walks on the
             // spot until it's far behind (#98). Ordered to move but not moving for StuckMs: put it where it should be.
-            if (_stuck.Check(ped, CoopScript.ToNet(Position(ped)), gap, now))
+            if (!PauseAll.Paused && _stuck.Check(ped, CoopScript.ToNet(Position(ped)), gap, now))
             {
                 ENTITY._SET_ENTITY_COORDS_AND_HEADING(ped, target, heading, false, false, false);
                 _stuckCount++;

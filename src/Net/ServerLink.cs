@@ -41,6 +41,12 @@ namespace RDR2Coop.Net
         public byte HostId { get; private set; }
         public bool IAmHost => MyId != 0 && MyId == HostId;
         public List<RosterEntry> Roster { get; private set; } = new List<RosterEntry>();
+        // Traffic counters for the dev bridge's /net: packets from the server (counted on the main tick) and to it.
+        public long PacketsIn { get; private set; }
+        public long BytesIn { get; private set; }
+        long _packetsOut, _bytesOut;
+        public long PacketsOut => Interlocked.Read(ref _packetsOut);
+        public long BytesOut => Interlocked.Read(ref _bytesOut);
         public int LocalPort => ((IPEndPoint)_udp.Client.LocalEndPoint).Port;
 
         public event Action Joined;
@@ -176,7 +182,7 @@ namespace RDR2Coop.Net
             _lastPollTick = Environment.TickCount;
 
             while (_inbox.TryDequeue(out var msg))
-                if (msg.from.Equals(_server)) Handle(msg.data, nowMs);
+                if (msg.from.Equals(_server)) { PacketsIn++; BytesIn += msg.data.Length; Handle(msg.data, nowMs); }
 
             HelloIfDue(State == LinkState.Connected ? KeepaliveEveryMs : HelloEveryMs);
 
@@ -269,12 +275,14 @@ namespace RDR2Coop.Net
 
         // Hits matter more than positions: send each one twice, the receiver
         // drops the repeat by (sender, sequence).
-        public void SendHit(byte to, ushort entityId, short damage, int bone, uint weapon = 0)
+        public void SendHit(byte to, ushort entityId, short damage, int bone, uint weapon = 0) => SendTrackedHit(to, entityId, damage, bone, weapon);
+        public uint SendTrackedHit(byte to, ushort entityId, short damage, int bone, uint weapon = 0)
         {
-            if (State != LinkState.Connected || to == 0 || to == MyId) return;
+            if (State != LinkState.Connected || to == 0 || to == MyId) return 0;
             var data = Protocol.HitPacket(new Hit { Seq = ++_hitSeq, EntityId = entityId, Damage = damage, Bone = bone, Weapon = weapon }, to);
             Send(data);
             Send(data);
+            return _hitSeq;
         }
 
         public void SendParty(PartyMsg m) { if (State == LinkState.Connected) Send(Protocol.PartyPacket(m)); }
@@ -391,6 +399,7 @@ namespace RDR2Coop.Net
 
         void Send(byte[] data)
         {
+            Interlocked.Increment(ref _packetsOut); Interlocked.Add(ref _bytesOut, data.Length);
             Interlocked.Increment(ref _txPackets);
             Interlocked.Add(ref _txBytes, data.Length);
             try { _udp.Send(data, data.Length, _server); }

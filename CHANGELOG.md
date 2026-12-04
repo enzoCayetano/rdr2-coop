@@ -61,6 +61,25 @@ the server's relay.py together with the mod.
   in place (the menu stays open).
 - This fork installs updates and keeps logs by hand: no update check, no automatic install
   and no default log upload address.
+## 0.9.0-beta.22 (upstream features, 4 Dec 2026) - protocol 14
+
+- Bigger gunfights for guests: up to 192 of the host's people (was 48), out to 424 m (was 120 m). People in a
+  fight are sent first, mission enemies take on guests too, and a body has to read alive twice before it gets up.
+- A pause pauses everyone: any player's pause menu holds every game, with "<name> paused the game" on screen.
+  Play goes on when the menu closes, or 3 s after that player goes quiet. [Gameplay] HostPauseForAll.
+- Playing as a companion: a guest can wear the companion's face and outfit only while their own saves are
+  guarded. Off by default ([Gameplay] CompanionAppearance=Yes); it needs a two-PC check first.
+- Two to four players can take a repeatable free-roam job from the co-op menu. Clear a gang hideout for $35 each, or bring a wanted outlaw to the sheriff for $45 dead or $60 alive. A guest can request a job, finish the fight and deliver the bounty. Starting a story mission clears the encounter.
+- The posse HUD shows partner health, distance, downed alerts and companion roles. It displays the host's current short mission objective when the game supplies one. Routine co-op updates use the feed.
+- Guests can see an assigned companion's appearance on their own character. The mod restores their original appearance at cutscene handoff, on mission end or on disconnect.
+- F7 starts a timed revive beside a downed partner. Moving away or pressing F7 again cancels. Beside a healthy partner it opens an exchange for a tonic or six revolver rounds. Hosts can ask the group to rest or fast-travel; Y and N answer that vote. `]` toggles following the host's waypoint.
+- Guests receive hit feedback and kill confirmation. Nearby eligible enemies share targets across players, and optional difficulty scaling adjusts enemy health and accuracy (off by default, [Gameplay] DifficultyScale=Balanced or Hard). The owner replicates NPC lasso and hogtie state.
+- Nearby partners can share free-roam loot. Each player's shared-law setting controls whether a witnessed posse crime can make them an accomplice.
+- Protocol 14 adds optional notices 32-41 (pause, slow motion, objective text, kills, posse loot, shared law,
+  team support, companion appearance, ready checks, jobs). Testers can enable the localhost developer bridge and
+  watchdog, drive test clients over standard input, and run clean and lossy four-player checks.
+- Our own parts stay ours: the side-panel F10 menu and the game's notifications for co-op notes, the mission
+  leash, the mission ready check, and shared slow motion without the weapon wheel.
 
 ## 0.9.0-beta.21 (beta, 4 Dec 2026) - protocol 14
 - Dropped connections: a guest now waits 10 s of silence before leaving the session (was
@@ -222,7 +241,7 @@ let the mod update itself (`F10` twice > Update).
   punching finds no address either.
 
 ## 0.9.0-beta.17 (beta, 3 Dec 2026) - protocol 14
-- Direct CGNAT & double-router UDP hole punching (#4 — huge shout-out and thanks to
+- Direct CGNAT & double-router UDP hole punching (#4 â€” huge shout-out and thanks to
   @RAZORRZR0!): the host's server learns its port's internet address via STUN and F10
   shows it as "friends join direct (no Playit needed)"; a guest joining a public IP
   posts its STUN address to an ntfy.sh topic derived from the host's address and room
@@ -405,11 +424,11 @@ let the mod update itself (`F10` twice > Update).
 
 ## 0.9.0-beta.8.7 (beta, 29 Nov 2026) - protocol 14
 - Real bullets for the people you share: a partner's stand-in and a copied NPC
-  now fire actual (harmless-to-you) bullets — tracer, crack and impacts where
-  they land — instead of a muzzle flash and a borrowed carbine sound. What they
+  now fire actual (harmless-to-you) bullets â€” tracer, crack and impacts where
+  they land â€” instead of a muzzle flash and a borrowed carbine sound. What they
   hit is still decided only by the shooter's own game.
 - NPCs fight in every game ([Gameplay] Brawling): an NPC brawling with a
-  player — fists, knives, and animal attacks too — now has its copies fight
+  player â€” fists, knives, and animal attacks too â€” now has its copies fight
   that player (or their stand-in) everywhere, instead of the copy politely
   standing there. While you watch someone else's area your own melee defence
   is lowered, so a copy's swings don't hurt you twice (only the owner's game
@@ -422,10 +441,10 @@ let the mod update itself (`F10` twice > Update).
 - Greet, antagonize and defuse reach the real NPC ([Gameplay] Talk): doing one
   at a copy is passed to the owner's game, where the real NPC reacts (three
   insults and it may start a fight), and the copy turns to face you. Please
-  test: how well the game tells us you greeted a copy is still being checked —
+  test: how well the game tells us you greeted a copy is still being checked â€”
   if a greeting never lands, that's the known gap.
 - NPC explosions reach everyone: dynamite an NPC throws in the owner's game
-  now shows (and sounds) in the followers' games — before, it only hurt them
+  now shows (and sounds) in the followers' games â€” before, it only hurt them
   out of thin air.
 - Copied NPCs on horseback keep their weapons: a mounted copy now holds and
   fires its gun instead of riding unarmed.
@@ -443,7 +462,7 @@ let the mod update itself (`F10` twice > Update).
   instead of deleting it and spawning a new one.
 - Companion play (new, please test): in the host's story missions, each guest
   in the mission party plays one of the mission's companions (Dutch, Bill...)
-  on the host's screen — the companion rides, walks, aims and fires with the
+  on the host's screen â€” the companion rides, walks, aims and fires with the
   guest, and the mission still sees its own cast. [Gameplay] CompanionPlay=No
   switches it off.
 - Entity migration (testing, off by default): with [Gameplay] Bubbles=Yes and
