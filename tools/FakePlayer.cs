@@ -148,8 +148,8 @@
 //   "aim" holds a revolver and repeats 16 s: 6 s standing still aiming at you, 6 s walking the
 //   circle aiming at a point 30 m north of you, a shot every 1.5 s through both
 //   (flash and bang only: no bullets), then 4 s with the gun down.
-//   "reload" holds a revolver and repeats 12 s: walks, then reloads as it walks (its stand-in should
-//   stop and play the reload once), then walks again, then stands aiming north and reloads.
+//   "reload" holds a revolver and repeats 12 s: fires three shots at a point north, then reloads (its
+//   stand-in should stop and play the reload once), then walks, then stands aiming north and reloads.
 //   "drunk" sends its drunkenness as a notice: sober 10 s, 127 for 15 s, 255 for 15 s, then 20 s
 //   silent (its stand-in should sway, and be sober 15 s into the silence).
 //   "weapons" walks the circle holding a dozen weapons in turn, 12 s each, aiming north for the last 5 s of each gun
@@ -594,6 +594,7 @@ static class FakePlayer
         var park = mode.StartsWith("park") ? new ParkTest(mode == "park-stay") : null;
         string stancePhase = "", waypoint = null;
         string drunkSent = ""; long drunkSentMs = 0;
+        long reloadShotAt = 0; byte reloadShots = 0;
         long lastWaypointSent = 0;
         long lastBlast = 0; int blasts = 0; Vec3? blastAt = null;
         long lastScore = 0; int scoreRounds = 0;
@@ -977,16 +978,23 @@ static class FakePlayer
                         long t = now % 12000;
                         s.Weapon = ToolUtil.Joaat("weapon_revolver_cattleman");
                         bool aim = t >= 9000;
+                        bool shoot = t >= 1000 && t < 2800;   // three shots first, then the reload: how a revolver is emptied
                         s.Pose = (t >= 3000 && t < 5500) || aim ? PoseFlags.Reloading : PoseFlags.None;
-                        if (aim)
+                        if (aim || shoot)
                         {
                             s.Pose |= PoseFlags.Aiming;
                             s.AimAt = new Vec3(centre.X, centre.Y + 30, centre.Z + 1);
                             speed = 0f;
                         }
+                        if (shoot && now - reloadShotAt >= 600)
+                        {
+                            reloadShotAt = now;
+                            s.Shots = ++reloadShots;
+                        }
                         string phase = aim ? "standing, aiming north, reloading"
+                                     : shoot ? "firing at a point north (" + reloadShots % 256 + " shots sent)"
                                      : t < 3000 ? "walking"
-                                     : t < 5500 ? "reloading: it should stop and play the reload"
+                                     : t < 5500 ? "reloading after the shots: it should stop and play the reload"
                                      : "walking again";
                         if (phase != stancePhase) { stancePhase = phase; Console.WriteLine($"{DateTime.Now:HH:mm:ss} reload: {phase} (weapon {s.Weapon:X8}, pose {s.Pose})"); }
                     }
