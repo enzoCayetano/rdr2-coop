@@ -208,7 +208,7 @@ namespace RDR2Coop.Mod
             var host = hostState.Value;
             var me = Game.Player.Character;
             bool far = me.Position.DistanceTo(CoopScript.ToGame(host.Position)) > FarDistance;
-            if (sitOut && far) return;   // said no to this mission: no prompt, no black screen, no move
+            if (sitOut && far) { Show(); return; }   // said no to this mission: no prompt, no black screen, no move
             if (!far) _forced = false;
             // Non-blocking teleport settle / fade-out progression so OnTick never stalls on Script.Yield().
             if (_settlingMover != 0)
@@ -239,7 +239,11 @@ namespace RDR2Coop.Mod
             Near = !far;
 
             // Far from the host and about to be faded out or moved: ask first. Close by, we're in their world already.
-            bool wanted = far && !_hidden && !readyAsking, go = _prompt.Tick(wanted, now) || ((_goNow || _forced) && wanted);
+            // While the ready question is up its Y/N are the only answers: the party waits (no prompt, no fade, no
+            // move) until it's answered or over, and only a Y (BringToHost) moves us.
+            bool wanted = far && !_hidden;
+            if (wanted && readyAsking) return;
+            bool go = _prompt.Tick(wanted, now) || ((_goNow || _forced) && wanted);
             _goNow = false;
             if (wanted && !go)
             {

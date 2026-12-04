@@ -16,6 +16,7 @@ namespace RDR2Coop.Mod
         string _sent;
         long _sentMs = -LeashSetting.SendEveryMs, _lastSay;
         bool _held;
+        int _heldMover;
 
         /// <summary>Host, every tick: the leash setting to the party (again every few seconds, so a lost one heals).</summary>
         public void HostTick(ServerLink link, bool hosting, long now)
@@ -39,7 +40,7 @@ namespace RDR2Coop.Mod
         public void GuestTick(ServerLink link, PlayerState? host, bool member, bool sitOut, bool suspended, long now)
         {
             var me = Game.Player.Character;
-            if (me == null || !me.Exists() || !host.HasValue) { _rules.Tick(false, 0f); return; }
+            if (me == null || !me.Exists() || !host.HasValue) { _rules.Tick(false, 0f); Apply(new Vec3(0, 0, 0), 0f, LeashZone.Free); return; }
             var at = CoopScript.ToGame(host.Value.Position);
             float dx = me.Position.X - at.X, dy = me.Position.Y - at.Y;
             float distance = (float)System.Math.Sqrt(dx * dx + dy * dy);   // ground distance: a fall isn't being far
@@ -63,8 +64,9 @@ namespace RDR2Coop.Mod
             {
                 // Only the stop acts (the warnings are the note above). A driven vehicle keeps warnings only: it
                 // couldn't be held in a test seat to see it stop safely, and its 300 m prompt still applies.
-                if (_held && !vehicle) PED.SET_PED_MAX_MOVE_BLEND_RATIO(PED.IS_PED_ON_MOUNT(me) ? PED.GET_MOUNT(me) : me, 3f);
+                if (_held && _heldMover != 0 && Peds.Exists(_heldMover)) PED.SET_PED_MAX_MOVE_BLEND_RATIO(_heldMover, 3f);
                 _held = false;
+                _heldMover = 0;
                 return;
             }
             int mover = PED.IS_PED_ON_MOUNT(me) ? PED.GET_MOUNT(me) : me;
@@ -80,6 +82,7 @@ namespace RDR2Coop.Mod
             PED.SET_PED_MAX_MOVE_BLEND_RATIO(mover, away ? 0f : 3f);   // 3 is the game's own max (sprint)
             if (away) foreach (uint input in MoveAway) PAD.DISABLE_CONTROL_ACTION(0, input, false);
             _held = true;
+            _heldMover = mover;   // the horse too: we may get off before the stop lifts
         }
 
         /// <summary>Session over: nothing heard from the old host stays.</summary>
