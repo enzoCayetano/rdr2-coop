@@ -44,6 +44,7 @@ namespace RDR2Coop.Net
         Diving = 128,      // a dive: into water, or the sprinting dive (0.9.0-beta.8.4; older versions ignore it)
         Evading = 256,     // diving out of the way of a horse, wagon or train
         FriendlyFire = 512, // [Gameplay] FriendlyFire on in this game: partners only hurt each other when both have it (older versions ignore it)
+        Reloading = 32768, // the gun in the hand is being reloaded (src/Net/ReloadCue.cs). From the top down: upstream's next flag is 1024, so ours starts at the end
     }
 
     [Flags]

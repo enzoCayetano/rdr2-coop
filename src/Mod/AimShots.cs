@@ -41,6 +41,10 @@ namespace RDR2Coop.Mod
             if (!Visuals.Aiming) return;
             s.Shots = _shots;
             if (s.Weapon == 0) return;   // aiming empty-handed only picks someone to talk to
+            // The gun is being reloaded: their stand-in plays the reload (Puppet.ShowReload). Sent while
+            // not aiming too, since a reload usually happens with the gun down.
+            int ped = PLAYER.PLAYER_PED_ID();
+            if (ped != 0 && WEAPON.IS_WEAPON_A_GUN(s.Weapon) && PED.IS_PED_RELOADING(ped)) s.Pose |= PoseFlags.Reloading;
             int player = Game.Player.Handle;
             bool locked = PLAYER.IS_PLAYER_TARGETTING_ANYTHING(player);
             if (!locked && !PLAYER.IS_PLAYER_FREE_AIMING(player)) return;

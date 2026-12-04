@@ -238,6 +238,8 @@ namespace RDR2Coop.Mod
         }
         readonly Stance _stance = new Stance();   // their crouch, jumps, climbs and falls ([Visuals] Stance)
         readonly Emotes.Act _act = new Emotes.Act();   // the scenario it plays for its player
+        readonly ReloadCue _reload = new ReloadCue();   // their reload, once per reload (src/Net/ReloadCue.cs)
+        uint _reloadSaid;   // the weapon its reload was last logged for
 
         // Keeps Follow from overwriting a TASK_GRAPPLE lunge with Peds.Steer before contact.
         public void HoldForGrapple(int ms) { _grappleHoldUntil = System.DateTime.UtcNow.Ticks + ms * System.TimeSpan.TicksPerMillisecond; _lastTaskMs = 0; }
@@ -321,10 +323,39 @@ namespace RDR2Coop.Mod
             // started, else their aim, else plain following. Skipping stance and aim meanwhile is safe: both reset after a pause.
             if (Visuals.Emotes && Emotes.Play(_ped, s, now, _act)) { _lastTaskMs = 0; return; }   // sitting, leaning...: not steered meanwhile
             if (Carried.PickingUp) { _lastTaskMs = 0; return; }   // let TASK_CARRIABLE attach a shoulder load before steering overrides it
-            if (_stance.Show(_ped, s, now)) { _lastTaskMs = now; _standing = false; }   // a move plays: Steer only snaps it if it falls far behind
-            else if (_aim.OnFoot(_ped, s, now, ref _lastTaskMs)) return;   // aiming: its order walks it (a move that started plays out first)
+            bool stance = _stance.Show(_ped, s, now);   // a move plays: Steer only snaps it if it falls far behind
+            if (stance) { _lastTaskMs = now; _standing = false; }
+            bool reloading = ShowReload(s, now, !stance);
+            // The reload plays where they are: steering or the aim order would cancel it. A stand-in that
+            // has fallen far behind is steered instead (walking and reloading cannot be one order anyway).
+            if (reloading && Position.DistanceTo(CoopScript.ToGame(s.Position)) < Peds.TeleportDistance) { _lastTaskMs = 0; return; }
+            if (!stance && _aim.OnFoot(_ped, s, now, ref _lastTaskMs)) return;   // aiming: its order walks it (a move that started plays out first)
             if (PED.IS_PED_RAGDOLL(_ped)) { _lastTaskMs = 0; return; }
             _lastTaskMs = Peds.Steer(_ped, s.Position, s.Velocity, s.Heading, false, _lastTaskMs, ref _standing, now);
+        }
+
+        // Their reload, on this screen: the gun empties and fills again. One task per reload, and never
+        // a new native on a hold. True while it plays, so the caller leaves the stand-in standing.
+        // canStart: a stance move is playing, so this one waits until it ends.
+        bool ShowReload(PlayerState s, long now, bool canStart)
+        {
+            if (MissionProbe.InMissionScene || Cutscenes.Playing) return _reload.Playing;   // the scene takes no new native
+            uint held = Peds.CurrentWeapon(_ped);
+            bool ready = canStart && Visuals.Aiming && (WEAPON.IS_WEAPON_A_GUN(held) || WEAPON.IS_WEAPON_BOW(held));
+            if (_reload.Update((s.Pose & PoseFlags.Reloading) != 0, ready, now))
+            {
+                // A stand-in's shots never use ammo, so its gun is full and a full gun ignores the reload:
+                // the clip is emptied first, with the reserve held so the gun is loaded again after it.
+                WEAPON.SET_PED_INFINITE_AMMO(_ped, true, held);
+                WEAPON.SET_AMMO_IN_CLIP(_ped, held, 0);
+                TASK.TASK_RELOAD_WEAPON(_ped, true);
+                if (_reloadSaid != held)
+                {
+                    _reloadSaid = held;
+                    CoopScript.Log($"reload shown for weapon {held:X8}");
+                }
+            }
+            return _reload.Playing;
         }
 
         static unsafe uint PvpGroup()
@@ -408,7 +439,8 @@ namespace RDR2Coop.Mod
                 return;
             }
             _lastTaskMs = Peds.Steer(_horse, s.MountPosition, s.Velocity, s.MountHeading, true, _lastTaskMs, ref _horseStanding, now);
-            _aim.Mounted(_ped, s, now);
+            ShowReload(s, now, true);   // in the saddle too: the horse is steered, the rider is free to reload
+            if (!_reload.Playing) _aim.Mounted(_ped, s, now);
         }
 
         long _carryFarSince = -1, _lastCarryCatchUp;

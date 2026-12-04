@@ -24,6 +24,7 @@ static partial class NetTests
         Run("posse job stages, scoped payouts and seat changes", () => PosseJobTests.Run(Check));
         Run("posse job routes and bounty custody messages", () => BountyCarryTests.Run(Check));
         Run("posse HUD: partner health, role, direction and revive state", () => PosseHudTests.Run(Check));
+        Run("partner visuals: a reload plays once, and lets go", () => PartnerVisualTests.Run(Check));
         Run("dev bridge: game actions accept named commands and bounded arguments", () => DevActionTests.Run(Check));
         Run("new NPC copies: a few a frame, a few models loading", SpawnBudgetRules);
         Run("watchdog alerts on sustained stalls, drift, growing pools and leaked guards", () => CoopWatchdogTests.Run(Check));
@@ -5564,6 +5565,7 @@ static partial class NetTests
         var flags = Enum.GetValues(typeof(PoseFlags)).Cast<PoseFlags>().Select(f => (int)f).Where(f => f != 0).ToArray();
         Check(flags.Distinct().Count() == flags.Length && flags.All(f => (f & (f - 1)) == 0), "pose flags: one bit each, none twice");
         Check((int)PoseFlags.FriendlyFire == 512, "friendly fire flag stays 512");
+        Check((int)PoseFlags.Reloading == 32768, "reloading is the fork's own flag, from the top");
         Check(Protocol.Version == 14, "protocol stays 14");
     }
 

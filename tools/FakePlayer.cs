@@ -1,5 +1,5 @@
 // A stand-in second player for solo tests through the relay server.
-//   mono build/FakePlayer.exe <server> <port> <password> partner [walk|run|ride|park|park-stay|shoot|shoot-people|passenger|stance|aim|train|double|carry] [model]
+//   mono build/FakePlayer.exe <server> <port> <password> partner [walk|run|ride|park|park-stay|shoot|shoot-people|passenger|stance|reload|aim|train|double|carry] [model]
 //   mono build/FakePlayer.exe <server> <port> <password> owner
 //   mono build/FakePlayer.exe <server> <port> <password> partner passenger record <file>
 //   mono build/FakePlayer.exe <server> <port> <password> owner replay <file>
@@ -147,6 +147,8 @@
 //   "aim" holds a revolver and repeats 16 s: 6 s standing still aiming at you, 6 s walking the
 //   circle aiming at a point 30 m north of you, a shot every 1.5 s through both
 //   (flash and bang only: no bullets), then 4 s with the gun down.
+//   "reload" holds a revolver and repeats 12 s: walks, then reloads as it walks (its stand-in should
+//   stop and play the reload once), then walks again, then stands aiming north and reloads.
 //   "weapons" walks the circle holding a dozen weapons in turn, 12 s each, aiming north for the last 5 s of each gun
 //   (WeaponsMode below): its stand-in's hand should change once per weapon, never cycle.
 // park: tests their horse waiting where they leave it (ParkTest below); park-stay
@@ -942,6 +944,24 @@ static class FakePlayer
                         s.Pose = pose;
                         s.Position = s.Position + new Vec3(0, 0, up);
                         if (phase != stancePhase) { stancePhase = phase; Console.WriteLine($"{DateTime.Now:HH:mm:ss} stance: {phase}"); }
+                    }
+                    if (mode == "reload")
+                    {
+                        long t = now % 12000;
+                        s.Weapon = ToolUtil.Joaat("weapon_revolver_cattleman");
+                        bool aim = t >= 9000;
+                        s.Pose = (t >= 3000 && t < 5500) || aim ? PoseFlags.Reloading : PoseFlags.None;
+                        if (aim)
+                        {
+                            s.Pose |= PoseFlags.Aiming;
+                            s.AimAt = new Vec3(centre.X, centre.Y + 30, centre.Z + 1);
+                            speed = 0f;
+                        }
+                        string phase = aim ? "standing, aiming north, reloading"
+                                     : t < 3000 ? "walking"
+                                     : t < 5500 ? "reloading: it should stop and play the reload"
+                                     : "walking again";
+                        if (phase != stancePhase) { stancePhase = phase; Console.WriteLine($"{DateTime.Now:HH:mm:ss} reload: {phase}"); }
                     }
                     if (mode == "weapons")
                     {
