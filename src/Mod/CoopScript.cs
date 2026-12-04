@@ -109,6 +109,7 @@ namespace RDR2Coop.Mod
         MissionRecorder _missionRec;   // beta logs on: the memory of game scripts that start while we play, for mapping them (Net/MissionTape.cs)
         readonly MissionBlock _missionBlock = new MissionBlock();
         readonly MissionAssist _assist = new MissionAssist();
+        readonly MissionLeash _leash = new MissionLeash();   // in a story mission, movement away from the host is cut
         readonly MissionCompanion _companions = new MissionCompanion();   // guests play the mission's companions on the host's screen
         readonly PosseCombat _posse = new PosseCombat();   // enemies share their fire between the players; posse difficulty (beta.20)
         readonly Chat _chat = new Chat();
@@ -891,6 +892,15 @@ namespace RDR2Coop.Mod
 
             var me = Game.Player.Character;
             if (me == null || !me.Exists()) return;
+            if (MissionLeash.TestOn)   // spike (plan task 2): the leash round the point the test bridge set
+            {
+                var at = ToGame(MissionLeash.TestPoint);
+                float dx = me.Position.X - at.X, dy = me.Position.Y - at.Y;
+                float d = (float)System.Math.Sqrt(dx * dx + dy * dy);   // the ground distance, as Leash.Hold measures it
+                var zone = _leash.Tick(true, d);
+                _leash.Apply(MissionLeash.TestPoint, d, zone);
+                MissionLeash.SpikeLog(d, me.Position.Z - at.Z, zone);
+            }
             byte myId = _link.MyId;
             var myPos = ToNet(me.Position);
 
