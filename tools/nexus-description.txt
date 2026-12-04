@@ -28,7 +28,6 @@ Downloads
 
 Help and community
 
-- Discord: https://discord.gg/NAYzjAaQDs (help, screen-share fixes, people to play with, news)
 - Bugs with logs: https://github.com/BigCheeseThe3st/rdr2-coop/issues
 
 Installation instructions
