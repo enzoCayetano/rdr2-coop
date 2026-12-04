@@ -60,6 +60,7 @@ namespace RDR2Coop.Mod
                 if (level == 0 && (!known || had.Ped != p.Handle)) { _shown[kv.Key] = (p.Handle, level); continue; }
                 PED._SET_PED_DRUNKNESS(p.Handle, level > 0, level / 255f);
                 AUDIO.SET_PED_IS_DRUNK(p.Handle, level > 0);
+                CoopScript.Log($"drunk: partner {kv.Key}'s stand-in set to {level} of 255");
                 _shown[kv.Key] = (p.Handle, level);
             }
         }
