@@ -17,10 +17,14 @@ static class PartnerVisualTests
         check(!r.Update(false, true, 0) && !r.Playing, "not reloading");
         check(r.Update(true, true, 100) && r.Playing, "a reload starts");
         check(!r.Update(true, true, 200) && r.Playing, "once per reload");
-        check(!r.Update(false, true, 900) && !r.Playing, "over when theirs is");
-        check(r.Update(true, true, 1000), "the next reload plays too");
-        for (long ms = 1100; ms < 1000 + ReloadCue.PlayMs; ms += 100) r.Update(true, true, ms);
-        check(!r.Update(true, true, 1000 + ReloadCue.PlayMs) && !r.Playing, "a stuck flag lets go");
+        check(!r.Update(false, true, 900) && r.Playing, "theirs is over first: the stand-in started later and finishes its own");
+        check(!r.Update(false, true, 1000, done: true) && !r.Playing, "over when the stand-in is done");
+        check(r.Update(true, true, 1100), "the next reload plays too");
+        check(!r.Update(true, true, 1200, done: true) && !r.Playing && !r.Update(true, true, 1300), "done before theirs: not played twice");
+        r.Update(false, true, 1400);
+        check(r.Update(true, true, 1500), "and the one after that plays");
+        for (long ms = 1600; ms < 1500 + ReloadCue.PlayMs; ms += 100) r.Update(true, true, ms);
+        check(!r.Update(true, true, 1500 + ReloadCue.PlayMs) && !r.Playing, "a stuck flag lets go");
 
         var wait = new ReloadCue();
         wait.Update(false, false, 0);

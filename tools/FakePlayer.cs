@@ -977,9 +977,9 @@ static class FakePlayer
                     {
                         long t = now % 12000;
                         s.Weapon = ToolUtil.Joaat("weapon_revolver_cattleman");
-                        bool aim = t >= 9000;
+                        bool aim = t >= 7000;   // aiming for 2 s, then a reload with the gun already up
                         bool shoot = t >= 1000 && t < 2800;   // three shots first, then the reload: how a revolver is emptied
-                        s.Pose = (t >= 3000 && t < 5500) || aim ? PoseFlags.Reloading : PoseFlags.None;
+                        s.Pose = (t >= 3000 && t < 5500) || t >= 9000 ? PoseFlags.Reloading : PoseFlags.None;
                         if (aim || shoot)
                         {
                             s.Pose |= PoseFlags.Aiming;
@@ -991,7 +991,8 @@ static class FakePlayer
                             reloadShotAt = now;
                             s.Shots = ++reloadShots;
                         }
-                        string phase = aim ? "standing, aiming north, reloading"
+                        string phase = t >= 9000 ? "standing, aiming north, reloading"
+                                     : aim ? "standing, aiming north"
                                      : shoot ? "firing at a point north (" + reloadShots % 256 + " shots sent)"
                                      : t < 3000 ? "walking"
                                      : t < 5500 ? "reloading after the shots: it should stop and play the reload"
@@ -1137,7 +1138,7 @@ static class FakePlayer
                         s.Seat = 0;
                         s.Position = centre;
                     }
-                    else if (mode == "ride")
+                    else if (mode == "ride" || (mode == "reload" && args.Contains("mounted")))   // "reload mounted": the same round in the saddle
                     {
                         s.Flags = StateFlags.Mounted;
                         s.MountModel = horseModel;

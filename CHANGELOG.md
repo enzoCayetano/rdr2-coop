@@ -6,7 +6,7 @@ the server's relay.py together with the mod.
 ## Unreleased
 - Partner visuals from zzyrrup's fork (`zzyrrup/rdr2-coop`), rebuilt here: a partner who was behind
   still climbs once they catch up (it used to skip that climb and stop walking); a reloading gun shows
-  on their stand-in (once per reload, at most 2.5 s, in the saddle too); and their drunkenness shows on
+  on their stand-in (once per reload, at most 5 s, in the saddle too); and their drunkenness shows on
   it with the same depth they have. The last two follow [Visuals] Stance.
 - Mission complete card: when the host's main story mission is completed, everyone in the mission
   party sees one card with the time, the money each guest was paid, the posse's kills and headshots,

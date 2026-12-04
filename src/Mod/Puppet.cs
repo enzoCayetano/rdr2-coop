@@ -240,10 +240,11 @@ namespace RDR2Coop.Mod
         readonly Emotes.Act _act = new Emotes.Act();   // the scenario it plays for its player
         readonly ReloadCue _reload = new ReloadCue();   // their reload, once per reload (src/Net/ReloadCue.cs)
         uint _reloadSaid;   // the weapon its reload was last logged for
-        bool _infinite;     // its ammo reserve is held for the reload playing
-        uint _infiniteWeapon;
-        bool _reloadChecked;   // this reload's IS_PED_RELOADING was logged
-        long _reloadAt;        // when its task was issued
+        uint _reloadWeapon;    // the gun in its hand when this reload started
+        long _reloadAt;        // when its gun was ordered up
+        long _emptiedAt;       // when its clip was emptied (0: the gun isn't up yet)
+        bool _reloadSeen;      // the game has started the reload
+        const int TaskAimingGun = 357;   // active once the gun is up, on foot and in the saddle (seen in game, 1491.50)
 
         // Keeps Follow from overwriting a TASK_GRAPPLE lunge with Peds.Steer before contact.
         public void HoldForGrapple(int ms) { _grappleHoldUntil = System.DateTime.UtcNow.Ticks + ms * System.TimeSpan.TicksPerMillisecond; _lastTaskMs = 0; }
@@ -329,7 +330,7 @@ namespace RDR2Coop.Mod
             if (Carried.PickingUp) { _lastTaskMs = 0; return; }   // let TASK_CARRIABLE attach a shoulder load before steering overrides it
             bool stance = _stance.Show(_ped, s, now);   // a move plays: Steer only snaps it if it falls far behind
             if (stance) { _lastTaskMs = now; _standing = false; }
-            bool reloading = ShowReload(s, now, !stance);
+            bool reloading = ShowReload(s, now, !stance, false);
             // The reload plays where they are: steering or the aim order would cancel it. A stand-in that
             // has fallen far behind is steered instead (walking and reloading cannot be one order anyway).
             if (reloading && Position.DistanceTo(CoopScript.ToGame(s.Position)) < Peds.TeleportDistance) { _lastTaskMs = 0; return; }
@@ -338,47 +339,52 @@ namespace RDR2Coop.Mod
             _lastTaskMs = Peds.Steer(_ped, s.Position, s.Velocity, s.Heading, false, _lastTaskMs, ref _standing, now);
         }
 
-        // Their reload, on this screen: the gun empties and fills again. One task per reload, and never
-        // a new native on a hold. True while it plays, so the caller leaves the stand-in standing.
-        // canStart: a stance move is playing, so this one waits until it ends.
-        bool ShowReload(PlayerState s, long now, bool canStart)
+        // Their reload, on this screen: the gun comes up, its clip is emptied, and the game's own aim task loads it
+        // round by round. TASK_RELOAD_WEAPON is no use for this: it drops the gun, waits 3 s with no animation and fills
+        // the clip, while IS_PED_RELOADING says true all along. The clip is emptied only once the gun is up: in the
+        // saddle an empty gun that is still down gets that same reload without an animation.
+        // True while it plays, so the caller gives no other order. canStart: false while a stance move plays.
+        bool ShowReload(PlayerState s, long now, bool canStart, bool mounted)
         {
             if (MissionProbe.InMissionScene || Cutscenes.Playing) return _reload.Playing;   // the scene takes no new native
             uint held = Peds.CurrentWeapon(_ped);
-            bool ready = canStart && Visuals.Aiming && (WEAPON.IS_WEAPON_A_GUN(held) || WEAPON.IS_WEAPON_BOW(held));
-            if (_reload.Update((s.Pose & PoseFlags.Reloading) != 0, ready, now))
+            bool ready = canStart && Visuals.Aiming && WEAPON.IS_WEAPON_A_GUN(held);
+            bool done = _reload.Playing && ReloadDone(held, now);
+            if (_reload.Update((s.Pose & PoseFlags.Reloading) != 0, ready, now, done))
             {
-                _reloadChecked = false;
-                // A stand-in's shots never use ammo, so its gun is full and a full gun ignores the reload:
-                // the clip is emptied first, with the reserve held so the gun is loaded again after it.
-                // _MAKE_PED_RELOAD did nothing here (the game still said "reloading: false"); this task plays.
-                _infinite = true;
-                _infiniteWeapon = held;
-                WEAPON.SET_PED_INFINITE_AMMO(_ped, true, held);
-                int before = ClipOf(held);
-                bool emptied = WEAPON.SET_AMMO_IN_CLIP(_ped, held, 0);
-                if (_reloadSaid != held) CoopScript.Log($"reload: clip was {before}, set to 0: {emptied}, now {ClipOf(held)} (weapon {held:X8})");
-                _aim.StopAiming(_ped);   // an extended arm from the last aim would read as aiming through the reload
-                TASK.TASK_RELOAD_WEAPON(_ped, true);
+                _reloadWeapon = held;
                 _reloadAt = now;
-                if (_reloadSaid != held)
-                {
-                    _reloadSaid = held;
-                    CoopScript.Log($"reload shown for weapon {held:X8}");
-                }
+                _emptiedAt = 0;
+                _reloadSeen = false;
+                _aim.RaiseForReload(_ped, s, mounted);
             }
-            // Once per reload: does the game agree it is playing? (proof for the in-game check, and a clue if not)
-            if (_reload.Playing && now - _reloadAt >= 800 && !_reloadChecked)
+            else if (_reload.Playing && _emptiedAt == 0 && now - _reloadAt > 250   // the order has had time to start
+                     && (TASK.GET_IS_TASK_ACTIVE(_ped, TaskAimingGun) || now - _reloadAt > 1500))
             {
-                _reloadChecked = true;
-                CoopScript.Log($"reload: the game says its stand-in is reloading {Reloading()} (weapon {held:X8})");
-            }
-            if (_infinite && !_reload.Playing)   // the reserve was only held for the reload
-            {
-                _infinite = false;
-                WEAPON.SET_PED_INFINITE_AMMO(_ped, false, _infiniteWeapon);
+                _emptiedAt = now;
+                WEAPON.SET_AMMO_IN_CLIP(_ped, held, 0);
             }
             return _reload.Playing;
+        }
+
+        // The stand-in's own reload is over, never started, or its gun was swapped. Logged once per weapon: rounds going
+        // in one after another are the proof that the animation plays (IS_PED_RELOADING is not).
+        bool ReloadDone(uint held, long now)
+        {
+            if (held != _reloadWeapon) return true;
+            if (_emptiedAt == 0) return false;
+            if (PED.IS_PED_RELOADING(_ped))
+            {
+                _reloadSeen = true;
+                int clip = ClipOf(held);
+                if (clip > 0 && _reloadSaid != held)
+                {
+                    _reloadSaid = held;
+                    CoopScript.Log($"reload shown for weapon {held:X8}: {clip} in the clip {now - _emptiedAt} ms after it was emptied, still loading");
+                }
+                return false;
+            }
+            return _reloadSeen || now - _emptiedAt > 500;
         }
 
         unsafe int ClipOf(uint weapon)
@@ -386,12 +392,6 @@ namespace RDR2Coop.Mod
             int ammo = -1;
             WEAPON.GET_AMMO_IN_CLIP(_ped, &ammo, weapon);
             return ammo;
-        }
-
-        bool Reloading()
-        {
-            try { return PED.IS_PED_RELOADING(_ped); }
-            catch (System.Exception) { return false; }
         }
 
         static unsafe uint PvpGroup()
@@ -475,7 +475,7 @@ namespace RDR2Coop.Mod
                 return;
             }
             _lastTaskMs = Peds.Steer(_horse, s.MountPosition, s.Velocity, s.MountHeading, true, _lastTaskMs, ref _horseStanding, now);
-            ShowReload(s, now, true);   // in the saddle too: the horse is steered, the rider is free to reload
+            ShowReload(s, now, true, true);   // in the saddle too: the horse is steered, the rider is free to reload
             if (!_reload.Playing) _aim.Mounted(_ped, s, now);
         }
 

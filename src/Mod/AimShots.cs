@@ -186,18 +186,21 @@ namespace RDR2Coop.Mod
             if (Peds.Exists(ped)) TASK.CLEAR_PED_SECONDARY_TASK(ped);
         }
 
-        // The aim pose is taken back, the reload task left alone: the aim at a coordinate is a secondary
-        // task and its extended arm stayed on top of the reload (only the reload played underneath).
-        public void StopAiming(int ped)
+        // For their reload (Puppet.ShowReload): the gun is raised by one order that then stays, since a new order
+        // cuts the reload short. Taken over by OnFoot, Steer or Mounted once the reload is done.
+        public void RaiseForReload(int ped, PlayerState s, bool mounted)
         {
-            _mountAiming = false;
-            _aiming = false;
-            _still = false;
-            _aimedEntity = 0;
-            if (!Peds.Exists(ped)) return;
-            TASK.CLEAR_PED_SECONDARY_TASK(ped);   // the standing aim gun at coord
-            PED.SET_PED_CONFIG_FLAG(ped, 13, false);   // PCF_ForcedAim
+            bool up = !mounted && _aiming && _still;   // it stands aiming already
+            PED.SET_PED_CONFIG_FLAG(ped, 13, false);   // PCF_ForcedAim would keep the arm out
             PED.SET_PED_USING_ACTION_MODE(ped, false, -1, "DEFAULT_ACTION");
+            _aiming = _still = false;
+            _aimedEntity = 0;
+            _mountAiming = mounted;   // Mounted then ends this order, or renews it
+            _mountRenewMs = 0;
+            if (up) return;
+            var at = (s.Pose & PoseFlags.Aiming) != 0 && Vec3.Distance(CoopScript.ToNet(Peds.Position(ped)), s.AimAt) >= 1f
+                ? CoopScript.ToGame(s.AimAt) : Gunfire.HipFireTarget(s.Position, s.Heading);
+            TASK.TASK_AIM_GUN_AT_COORD(ped, at, mounted ? ReloadCue.PlayMs : -1, !mounted, false);
         }
 
         bool Stop(int ped, ref long lastTaskMs)
