@@ -39,6 +39,7 @@ namespace RDR2Coop.Mod
         int _settlingMover;
         Vector3 _settleTarget;
         bool _hostOff;         // the host switched the party off: don't start it again until they switch it on
+        bool _forced;          // the ready check said yes: go to the host without asking
         readonly FollowPrompt _prompt = new FollowPrompt();
         bool _hidden;          // our screen is faded and we are frozen for the host's cutscene
         int _lastCash = -1;
@@ -50,6 +51,8 @@ namespace RDR2Coop.Mod
         public bool IsHosting => _mode == Mode.Hosting;
         /// <summary>Who's in (host side): companion play assigns each of them a mission ped.</summary>
         public IReadOnlyCollection<byte> Members => _members;
+        /// <summary>Y on the ready check: brought to the host without the question (as if accepted).</summary>
+        public void BringToHost() { _forced = true; }
         public string Status => _mode == Mode.Hosting ? $"mission party on ({_members.Count} with you)"
                               : _mode == Mode.Member ? (_prompt.Asking ? "asked to go to the host (Y/N)" : "in the host's mission party")
                               : _hostOff ? "mission party off" : "no mission party";
@@ -156,8 +159,9 @@ namespace RDR2Coop.Mod
             }
         }
 
-        // hostState: the host's latest state (null if we have none yet).
-        public void Tick(ServerLink link, PlayerState? hostState, long now)
+        // hostState: the host's latest state (null if we have none yet). sitOut: we said N to this mission;
+        // readyAsking: the ready question is up, so its own Y/N answer first.
+        public void Tick(ServerLink link, PlayerState? hostState, long now, bool sitOut, bool readyAsking)
         {
             _lastNow = now;
             if (HostWorld.Swapping) return;   // the host's story is being swapped in: the screen and the player are the restore's
@@ -202,6 +206,10 @@ namespace RDR2Coop.Mod
             if (Activities.Busy) { Show(); _prompt.Tick(false, now); return; }   // in a mini-game or activity: no fades or moves till it's over
 
             var host = hostState.Value;
+            var me = Game.Player.Character;
+            bool far = me.Position.DistanceTo(CoopScript.ToGame(host.Position)) > FarDistance;
+            if (sitOut && far) return;   // said no to this mission: no prompt, no black screen, no move
+            if (!far) _forced = false;
             // Non-blocking teleport settle / fade-out progression so OnTick never stalls on Script.Yield().
             if (_settlingMover != 0)
             {
@@ -228,12 +236,10 @@ namespace RDR2Coop.Mod
             }
             // A host who's down or dead isn't in a cutscene, whatever their screen shows: we stay free to revive them.
             bool hostHidden = (host.Flags & (StateFlags.InCutscene | StateFlags.ScreenFaded)) != 0 && (host.Flags & (StateFlags.Downed | StateFlags.Dead)) == 0;
-            var me = Game.Player.Character;
-            bool far = me.Position.DistanceTo(CoopScript.ToGame(host.Position)) > FarDistance;
             Near = !far;
 
             // Far from the host and about to be faded out or moved: ask first. Close by, we're in their world already.
-            bool wanted = far && !_hidden, go = _prompt.Tick(wanted, now) || (_goNow && wanted);
+            bool wanted = far && !_hidden && !readyAsking, go = _prompt.Tick(wanted, now) || ((_goNow || _forced) && wanted);
             _goNow = false;
             if (wanted && !go)
             {
@@ -312,6 +318,7 @@ namespace RDR2Coop.Mod
                 CAM.DO_SCREEN_FADE_IN(800);
             }
             _rewardResendAmount = 0;
+            _forced = false;
             Show();
             _members.Clear();
             _prompt.Reset();

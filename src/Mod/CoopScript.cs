@@ -110,6 +110,7 @@ namespace RDR2Coop.Mod
         readonly MissionBlock _missionBlock = new MissionBlock();
         readonly MissionAssist _assist = new MissionAssist();
         readonly MissionLeash _leash = new MissionLeash();   // in a story mission, movement away from the host is cut
+        readonly ReadyUp _ready = new ReadyUp();   // "are you coming?" before the host's mission
         readonly MissionCompanion _companions = new MissionCompanion();   // guests play the mission's companions on the host's screen
         readonly PosseCombat _posse = new PosseCombat();   // enemies share their fire between the players; posse difficulty (beta.20)
         readonly Chat _chat = new Chat();
@@ -241,6 +242,9 @@ namespace RDR2Coop.Mod
                                          () => _updater?.MenuLabel, () => { if (_updater?.IsInstalled == true && _browser.IsOpen) _browser.Toggle(); _updater?.Begin(); });
             _spectate.Key = _teleportKey; ServerBrowser.Extras.Add(new MenuExtra(() => _spectate.MenuLabel, () => _spectate.MenuAct(), help: () => "Watch a partner through their camera while you're down or dead."));
             ServerBrowser.Extras.Add(new MenuExtra(() => _emotes.MenuLabel(_link), () => _emotes.Open(), help: () => "Wave, tip your hat, point, clap and more. Your partners see it."));
+            ServerBrowser.Extras.Add(new MenuExtra(() => _link == null || !_link.IAmHost || !_party.IsHosting || MissionProbe.StoryMission ? null : "Ask who's ready",
+                () => { _ready.Ask(_clock.ElapsedMilliseconds); Say("Co-op: asking who's ready"); },
+                help: () => "Asks everyone in the mission party if they're coming to your next mission (Y ready, N sit it out). It also asks by itself when you come near one of your mission markers; you can start any time."));
             // Not while we're in the host's story as a guest: our own story comes back through this version's leave.
             ServerBrowser.Extras.Add(new MenuExtra(() => _hostWorld?.InHostStory == true ? null : _updater?.SwitchLabel, () => { if (_hostWorld?.InHostStory != true) _updater?.Switch(); }, MenuExtra.More, () => _updater?.SwitchHelp));
             ServerBrowser.Extras.Add(new MenuExtra(() => _hostWorld?.InHostStory == true ? null : _updater?.RcLabel, () => { if (_hostWorld?.InHostStory != true) _updater?.SwitchRc(); }, MenuExtra.More, () => _updater?.RcHelp));
@@ -483,6 +487,7 @@ namespace RDR2Coop.Mod
                 if (n.Kind == NoticeKind.Campfire) { _campfires.OnNotice(from, n.Text, _clock.ElapsedMilliseconds); return; }
                 if (n.Kind == NoticeKind.SlowMo) { SlowMo.OnNotice(from, n.Text, _clock.ElapsedMilliseconds); return; }
                 if (n.Kind == NoticeKind.Leash) { _leash.OnNotice(from, n.Text, _link, _clock.ElapsedMilliseconds); return; }
+                if (n.Kind == NoticeKind.Ready) { _ready.OnNotice(from, n.Text, _link, _party, _clock.ElapsedMilliseconds); return; }
                 if (n.Kind == NoticeKind.HorseStow)
                 {
                     int mp = PLAYER.PLAYER_PED_ID();
@@ -625,6 +630,7 @@ namespace RDR2Coop.Mod
             _cutscenes.Stop("session ended");
             _dialogue.Stop("session ended");
             _leash.Clear();
+            _ready.Clear();
             _mirror.Clear();
             ClearBubbleMirrors();
             _owned.Clear();   // migration loans: the mirrors' Clear already handed the peds back
@@ -1261,7 +1267,12 @@ namespace RDR2Coop.Mod
 
             PlayerState? hostState = _remotes.TryGetValue(_link.HostId, out var hr) && hr.HasLast ? hr.Last : (PlayerState?)null;
             Trace("tick: party");
-            _party.Tick(_link, TableGames.Busy ? null : hostState, now);   // at a table: no fading or fetching us
+            // The ready check first: its Y/N answers and its "brought to the host" come before the party's own prompt.
+            bool readyFree = !MissionProbe.StoryMission && !MissionProbe.InMissionScene && !_down.IsDown && !Activities.Busy;
+            if (_link.IAmHost) _ready.HostTick(_link, _party, _assist.HostMarkers, readyFree, now);
+            else _ready.GuestTick(_link, _party, !_down.IsDown && !Activities.Busy && !TableGames.Busy, now);
+            bool sitOut = _ready.SitOut(hostState);
+            _party.Tick(_link, TableGames.Busy ? null : hostState, now, sitOut, _ready.Asking(now));   // at a table: no fading or fetching us
             // The mission leash: the host's setting to the party, and our own stop round them in their mission.
             bool hostUnavailable = hostState.HasValue && (hostState.Value.Flags & (StateFlags.Dead | StateFlags.InCutscene | StateFlags.ScreenFaded)) != 0;
             bool vehiclePassenger = false;
@@ -1275,7 +1286,7 @@ namespace RDR2Coop.Mod
                 || PED.IS_PED_IN_ANY_TRAIN(me.Handle) || vehiclePassenger || RideDouble.With != 0
                 || Activities.Busy || TableGames.Busy || HostWorld.Swapping || MissionProbe.InMissionScene || Cutscenes.Playing || _party.Blacked;
             if (_link.IAmHost) _leash.HostTick(_link, _party.IsHosting, now);
-            else _leash.GuestTick(_link, hostState, _party.IsMember, false, leashSuspended, now);
+            else _leash.GuestTick(_link, hostState, _party.IsMember, sitOut, leashSuspended, now);
             Trace("tick: cutscenes");
             if (_link.IAmHost) _cutscenes.HostTick(_link, _owned, _missionProbe.Running ?? _missionProbe.Intro ?? MissionProbe.TestMission, _party.IsHosting, now);
             else _cutscenes.GuestTick(_party.IsMember && _party.Near, bubble ? BubbleMirror(_link.HostId) : _mirror, id => _remotes.TryGetValue(id, out var cr) && cr.Puppet != null && cr.Puppet.Exists ? cr.Puppet.Handle : 0, _link.HostId, now, hostState.HasValue && (hostState.Value.Flags & StateFlags.InCutscene) != 0);
@@ -1698,6 +1709,7 @@ namespace RDR2Coop.Mod
                 return;
             }
             if (_ride.OnKey(e.KeyCode)) return;
+            if (!Activities.Busy && _ready.OnKey(e.KeyCode, _party, _clock.ElapsedMilliseconds)) return;   // the ready question's Y/N
             if (!Activities.Busy && _assist.OnKey(e.KeyCode)) return;
             if (e.KeyCode == Keys.Y || e.KeyCode == Keys.N) _party.OnKey(e.KeyCode, _link, _clock.ElapsedMilliseconds);
             if (e.KeyCode == _statusKey)
