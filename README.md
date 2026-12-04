@@ -26,7 +26,16 @@ Everything from upstream and Erekle's fork, plus:
 - **Settings in the menu**: the everyday ini settings are rows in the F10 Settings tab and save
   as you change them.
 - **Partners see me as**: pick the story character your partners see you as.
-- **Shared slow motion**: one player's Dead Eye slows every game.
+- **Shared slow motion**: one player's Dead Eye slows every game (the weapon wheel stays at normal
+  speed; off by default).
+- **Erekle's beta.22 features**, merged in full: bigger gunfights for guests (192 sent people out
+  to 424 m, mission enemies fight guests), a pause pauses everyone, mission scene following, the
+  posse HUD, gang hideout and posse bounty jobs, shared free-roam loot, opt-in shared law, timed
+  revives and supplies, the group rest/fast-travel vote, and the opt-in localhost dev bridge and
+  watchdog. `FORK.md` has the defaults this fork keeps and the message numbers.
+- **Four BigCheese 0.9.1-beta.4 fixes**, ported by hand: the short script read that threw every
+  tick, partners stuck walking on the spot, story saves found outside Documents, and the
+  mudtown3b recording that crashed the game. Thanks, BigCheese.
 
 Inherited from Erekle's fork: mission dialogue for guests, mission objectives on their maps,
 UDP hole punching and Playit/Tailscale support, friendly fire, tackling, shared campfires.

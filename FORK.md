@@ -1,6 +1,6 @@
 # RDR2 Co-op (Enzo's fork)
 
-A fork of [Erekle's fork](https://github.com/Erekle2909/rdr2-coop) at 0.9.0-beta.21, itself a
+A fork of [Erekle's fork](https://github.com/Erekle2909/rdr2-coop) at 0.9.0-beta.22, itself a
 fork of [BigCheeseThe3st/rdr2-coop](https://github.com/BigCheeseThe3st/rdr2-coop) started from
 its 0.9.0-beta.8.7 source. Maintained by enzoCayetano. All credit for the original mod to its
 author; this fork isn't made or supported by either upstream.
@@ -18,7 +18,17 @@ it, so the parts below are where this fork goes its own way.
 - **Settings in the menu.** Everyday ini settings are rows in the F10 Settings tab, saved as they
   change (`src/Mod/SettingsTab.cs`).
 - **Partners see me as.** Pick the story character your partners see you as.
-- **Shared slow motion.** One player's Dead Eye slows every game.
+- **Shared slow motion.** One player's Dead Eye slows every game. Off by default; the weapon wheel
+  and satchel stay at normal speed, which is where this fork's version differs from Erekle's and
+  upstream's.
+- **Erekle's beta.22 features** (merged in full, on top of the above): bigger gunfights for guests
+  (192 sent people out to 424 m, mission enemies fight guests), a pause pauses everyone, mission
+  scene following, the posse HUD, gang hideout and posse bounty jobs, shared free-roam loot and
+  opt-in shared law, timed revives and supply sharing, the group rest/fast-travel vote, and the
+  opt-in localhost dev bridge and watchdog.
+- **Four BigCheese 0.9.1-beta.4 fixes, ported by hand** (not merged): the short script read that
+  threw every tick, partners stuck walking on the spot, story saves found outside Documents, and
+  the mudtown3b recording that crashed the game.
 
 ## What differs from upstream (inherited from Erekle's fork)
 
@@ -47,19 +57,33 @@ it, so the parts below are where this fork goes its own way.
 - A hit on a player (`Hit.EntityId == 0`) is a partner's friendly-fire shot only when `Hit.Weapon`
   is above 1, which means a weapon hash, or `weapon_unarmed` for fists. 0 and `Hit.RagdollFlag`
   (1) are NPC hits. `FriendlyFireRules.IsPartnerHit` is the one place that decides this.
-- `NoticeKind.Pause = 32` and `NoticeKind.SlowMo = 33` (a pause pauses everyone, shared slow motion, ported
-  from upstream 0.9.1-beta.1). Upstream sends them as 28 and 27, which are HorseStow and Campfire here, so an
-  upstream player's pause or slow motion doesn't reach this fork's players and the other way round.
+- `NoticeKind.Pause = 32` and `NoticeKind.SlowMo = 33`. Upstream (BigCheese 0.9.1-beta.1) sends a pause
+  as 28 and slow motion as 27, which are HorseStow and Campfire here, so upstream players swapping builds
+  lose each other's pause and slow motion. Erekle's fork and this one both use 32 and 33.
 - `PoseFlags.FriendlyFire = 512` advertises the setting. Friendly fire applies only when both
   players have it on.
 - The protocol is still 14. Upstream 0.9.0-beta.8.7 players can join, and the newer features
   simply don't show for them.
-- `NoticeKind.Leash = 201` and `NoticeKind.Ready = 202` are this fork's own (from 200). The mission
-  leash holds a guest by `PED.SET_PED_MAX_MOVE_BLEND_RATIO` 0 on them (or their horse) and by blocking
-  the forward controls while they face away: writing their velocity or their coordinates did nothing
-  (or launched them), measured 4 Dec 2026. Driven vehicles keep warnings only.
+- `NoticeKind.Leash = 201` and `NoticeKind.Ready = 202` are this fork's own, numbered from 200 up
+  (200 was this fork's old slow motion and is never reused). The mission leash holds a guest by
+  `PED.SET_PED_MAX_MOVE_BLEND_RATIO` 0 on them (or their horse) and by blocking the forward controls
+  while they face away: writing their velocity or their coordinates did nothing (or launched them),
+  measured 4 Dec 2026. Driven vehicles keep warnings only.
 - The ready check is soft: it never stops the host starting. Answers last until the next check, so a
   mission that starts without a marker reuses them.
+- Two Y/N questions never share a key press: the mission ready check goes first, and while it is up
+  (host or guest side) the rest/travel vote waits; while a vote runs, the ready check and its menu
+  row wait (`ReadyUp.HostAsking`, `PosseTravel.Voting`).
+- Defaults that differ from Erekle's fork: `SharedSlowMotion=No` (upstream: Yes),
+  `DifficultyScale=Off` (upstream: Balanced), `CompanionAppearance=No` (upstream: Yes, until it has a
+  two-PC check). `HostPauseForAll=Yes`, `SharedLoot=Yes`, `SharedLaw=No` and `PosseHud=Yes` as upstream.
+- Story saves outside `Documents\Rockstar Games\...\Profiles` are searched once a session
+  (`src/Net/SaveSearch.cs`). A profile is guarded only when it is the one written since the game
+  started, or the only one: two candidates with no clear winner keeps the host's story out
+  (guarding the wrong folder would let the host's world overwrite the real saves). `[Gameplay]
+  SaveFolder=` names the folder when the search fails.
+- A note for the feed: explicit notes still use the game's notification (`[Visuals] NativeUi`),
+  questions stay in the notes box, and routine posse updates use the box while the posse HUD is on.
 
 ## Upstream code that isn't used here
 
@@ -74,14 +98,26 @@ unused here too.
 ```text
 git fetch erekle
 git merge erekle/main
-git fetch upstream
-git merge upstream/main
 ```
 
-Both publish one snapshot commit per release, so expect conflicts. In VERSION, CHANGELOG.md,
-Updater.cs, UpdateCheck.cs (`ReleaseKey`), LogSender.cs, RoomList.cs / `DefaultListServer`,
-relay.py's `DEFAULT_LIST_SERVER`, README*, NOTICE and the F10 footer, keep this fork's side.
-Then run all the tests and `python tools/ingame.py ff`.
+Erekle publishes one snapshot commit per release, so expect conflicts. The beta.22 merge touched 20
+files: `VERSION`, `CHANGELOG.md`, `RDR2Coop.ini`, `CoopScript.cs`, `Feed.cs`, `MissionParty.cs`,
+`NameTags.cs`, `NoSlowMo.cs`, `ServerBrowser.cs`, `SettingsTab.cs`, `SlowMo.cs`, `TableGames.cs`,
+`Ui.cs`, `Visuals.cs`, `Ini.cs`, `Protocol.cs`, `SlowMoShare.cs`, `tests/NetTests.cs`,
+`tools/FakePlayer.cs` and `tools/FakePlayer.csproj`. Keep this fork's side for: `VERSION`,
+`CHANGELOG.md`, the `LogStore=` / `UpdateCheck=` lines, `Updater.cs`, `UpdateCheck.cs`
+(`ReleaseKey`), `LogSender.cs`, `RoomList.cs` / `DefaultListServer`, relay.py's
+`DEFAULT_LIST_SERVER`, README*, NOTICE and the F10 footer. Keep ours too for the F10 menu files,
+the mission leash and ready check, the two ready questions' rules and shared slow motion's
+detector and weapon-wheel rule. In `SlowMoShare.cs` ours wins; the merge only brings Erekle's
+thresholds, which we rejected (x0.7 for 20 frames, not x0.8 for 6).
+
+BigCheese's fixes are ported by hand, not merged: read `git log` there, take each fix's test and
+code into `src/Net` + `src/Mod`, and credit BigCheese in `CHANGELOG.md`. Don't merge
+`bigcheese/main`: it shares our old base and would undo the UI work.
+
+Then run all the tests and `python tools/ingame.py ff`. The net48 build needs ScriptHookRDRNetAPI
+installed (Linux releases build it with `build.sh`).
 
 If `api/` or `host/` changed, the installed loader no longer matches the source, and
 `tools/pack-release.py` will refuse to pack it. Build them with `build.sh` (Linux: zig, mono)

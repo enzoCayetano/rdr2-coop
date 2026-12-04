@@ -156,6 +156,16 @@ IN GAME
   host if you're far), N sits this mission out (no leash and no prompts for
   it). The count shows, and the host can start any time; the co-op menu's
   "Ask who's ready" asks any time ([Gameplay] ReadyCheck=No: off).
+  Any player's pause menu pauses every game too ("<name> paused the game"),
+  and play goes on when they close it or stop answering ([Gameplay]
+  HostPauseForAll=No: off).
+  In free roam, the co-op menu holds two repeatable posse jobs: clear a gang
+  hideout for $35 each, or bring a wanted outlaw to the sheriff for $45 dead
+  or $60 alive. A guest can ask for one; the host's game creates it. The posse
+  HUD (top right) shows each partner's health, distance, downed state, role
+  and the host's short objective. A nearby partner gets a share of the cash
+  you loot, and shared law makes you an accomplice to a witnessed partner's
+  crime if you switch it on.
   Guests see where the host's story missions start: yellow markers named
   "<host>'s mission". Inside a running mission, a guest in the mission party
   sees where the host's mission sends you as yellow "<host>'s objective"
@@ -177,7 +187,11 @@ IN GAME
   you) and tells your partners what you're doing. MiniGames=No in RDR2Coop.ini
   turns that off.
   Insert (or Ctrl+Shift+R) reloads the mod, F10 shows co-op status,
-  F7 revives a downed partner, F9 teleports to your partner, F11 (guests) lists the host's enRage nemeses who have a grudge against you.
+  F7 revives a downed partner (keep standing next to them; F7 again or walking away cancels;
+  beside a healthy partner it offers a tonic or six revolver rounds). F9 teleports to your
+  partner, `]` follows or stops following the host's GPS route, and Y / N answer the ready
+  question and the posse rest/travel vote. F11 (guests) lists the host's enRage nemeses who
+  have a grudge against you.
   F10 also shows the party list for a few seconds (top right: everyone's
   health, who's down, how far and which way); it pops up by itself when
   someone joins, leaves or goes down. PartyList= under [Keys] in
