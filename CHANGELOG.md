@@ -4,6 +4,12 @@ Servers and players must run the same protocol version; when it changes, update
 the server's relay.py together with the mod.
 
 ## Unreleased
+- Fixes from BigCheeseThe3st's upstream (0.9.0-beta.8.8 to 0.9.1-beta.4): a story cutscene whose script memory
+  read came back short no longer throws every tick (0.9.0-beta.8.7); a partner or NPC that walks on the spot
+  against something only this game has (a door, a cart) is moved to where it should be after 1.5 s (#98); story
+  saves kept outside Documents\Rockstar Games (a moved Documents folder, OneDrive, another location) are found
+  by themselves, and [Gameplay] SaveFolder= names the folder when they still aren't (#92); mudtown3b is never
+  recorded, because recording it crashed the game (#99). Thanks, BigCheese.
 - Mission leash: in the host's story missions, a guest who goes too far is warned from 150 m and can't
   walk or ride past about 200 m, so nobody drops out of the host's world mid-mission. Only movement away
   from the host is held: turn round and head back is free, and past 300 m the leash lets go to the old
