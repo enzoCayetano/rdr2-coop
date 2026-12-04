@@ -53,7 +53,7 @@ static class NetTests
         Run("an online room is a room, not a feature row", OnlineRoomIsNotExtra);
         Run("party: going to the host asks first, N holds it off, Y goes now", FollowPromptRules);
         Run("leash: armed only near the host, warns, slows, stops, lets go past 300 m", LeashZones);
-        Run("leash: only movement away from the host is cut", LeashHold);
+        Run("leash: the host's on/off setting lapses when the host goes quiet", LeashFromHost);
         Run("appearance round trip, signature notices changes", AppearanceRoundTrip);
         Run("wear: water wets, it dries, stand-ins dressed again only on real changes", WearRules);
         Run("emotes: a stand-in plays the scenario only while its player stands by it", EmoteWant);
@@ -4718,7 +4718,7 @@ static class NetTests
         Check(l.Tick(true, 250) == LeashZone.Free && !l.Armed, "never been close: free");
         Check(l.Tick(true, 149) == LeashZone.Free && l.Armed, "close: armed");
         Check(l.Tick(true, 150) == LeashZone.Warn, "warned at 150 m");
-        Check(l.Tick(true, 180) == LeashZone.Slow, "slowed from 180 m");
+        Check(l.Tick(true, 199) == LeashZone.Warn, "still only a warning at 199 m");
         Check(l.Tick(true, 200) == LeashZone.Stop, "stopped at 200 m");
         Check(l.Tick(true, 299) == LeashZone.Stop, "the host rode off: still held");
         Check(l.Tick(true, 301) == LeashZone.Free && !l.Armed, "past 300 m: let go");
@@ -4727,15 +4727,21 @@ static class NetTests
         Check(l.Tick(false, 190) == LeashZone.Free && !l.Armed, "off: let go");
     }
 
-    static void LeashHold()
+    static void LeashFromHost()
     {
-        var host = new Vec3(0, 0, 0);
-        bool Is(Vec3 v, float x, float y, float z) => Vec3.Distance(v, new Vec3(x, y, z)) < 0.01f;
-        Check(Is(Leash.Hold(new Vec3(170, 0, 0), host, new Vec3(10, 3, 1)), 10, 3, 1), "inside 180 m: untouched");
-        Check(Is(Leash.Hold(new Vec3(190, 0, 0), host, new Vec3(10, 3, 1)), 6, 3, 1), "half way: 6 m/s outward");
-        Check(Is(Leash.Hold(new Vec3(200, 0, 0), host, new Vec3(10, 3, 1)), 0, 3, 1), "at 200 m: none outward");
-        Check(Is(Leash.Hold(new Vec3(250, 0, 0), host, new Vec3(-5, 0, 0)), -5, 0, 0), "back to the host: free");
-        Check(Is(Leash.Hold(new Vec3(250, 0, 0), host, new Vec3(0, 0, 0)), 0, 0, 0), "standing still: never dragged");
+        var s = new LeashSetting();
+        Check(!s.On(0), "nothing heard (an older host): off");
+        s.OnNotice(LeashSetting.Write(true), 1000);
+        Check(s.On(1000 + LeashSetting.StaleMs) && !s.On(1001 + LeashSetting.StaleMs), "lapses when the host goes quiet");
+        s.OnNotice("on later-field", 20000);
+        Check(s.On(20000), "fields a newer version adds are skipped");
+        s.OnNotice("rubbish", 20001);
+        Check(s.On(20001), "junk changes nothing");
+        s.OnNotice(LeashSetting.Write(false), 20002);
+        Check(!s.On(20002), "the host switched it off");
+        s.OnNotice(LeashSetting.Write(true), 30000);
+        s.Reset();
+        Check(!s.On(30000), "a new session hears nothing until the host says");
     }
 
     static void OnlineRoomIsNotExtra()

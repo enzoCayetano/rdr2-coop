@@ -144,7 +144,9 @@ namespace RDR2Coop.Net
         CompanionEnd = 31,
         // Shared slow motion (src/Net/SlowMoShare.cs). This fork numbers its own notices from 200: the original
         // uses 27 for it, which this fork already uses for campfires.
-        SlowMo = 200 }
+        SlowMo = 200,
+        // The host's mission leash on or off (src/Net/Leash.cs, src/Mod/MissionLeash.cs).
+        Leash = 201 }
 
     public struct NoticeMsg
     {

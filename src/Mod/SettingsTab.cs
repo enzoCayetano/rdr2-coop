@@ -23,6 +23,7 @@ namespace RDR2Coop.Mod
             T("Coop", "PreferHost", "Prefer to host the story", "Your story, missions and enRage world are the shared ones whenever you're in the game.", false, true),
             T("Gameplay", "Markers", "Host's mission markers on my map", "Where the host's story missions start.", true, false),
             T("Gameplay", "MissionSteps", "Call the host to a mission marker", "In a mission party, a guest at a marker can call the host over.", true, false),
+            T("Gameplay", "MissionLeash", "Keep guests near in missions", "In the host's story missions, guests can't go more than about 200 m from the host. Set it on the host.", true, false),
             T("Gameplay", "Cutscenes", "See the host's cutscenes", "In a mission party, guests see the host's story cutscenes (Off: a black screen while the host watches).", true, false),
             T("Gameplay", "SharedSlowMotion", "Shared slow motion", "When one player's game slows (Dead Eye and the like), everyone's slows with it. The weapon wheel and satchel stay at normal speed. Everyone needs it on; NoSlowMotion is ignored while this is on.", false, false),
             T("Gameplay", "FriendlyFire", "Friendly fire", "Partners can shoot and hurt each other; both players need it on.", false, false),

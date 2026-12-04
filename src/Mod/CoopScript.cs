@@ -482,6 +482,7 @@ namespace RDR2Coop.Mod
                 if (n.Kind == NoticeKind.Explosion) { _explosions.OnNotice(from, n.Text, _clock.ElapsedMilliseconds); return; }
                 if (n.Kind == NoticeKind.Campfire) { _campfires.OnNotice(from, n.Text, _clock.ElapsedMilliseconds); return; }
                 if (n.Kind == NoticeKind.SlowMo) { SlowMo.OnNotice(from, n.Text, _clock.ElapsedMilliseconds); return; }
+                if (n.Kind == NoticeKind.Leash) { _leash.OnNotice(from, n.Text, _link, _clock.ElapsedMilliseconds); return; }
                 if (n.Kind == NoticeKind.HorseStow)
                 {
                     int mp = PLAYER.PLAYER_PED_ID();
@@ -623,6 +624,7 @@ namespace RDR2Coop.Mod
             _sharedPuppets = new int[0]; _sharedCopies = new int[0]; _sharedNames = new string[0];
             _cutscenes.Stop("session ended");
             _dialogue.Stop("session ended");
+            _leash.Clear();
             _mirror.Clear();
             ClearBubbleMirrors();
             _owned.Clear();   // migration loans: the mirrors' Clear already handed the peds back
@@ -892,15 +894,6 @@ namespace RDR2Coop.Mod
 
             var me = Game.Player.Character;
             if (me == null || !me.Exists()) return;
-            if (MissionLeash.TestOn)   // spike (plan task 2): the leash round the point the test bridge set
-            {
-                var at = ToGame(MissionLeash.TestPoint);
-                float dx = me.Position.X - at.X, dy = me.Position.Y - at.Y;
-                float d = (float)System.Math.Sqrt(dx * dx + dy * dy);   // the ground distance, as Leash.Hold measures it
-                var zone = _leash.Tick(true, d);
-                _leash.Apply(MissionLeash.TestPoint, d, zone);
-                MissionLeash.SpikeLog(d, me.Position.Z - at.Z, zone);
-            }
             byte myId = _link.MyId;
             var myPos = ToNet(me.Position);
 
@@ -1269,6 +1262,20 @@ namespace RDR2Coop.Mod
             PlayerState? hostState = _remotes.TryGetValue(_link.HostId, out var hr) && hr.HasLast ? hr.Last : (PlayerState?)null;
             Trace("tick: party");
             _party.Tick(_link, TableGames.Busy ? null : hostState, now);   // at a table: no fading or fetching us
+            // The mission leash: the host's setting to the party, and our own stop round them in their mission.
+            bool hostUnavailable = hostState.HasValue && (hostState.Value.Flags & (StateFlags.Dead | StateFlags.InCutscene | StateFlags.ScreenFaded)) != 0;
+            bool vehiclePassenger = false;
+            if (PED.IS_PED_IN_ANY_VEHICLE(me.Handle, false))
+            {
+                int veh = PED.GET_VEHICLE_PED_IS_IN(me.Handle, false);
+                vehiclePassenger = VEHICLE.GET_PED_IN_VEHICLE_SEAT(veh, -1) != me.Handle;
+            }
+            bool leashSuspended = _down.IsDown || me.IsDead || hostUnavailable
+                || PED.IS_PED_FALLING(me.Handle) || PED.IS_PED_RAGDOLL(me.Handle) || PED.IS_PED_CLIMBING(me.Handle) || PED.IS_PED_SWIMMING(me.Handle)
+                || PED.IS_PED_IN_ANY_TRAIN(me.Handle) || vehiclePassenger || RideDouble.With != 0
+                || Activities.Busy || TableGames.Busy || HostWorld.Swapping || MissionProbe.InMissionScene || Cutscenes.Playing || _party.Blacked;
+            if (_link.IAmHost) _leash.HostTick(_link, _party.IsHosting, now);
+            else _leash.GuestTick(_link, hostState, _party.IsMember, false, leashSuspended, now);
             Trace("tick: cutscenes");
             if (_link.IAmHost) _cutscenes.HostTick(_link, _owned, _missionProbe.Running ?? _missionProbe.Intro ?? MissionProbe.TestMission, _party.IsHosting, now);
             else _cutscenes.GuestTick(_party.IsMember && _party.Near, bubble ? BubbleMirror(_link.HostId) : _mirror, id => _remotes.TryGetValue(id, out var cr) && cr.Puppet != null && cr.Puppet.Exists ? cr.Puppet.Handle : 0, _link.HostId, now, hostState.HasValue && (hostState.Value.Flags & StateFlags.InCutscene) != 0);

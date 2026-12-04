@@ -125,14 +125,6 @@ namespace RDR2Coop.Mod
                 case "vehicle":   // vehicle <model>: one parked 7 m ahead of us (a wagon for the partner bot's "driver" mode)
                     if (parts.Length >= 2) SpawnVehicle(parts[1]);
                     break;
-                case "drive":   // spike: drive <model> - one 7 m ahead, and us in its driver's seat
-                    if (parts.Length >= 2)
-                    {
-                        int veh = SpawnVehicle(parts[1]);
-                        if (veh != 0) PED.SET_PED_INTO_VEHICLE(PLAYER.PLAYER_PED_ID(), veh, -1);
-                        CoopScript.Log($"test bridge: drive {parts[1]} -> {veh} (driving: {veh != 0 && PED.GET_VEHICLE_PED_IS_IN(PLAYER.PLAYER_PED_ID(), false) == veh})");
-                    }
-                    break;
                 case "down":   // down: our player goes down (a partner can revive; up when no fight is near for 10 s)
                     CoopScript.Log("test bridge: down");
                     GoDown?.Invoke("test bridge");
@@ -148,26 +140,6 @@ namespace RDR2Coop.Mod
                 case "fakemission":   // fakemission <script name|off>: counts as a running story mission here
                     FakeMission = parts.Length >= 2 && !parts[1].Equals("off", StringComparison.OrdinalIgnoreCase) ? parts[1] : null;
                     CoopScript.Log($"test bridge: fakemission {FakeMission ?? "off"}");
-                    break;
-                case "leash":   // spike: leash here [metres]|off - the leash holds us round a point here (metres ahead)
-                    {
-                        bool on = parts.Length < 2 || !parts[1].Equals("off", StringComparison.OrdinalIgnoreCase);
-                        float ahead = parts.Length > 2 && float.TryParse(parts[2], System.Globalization.NumberStyles.Float, CultureInfo.InvariantCulture, out float d) ? d : 0f;
-                        var me = Game.Player.Character;
-                        MissionLeash.TestOn = on;
-                        MissionLeash.TestPoint = CoopScript.ToNet(me.Position + me.ForwardVector * ahead);
-                        MissionLeash.SpikeReset();
-                        CoopScript.Log($"test bridge: leash {(on ? $"here ({MissionLeash.TestPoint}, {ahead:0} m ahead)" : "off")}");
-                    }
-                    break;
-                case "horse":   // spike: a saddled horse beside us, and us on it
-                    {
-                        uint model = MISC.GET_HASH_KEY(parts.Length > 1 ? parts[1] : "a_c_horse_morgan_bay");
-                        var me = Game.Player.Character;
-                        int horse = Peds.Spawn(model, me.Position + me.ForwardVector * 2f - me.RightVector * 2f, me.Heading);
-                        if (horse != 0) PED.SET_PED_ONTO_MOUNT(me.Handle, horse, -1, true);
-                        CoopScript.Log($"test bridge: horse {model:X8} -> {horse} (on it: {PED.IS_PED_ON_MOUNT(me.Handle)})");
-                    }
                     break;
                 case "menu":   // menu <label start>: what Enter on that co-op menu row does
                     {
