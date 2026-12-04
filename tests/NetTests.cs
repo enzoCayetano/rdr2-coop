@@ -140,6 +140,8 @@ static class NetTests
         Run("script text: read to its slots, a short read stops at the end, outside is empty", ScriptTextBounds);
         Run("script recording: mudtown3b is never recorded (it crashed the game)", RecorderSkips);
         Run("stuck watch: 1.5 s without progress is stuck, walking or close enough isn't, a gap starts over", StuckWatchRules);
+        Run("save search: finds save folders under the roots, keeps to its depth", SaveSearchFinds);
+        Run("save guard: saves outside Documents: the one in use, or none when unsure", SaveGuardElsewhere);
         Run("browser search: any case, menu rows kept, typed text cleaned", BrowserSearch);
         Run("doubles: companion keys round trip; our gang member hidden while the higher game's copy shows, back after 2 s; same model on the same spot; never by model for the gang", DoublesRules);
         Run("bubbles: link at 320 m, hold to 390 m, never when away, no chains; the host spawns in an overlap; strict follow only in the host's mission", BubbleRules);
@@ -2066,6 +2068,51 @@ static class NetTests
         w = new StuckWatch();
         w.Check(1, at, 2f, 0);
         Check(!w.Check(1, at, 2f, 5000), "not asked about for a while: starts over");
+    }
+
+    static void SaveSearchFinds()
+    {
+        string root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "rdr2coop-savesearch-" + System.Guid.NewGuid().ToString("N"));
+        try
+        {
+            string a = System.IO.Path.Combine(root, "Games", "RDR2", "Profiles", "ABC"), deep = System.IO.Path.Combine(root, "1", "2", "3", "4", "5", "6", "7");
+            System.IO.Directory.CreateDirectory(a); System.IO.Directory.CreateDirectory(deep);
+            System.IO.File.WriteAllText(System.IO.Path.Combine(a, "SRDR30000"), "x");
+            System.IO.File.WriteAllText(System.IO.Path.Combine(deep, "SRDR30001"), "x");
+            System.IO.File.WriteAllText(System.IO.Path.Combine(root, "other.txt"), "x");
+            var found = SaveSearch.Find(new[] { root, root, "", System.IO.Path.Combine(root, "missing") });
+            Check(found.Count == 1 && found[0] == a, "found: " + string.Join(", ", found));
+            Check(SaveSearch.Find(new[] { root }, 10).Count == 2, "deeper search finds both");
+            Check(SaveSearch.Find(new[] { root }, 10, 3).Count == 0, "folder cap holds");
+        }
+        finally { try { System.IO.Directory.Delete(root, true); } catch (System.Exception) { } }
+    }
+
+    static void SaveGuardElsewhere()
+    {
+        string root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "rdr2coop-guardelse-" + System.Guid.NewGuid().ToString("N"));
+        try
+        {
+            var started = System.DateTime.UtcNow.AddMinutes(-5);
+            string a = System.IO.Path.Combine(root, "a"), b = System.IO.Path.Combine(root, "b"), empty = System.IO.Path.Combine(root, "empty");
+            System.IO.Directory.CreateDirectory(a); System.IO.Directory.CreateDirectory(b); System.IO.Directory.CreateDirectory(empty);
+            System.IO.File.WriteAllText(System.IO.Path.Combine(a, "SRDR30000"), "x");
+            Check(SaveGuard.PickElsewhere(new string[0], started, out string why, out _) == null && why == SaveGuard.NoFolder, "none found");
+            Check(SaveGuard.PickElsewhere(new[] { a }, started, out why, out _) == a, "only one: that one");
+            Check(SaveGuard.PickElsewhere(new[] { a, a }, started, out why, out _) == a, "the same folder twice is one");
+            Check(SaveGuard.PickElsewhere(new[] { empty }, started, out why, out _) == null && why == SaveGuard.NoSaves, "a folder without saves: none");
+            System.IO.File.WriteAllText(System.IO.Path.Combine(b, "SRDR30000"), "y");
+            System.IO.File.SetLastWriteTimeUtc(System.IO.Path.Combine(a, "SRDR30000"), started.AddMinutes(-30));
+            System.IO.File.SetLastWriteTimeUtc(System.IO.Path.Combine(b, "SRDR30000"), started.AddMinutes(-30));
+            Check(SaveGuard.PickElsewhere(new[] { a, b }, started, out why, out _) == null && why == SaveGuard.ManyProfiles, "two old ones: not sure, none");
+            System.IO.File.SetLastWriteTimeUtc(System.IO.Path.Combine(b, "SRDR30000"), System.DateTime.UtcNow);
+            Check(SaveGuard.PickElsewhere(new[] { a, b }, started, out why, out _) == b, "the one in use");
+            System.IO.File.SetLastWriteTimeUtc(System.IO.Path.Combine(a, "SRDR30000"), System.DateTime.UtcNow);
+            Check(SaveGuard.PickElsewhere(new[] { a, b }, started, out why, out _) == null && why == SaveGuard.ManyProfiles, "both in use: none");
+            Check(SaveGuard.PickElsewhere(new[] { a, b }, started, out why, out string log) == null && log.Contains("more than one"),
+                  "and the log says why: " + log);
+        }
+        finally { try { System.IO.Directory.Delete(root, true); } catch (System.Exception) { } }
     }
 
     static void IniSet()

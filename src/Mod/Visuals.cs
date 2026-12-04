@@ -66,6 +66,7 @@ namespace RDR2Coop.Mod
             MissionDialogue.On = On(ini, "MissionDialogue");
             MissionDialogue.TestMission = ini.Get("Testing", "DialogueAsMission", "").Trim() is string dm && dm.Length > 0 ? dm : null;   // testing: the host looks for this mission's conversations
             HostWorld.On = On(ini, "HostWorld");
+            HostWorld.SaveFolderSetting = ini.Get("Gameplay", "SaveFolder", "").Trim().Trim('"');
             NoSlowMo.On = On(ini, "NoSlowMotion");
             SlowMo.On = ini.Get("Gameplay", "SharedSlowMotion", "No").Trim().StartsWith("y", StringComparison.OrdinalIgnoreCase);   // off unless asked for: both players need it
             Bubbles = ini.Get("Gameplay", "Bubbles", "No").Trim().StartsWith("y", StringComparison.OrdinalIgnoreCase);   // beta: off unless asked for
