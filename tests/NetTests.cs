@@ -137,6 +137,8 @@ static class NetTests
         Run("upnp: answers parsed, gateways told apart, only http locations", UpnpReplies);
         Run("character list: labels, own character first, custom models named", CharacterListRules);
         Run("shared slow motion: text, slowest partner, lapses, our own frames", SlowMoRules);
+        Run("script text: read to its slots, a short read stops at the end, outside is empty", ScriptTextBounds);
+        Run("script recording: mudtown3b is never recorded (it crashed the game)", RecorderSkips);
         Run("browser search: any case, menu rows kept, typed text cleaned", BrowserSearch);
         Run("doubles: companion keys round trip; our gang member hidden while the higher game's copy shows, back after 2 s; same model on the same spot; never by model for the gang", DoublesRules);
         Run("bubbles: link at 320 m, hold to 390 m, never when away, no chains; the host spawns in an overlap; strict follow only in the host's mission", BubbleRules);
@@ -2029,6 +2031,21 @@ static class NetTests
         d = new SlowDetector();
         for (int i = 0; i < 10; i++) Check(d.Frame(0.2f, 0.033f) == 1f, "hitches are not slow motion");
         for (int i = 0; i < 10; i++) Check(d.Frame(0.016f, 0f) == 1f, "a frozen game (map, pause) is not slow motion");
+    }
+
+    static void ScriptTextBounds()
+    {
+        var mem = new ulong[] { 0x4847464544434241UL, 0x4A49UL };   // "ABCDEFGH", "IJ"
+        Check(ScriptText.Read(mem, 0, 2) == "ABCDEFGHIJ", "whole text");
+        Check(ScriptText.Read(mem, 0, 1) == "ABCDEFGH", "stops at its slots");
+        Check(ScriptText.Read(new[] { mem[0] }, 0, 4) == "ABCDEFGH", "a short read gives what is there");
+        Check(ScriptText.Read(mem, 2, 4) == "" && ScriptText.Read(mem, -1, 4) == "", "outside: empty");
+    }
+
+    static void RecorderSkips()
+    {
+        Check(!MissionTape.Recordable("mudtown3b") && !MissionTape.Recordable("MUDTOWN3B"), "crashes the game: never");
+        Check(MissionTape.Recordable("mudtown1") && MissionTape.Recordable("?"), "others are");
     }
 
     static void IniSet()
