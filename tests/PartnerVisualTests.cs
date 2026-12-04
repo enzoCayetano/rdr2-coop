@@ -29,7 +29,8 @@ static class PartnerVisualTests
 
         var gap = new ReloadCue();
         gap.Update(false, true, 0);
-        check(!gap.Update(true, true, 5000) && !gap.Playing, "already reloading after a break: not a new one");
+        check(gap.Update(true, true, 5000) && gap.Playing, "a reload first seen after a gap still plays");
+        check(!gap.Update(true, true, 5100) && gap.Playing, "and only once");
     }
 
     static void Drunks(Action<bool, string> check)

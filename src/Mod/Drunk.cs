@@ -18,9 +18,11 @@ namespace RDR2Coop.Mod
         static long _readMs = -1;
         static float _level;
         static byte _logged;
+        static bool _scaleSaid;
 
         public static void Tick(ServerLink link, int me, IDictionary<byte, Puppet> puppets, long now)
         {
+            if (MissionProbe.InMissionScene || Cutscenes.Playing) return;   // a scene tick takes no new native
             if (_readMs < 0 || now - _readMs >= 1000)
             {
                 _readMs = now;
@@ -28,7 +30,11 @@ namespace RDR2Coop.Mod
                 try { level = me == 0 ? 0f : PED._GET_PED_DRUNKNESS(me); }
                 catch (Exception) { level = 0f; }
                 if (float.IsNaN(level) || level < 0f) level = 0f;
-                if (level > 1f) level = 1f;
+                if (level > 1f)   // some builds answer 0 .. 255
+                {
+                    level /= 255f;
+                    if (!_scaleSaid) { _scaleSaid = true; CoopScript.Log("drunk: the game's level reads above 1 (0-255): divided by 255"); }
+                }
                 _level = level;
             }
             string text = _sender.Tick(_level, now);
@@ -73,6 +79,7 @@ namespace RDR2Coop.Mod
             _sender.Reset();
             _readMs = -1;
             _logged = 0;
+            _scaleSaid = false;
         }
     }
 }

@@ -27,12 +27,27 @@ namespace RDR2Coop.Mod
         /// <summary>This game is tracking a main story mission: the kill count runs while it is on.</summary>
         public static bool Tracking { get; private set; }
 
+        static bool _hooked;
+        static MissionCards _live;
+
+        public MissionCards()
+        {
+            _live = this;
+            if (!_hooked) { _hooked = true; Kills.Killed += OnKill; }   // the fork's habit: one static hook, the live instance fed
+        }
+
+        // Every person the host's game credits, to any player: the whole posse's kills for the card.
+        static void OnKill(byte player, bool human, uint model, bool head)
+        {
+            if (human) _live?._run.Kill(head);
+        }
+
         public void Paid(int cents) => _run.Paid(cents);
 
         /// <summary>Host, every tick (after the party's own tick, so the last payment is counted).</summary>
         public void HostTick(ServerLink link, MissionParty party, string running, long now)
         {
-            if (!link.IAmHost || !party.IsHosting)
+            if (!link.IAmHost || !party.IsHosting || !MissionProbe.GlobalsOk)   // no globals: no honor baseline, so no card
             {
                 if (_run.Active) _run.Clear();
                 Tracking = false;

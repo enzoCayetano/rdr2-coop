@@ -32,6 +32,7 @@ namespace RDR2Coop.Mod
         public static void Tick(ServerLink link, bool iOwn, int me, IDictionary<byte, Puppet> puppets, long now)
         {
             if (!(Extras.Scoreboard || Games.Hunting || MissionCards.Tracking) || !iOwn || now - _scanMs < ScanMs) return;
+            if (MissionProbe.InMissionScene || Cutscenes.Playing) return;   // a scene tick takes no entity calls
             _scanMs = now;
             var around = EntityScan.Peds(new[] { Peds.Position(me) }, Range);
             Dictionary<byte, List<string>> theirs = null;

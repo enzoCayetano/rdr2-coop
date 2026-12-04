@@ -19,7 +19,7 @@ namespace RDR2Coop.Net
         // True on the one update that should start the animation.
         public bool Update(bool reloading, bool ready, long now)
         {
-            if (now - _lastMs > BreakMs) { _was = reloading; _playing = false; }
+            if (now - _lastMs > BreakMs) { _was = false; _playing = false; }   // a reload first seen after a gap still plays
             _lastMs = now;
             if (!reloading) { _was = false; _playing = false; return false; }
             if (_playing)

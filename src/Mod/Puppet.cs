@@ -240,6 +240,8 @@ namespace RDR2Coop.Mod
         readonly Emotes.Act _act = new Emotes.Act();   // the scenario it plays for its player
         readonly ReloadCue _reload = new ReloadCue();   // their reload, once per reload (src/Net/ReloadCue.cs)
         uint _reloadSaid;   // the weapon its reload was last logged for
+        bool _infinite;     // its ammo reserve is held for the reload playing
+        uint _infiniteWeapon;
 
         // Keeps Follow from overwriting a TASK_GRAPPLE lunge with Peds.Steer before contact.
         public void HoldForGrapple(int ms) { _grappleHoldUntil = System.DateTime.UtcNow.Ticks + ms * System.TimeSpan.TicksPerMillisecond; _lastTaskMs = 0; }
@@ -346,6 +348,8 @@ namespace RDR2Coop.Mod
             {
                 // A stand-in's shots never use ammo, so its gun is full and a full gun ignores the reload:
                 // the clip is emptied first, with the reserve held so the gun is loaded again after it.
+                _infinite = true;
+                _infiniteWeapon = held;
                 WEAPON.SET_PED_INFINITE_AMMO(_ped, true, held);
                 WEAPON.SET_AMMO_IN_CLIP(_ped, held, 0);
                 TASK.TASK_RELOAD_WEAPON(_ped, true);
@@ -354,6 +358,11 @@ namespace RDR2Coop.Mod
                     _reloadSaid = held;
                     CoopScript.Log($"reload shown for weapon {held:X8}");
                 }
+            }
+            if (_infinite && !_reload.Playing)   // the reserve was only held for the reload
+            {
+                _infinite = false;
+                WEAPON.SET_PED_INFINITE_AMMO(_ped, false, _infiniteWeapon);
             }
             return _reload.Playing;
         }
