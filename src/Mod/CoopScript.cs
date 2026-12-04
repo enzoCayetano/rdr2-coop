@@ -264,7 +264,7 @@ namespace RDR2Coop.Mod
             ServerBrowser.Extras.Add(new MenuExtra(() => JobsAvailable ? "Posse bounty hunt" : null,
                 () => StartPosseJob(PosseJobKind.Bounty), help: () => "Bring in a wanted outlaw with your partners. A live bounty pays more."));
             ServerBrowser.Extras.Add(new MenuExtra(() => _emotes.MenuLabel(_link), () => _emotes.Open(), help: () => "Wave, tip your hat, point, clap and more. Your partners see it."));
-            ServerBrowser.Extras.Add(new MenuExtra(() => _link == null || !_link.IAmHost || !_party.IsHosting || MissionProbe.StoryMission ? null : "Ask who's ready",
+            ServerBrowser.Extras.Add(new MenuExtra(() => _link == null || !_link.IAmHost || !_party.IsHosting || MissionProbe.StoryMission || _posseTravel.Voting ? null : "Ask who's ready",
                 () => { _ready.Ask(_clock.ElapsedMilliseconds); Say("Co-op: asking who's ready"); },
                 help: () => "Asks everyone in the mission party if they're coming to your next mission (Y ready, N sit it out). It also asks by itself when you come near one of your mission markers; you can start any time."));
             // Not while we're in the host's story as a guest: our own story comes back through this version's leave.
@@ -1334,7 +1334,7 @@ namespace RDR2Coop.Mod
 
             Trace("tick: party");
             // The ready check first: its Y/N answers and its "brought to the host" come before the party's own prompt.
-            bool readyFree = !MissionProbe.StoryMission && !MissionProbe.InMissionScene && !_down.IsDown && !Activities.Busy;
+            bool readyFree = !MissionProbe.StoryMission && !MissionProbe.InMissionScene && !_down.IsDown && !Activities.Busy && !_posseTravel.Voting;
             if (_link.IAmHost) _ready.HostTick(_link, _party, _assist.HostMarkers, readyFree, now);
             else _ready.GuestTick(_link, _party, !_down.IsDown && !Activities.Busy && !TableGames.Busy, now);
             _party.Tick(_link, TableGames.Busy || !hostAvailable ? null : hostState, now, sitOut, _ready.Asking(now), followTransition);   // at a table: no fading or fetching us
@@ -1790,11 +1790,11 @@ namespace RDR2Coop.Mod
             if (_emotes.OnKey(e.KeyCode)) return;
             if (e.KeyCode == _travelKey) { _travelPending = true; return; }
             if (_followWaypointKey != Keys.None && e.KeyCode == _followWaypointKey) { _waypoints.ToggleFollow(_link); return; }
-            if (_posseTravel.OnKey(e.KeyCode, _link, TravelBlocked, _clock.ElapsedMilliseconds)) return;
+            if (!Activities.Busy && _ready.OnKey(e.KeyCode, _party, _clock.ElapsedMilliseconds)) return;   // the mission ready question's Y/N goes first
+            if (_posseTravel.OnKey(e.KeyCode, _link, TravelBlocked, _clock.ElapsedMilliseconds)) return;   // then the posse rest/travel vote's
             if (e.KeyCode == _nemesisKey && _enrage.RequestList(_link)) { Say($"Co-op: asking {_link.NameOf(_link.HostId)}'s enRage about your nemeses"); return; }
             if (e.KeyCode == _reviveKey) { HandleSupportInteraction(); return; }
             if (_ride.OnKey(e.KeyCode)) return;
-            if (!Activities.Busy && _ready.OnKey(e.KeyCode, _party, _clock.ElapsedMilliseconds)) return;   // the ready question's Y/N
             if (!Activities.Busy && _assist.OnKey(e.KeyCode)) return;
             if (e.KeyCode == Keys.Y || e.KeyCode == Keys.N) _party.OnKey(e.KeyCode, _link, _clock.ElapsedMilliseconds);
             if (e.KeyCode == _statusKey)
@@ -2037,7 +2037,8 @@ namespace RDR2Coop.Mod
 
         bool TravelBlocked => _jobs.Book.Active || _down.IsDown || HostWorld.Swapping || Cutscenes.Active || MissionProbe.StoryMission
             || MissionProbe.InMissionScene || Activities.Busy || TableGames.Busy || Chat.Typing || PickList.IsOpen
-            || _party.Asking || _assist.Asking || (_logs?.Asking ?? false);
+            || _party.Asking || _assist.Asking || (_logs?.Asking ?? false)
+            || _ready.Asking(_clock.ElapsedMilliseconds) || _ready.HostAsking;   // never two Y/N questions at once
 
         internal static void Note(string text) { if (!TableGames.Hold(text, routine: true)) Feed.Note(text); }
         internal static void Say(string text, bool standing = false) { if (!TableGames.Hold(text, standing)) Feed.Say(text, standing); }

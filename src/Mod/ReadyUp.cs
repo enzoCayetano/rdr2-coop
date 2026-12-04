@@ -21,6 +21,9 @@ namespace RDR2Coop.Mod
 
         public bool Asking(long now) => _guest.Asking(now);
 
+        /// <summary>Our own ready question is up (host): a travel vote waits.</summary>
+        public bool HostAsking => _host.Open;
+
         /// <summary>We said N to this mission: the leash and the party's prompts leave us be.</summary>
         public bool SitOut(PlayerState? host) =>
             _guest.Answer == ReadyAnswer.Out && host.HasValue
