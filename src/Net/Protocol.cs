@@ -146,7 +146,9 @@ namespace RDR2Coop.Net
         // uses 27 for it, which this fork already uses for campfires.
         SlowMo = 200,
         // The host's mission leash on or off (src/Net/Leash.cs, src/Mod/MissionLeash.cs).
-        Leash = 201 }
+        Leash = 201,
+        // The ready-up question before a mission (src/Net/ReadyCheck.cs, src/Mod/ReadyUp.cs).
+        Ready = 202 }
 
     public struct NoticeMsg
     {
