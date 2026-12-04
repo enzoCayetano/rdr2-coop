@@ -355,7 +355,10 @@ namespace RDR2Coop.Mod
                 _infinite = true;
                 _infiniteWeapon = held;
                 WEAPON.SET_PED_INFINITE_AMMO(_ped, true, held);
-                WEAPON.SET_AMMO_IN_CLIP(_ped, held, 0);
+                int before = ClipOf(held);
+                bool emptied = WEAPON.SET_AMMO_IN_CLIP(_ped, held, 0);
+                if (_reloadSaid != held) CoopScript.Log($"reload: clip was {before}, set to 0: {emptied}, now {ClipOf(held)} (weapon {held:X8})");
+                _aim.StopAiming(_ped);   // an extended arm from the last aim would read as aiming through the reload
                 TASK.TASK_RELOAD_WEAPON(_ped, true);
                 _reloadAt = now;
                 if (_reloadSaid != held)
@@ -376,6 +379,13 @@ namespace RDR2Coop.Mod
                 WEAPON.SET_PED_INFINITE_AMMO(_ped, false, _infiniteWeapon);
             }
             return _reload.Playing;
+        }
+
+        unsafe int ClipOf(uint weapon)
+        {
+            int ammo = -1;
+            WEAPON.GET_AMMO_IN_CLIP(_ped, &ammo, weapon);
+            return ammo;
         }
 
         bool Reloading()
