@@ -1337,7 +1337,7 @@ namespace RDR2Coop.Mod
             bool readyFree = !MissionProbe.StoryMission && !MissionProbe.InMissionScene && !_down.IsDown && !Activities.Busy && !_posseTravel.Voting;
             if (_link.IAmHost) _ready.HostTick(_link, _party, _assist.HostMarkers, readyFree, now);
             else _ready.GuestTick(_link, _party, !_down.IsDown && !Activities.Busy && !TableGames.Busy, now);
-            _party.Tick(_link, TableGames.Busy || !hostAvailable ? null : hostState, now, sitOut, _ready.Asking(now), followTransition);   // at a table: no fading or fetching us
+            _party.Tick(_link, TableGames.Busy || !hostAvailable ? null : hostState, now, sitOut, _ready.Asking(now) || _posseTravel.Voting, followTransition);   // one Y/N question at a time
             // The mission leash: the host's setting to the party, and our own stop round them in their mission.
             bool hostUnavailable = hostState.HasValue && (hostState.Value.Flags & (StateFlags.Dead | StateFlags.InCutscene | StateFlags.ScreenFaded)) != 0;
             bool vehiclePassenger = false;
@@ -1792,6 +1792,7 @@ namespace RDR2Coop.Mod
             if (_followWaypointKey != Keys.None && e.KeyCode == _followWaypointKey) { _waypoints.ToggleFollow(_link); return; }
             if (!Activities.Busy && _ready.OnKey(e.KeyCode, _party, _clock.ElapsedMilliseconds)) return;   // the mission ready question's Y/N goes first
             if (_posseTravel.OnKey(e.KeyCode, _link, TravelBlocked, _clock.ElapsedMilliseconds)) return;   // then the posse rest/travel vote's
+            if (_posseTravel.Voting && (e.KeyCode == Keys.Y || e.KeyCode == Keys.N)) return;   // the vote owns Y/N even when it won't take this answer
             if (e.KeyCode == _nemesisKey && _enrage.RequestList(_link)) { Say($"Co-op: asking {_link.NameOf(_link.HostId)}'s enRage about your nemeses"); return; }
             if (e.KeyCode == _reviveKey) { HandleSupportInteraction(); return; }
             if (_ride.OnKey(e.KeyCode)) return;
