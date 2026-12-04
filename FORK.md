@@ -84,6 +84,14 @@ it, so the parts below are where this fork goes its own way.
   SaveFolder=` names the folder when the search fails.
 - A note for the feed: explicit notes still use the game's notification (`[Visuals] NativeUi`),
   questions stay in the notes box, and routine posse updates use the box while the posse HUD is on.
+- `PoseFlags.Reloading = 32768`, `NoticeKind.Drunk = 204` and `NoticeKind.MissionCard = 203` are this
+  fork's own. Pose flags are numbered from the top down because upstream's next free one is 1024, so a
+  merge never hands the two forks different meanings for one bit.
+- The mission complete card covers the 79 main story missions only, and only when the save's record
+  says done (state 5). Side jobs and replayed missions get none: their record can't tell a win from a
+  quit. Kills are the posse's total (the host's game credits every kill in its area), the money is
+  what each guest was paid, and the honor is the host's alone, so the card names its direction and
+  never a number.
 
 ## Upstream code that isn't used here
 

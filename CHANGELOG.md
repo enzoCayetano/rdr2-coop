@@ -4,6 +4,16 @@ Servers and players must run the same protocol version; when it changes, update
 the server's relay.py together with the mod.
 
 ## Unreleased
+- Partner visuals from zzyrrup's fork (`zzyrrup/rdr2-coop`), rebuilt here: a partner who was behind
+  still climbs once they catch up (it used to skip that climb and stop walking); a reloading gun shows
+  on their stand-in (once per reload, at most 2.5 s, in the saddle too); and their drunkenness shows on
+  it with the same depth they have. The last two follow [Visuals] Stance.
+- Mission complete card: when the host's main story mission is completed, everyone in the mission
+  party sees one card with the time, the money each guest was paid, the posse's kills and headshots,
+  and whether the host's honor rose or fell. It waits out a cutscene and stays 12 s on screen
+  ([Visuals] MissionCard=No hides it; a host with it off still sends it). Failed, retried and replayed
+  missions get none: the card needs the save's own record to say the mission was won
+  (`src/Net/MissionCard.cs`, `src/Mod/MissionCards.cs`). Everyone needs this version to see it.
 - Fixes from BigCheeseThe3st's upstream (0.9.0-beta.8.8 to 0.9.1-beta.4): a story cutscene whose script memory
   read came back short no longer throws every tick (0.9.0-beta.8.7); a partner or NPC that walks on the spot
   against something only this game has (a door, a cart) is moved to where it should be after 1.5 s (#98); story
