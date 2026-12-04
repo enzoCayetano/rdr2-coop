@@ -6,7 +6,7 @@ Unofficial mod, early beta. Built on ScriptHookRDR2DotNet V2, so it runs alongsi
 script mods such as enRage.
 
 This fork is maintained by [enzoCayetano](https://github.com/enzoCayetano). It is based on
-[Erekle's fork](https://github.com/Erekle2909/rdr2-coop) at 0.9.0-beta.21, which in turn is
+[Erekle's fork](https://github.com/Erekle2909/rdr2-coop) at 0.9.0-beta.22, which in turn is
 built on [BigCheeseThe3st/rdr2-coop](https://github.com/BigCheeseThe3st/rdr2-coop). All credit
 for the original mod to its author.
 
@@ -73,7 +73,7 @@ Something wrong? [Open an issue](https://github.com/enzoCayetano/rdr2-coop/issue
 
 ## Credits
 Maintained by [enzoCayetano](https://github.com/enzoCayetano). Based on
-[Erekle's fork](https://github.com/Erekle2909/rdr2-coop) at 0.9.0-beta.21, which is based on
+[Erekle's fork](https://github.com/Erekle2909/rdr2-coop) at 0.9.0-beta.22, which is based on
 [BigCheeseThe3st/rdr2-coop](https://github.com/BigCheeseThe3st/rdr2-coop) 0.9.0-beta.8.7.
 All credit for the original mod to its author; please report this fork's problems here, not
 upstream.
@@ -170,6 +170,10 @@ mod and the runtime), builds `build/FakePlayer.exe` and runs the tests (no game 
 (Windows; `--draft` also makes the GitHub draft): the mod built here, the loader and runtime from
 an installed 0.9.0-beta.8.7, signed with the release key. Upstream's `tools/make-release.sh` needs
 the private enRage build.
+On Windows the same two builds come from `dotnet build src/RDR2Coop.csproj -c Release` (`-f net9.0`
+or `-f net48`). The .NET 4.8 (enRage) build needs `lib/ScriptHookRDRNetAPI.dll`, from
+ScriptHookRDR2DotNet V2 2.2.0 (https://github.com/Halen84/ScriptHookRDR2DotNet-V2/releases/tag/2.2.0);
+`build.sh` downloads it, and `lib/` is not in git.
 Solo test: start the game as host, then
 `mono build/FakePlayer.exe 127.0.0.1 27460 <password> partner walk|run|ride` (more modes at the top of
 `tools/FakePlayer.cs`). Insert reloads scripts in-game.
