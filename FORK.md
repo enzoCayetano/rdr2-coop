@@ -51,6 +51,12 @@ it, so the parts below are where this fork goes its own way.
   players have it on.
 - The protocol is still 14. Upstream 0.9.0-beta.8.7 players can join, and the newer features
   simply don't show for them.
+- `NoticeKind.Leash = 201` and `NoticeKind.Ready = 202` are this fork's own (from 200). The mission
+  leash holds a guest by `PED.SET_PED_MAX_MOVE_BLEND_RATIO` 0 on them (or their horse) and by blocking
+  the forward controls while they face away: writing their velocity or their coordinates did nothing
+  (or launched them), measured 4 Dec 2026. Driven vehicles keep warnings only.
+- The ready check is soft: it never stops the host starting. Answers last until the next check, so a
+  mission that starts without a marker reuses them.
 
 ## Upstream code that isn't used here
 

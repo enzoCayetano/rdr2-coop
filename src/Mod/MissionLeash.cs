@@ -61,8 +61,8 @@ namespace RDR2Coop.Mod
             bool vehicle = PED.IS_PED_IN_ANY_VEHICLE(me, false);
             if (zone != LeashZone.Stop || vehicle)
             {
-                // Only the stop acts (the warnings are the note above). A driven vehicle keeps warnings only: the
-                // spike couldn't hold a coach in its seat to see it stop safely, and its 300 m prompt still applies.
+                // Only the stop acts (the warnings are the note above). A driven vehicle keeps warnings only: it
+                // couldn't be held in a test seat to see it stop safely, and its 300 m prompt still applies.
                 if (_held && !vehicle) PED.SET_PED_MAX_MOVE_BLEND_RATIO(PED.IS_PED_ON_MOUNT(me) ? PED.GET_MOUNT(me) : me, 3f);
                 _held = false;
                 return;
@@ -74,9 +74,9 @@ namespace RDR2Coop.Mod
             if (len < 0.1f) return;
             var fwd = ped.ForwardVector;
             bool away = (fwd.X * dx + fwd.Y * dy) / len > 0.2f;   // facing the way we're too far in
-            // Spike F (plan task 2, measured): writing the velocity or the coordinates did nothing or launched us;
-            // the game's own max move ratio at 0 stops us dead, and blocking the forward controls keeps a horse from
-            // creeping. Nothing is applied while we face the host, so turning round and going back is free.
+            // Measured 4 Dec 2026: writing the velocity or the coordinates did nothing or launched us; the game's
+            // own max move ratio at 0 stops us dead, and blocking the forward controls keeps a horse from creeping.
+            // Nothing is applied while we face the host, so turning round and going back is free.
             PED.SET_PED_MAX_MOVE_BLEND_RATIO(mover, away ? 0f : 3f);   // 3 is the game's own max (sprint)
             if (away) foreach (uint input in MoveAway) PAD.DISABLE_CONTROL_ACTION(0, input, false);
             _held = true;

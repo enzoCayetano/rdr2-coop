@@ -146,6 +146,16 @@ IN GAME
   Near the host in a mission party you hear the mission's dialogue (the talk
   on the way to a job and during it, with subtitles) in your own game too,
   spoken by the people around the host ([Gameplay] MissionDialogue=No: off).
+  In the host's story missions, a guest who goes too far from the host is
+  warned from 150 m and can't walk, ride or swim past about 200 m (the host
+  turns it off for everyone: F10 twice > Settings > Keep guests near in
+  missions). A guest driving a wagon only gets the warning. Turning round and
+  heading back always works.
+  When the host comes near one of their mission markers, everyone in the
+  mission party is asked if they're coming: Y says yes (and brings you to the
+  host if you're far), N sits this mission out (no leash and no prompts for
+  it). The count shows, and the host can start any time; the co-op menu's
+  "Ask who's ready" asks any time ([Gameplay] ReadyCheck=No: off).
   Guests see where the host's story missions start: yellow markers named
   "<host>'s mission". Inside a running mission, a guest in the mission party
   sees where the host's mission sends you as yellow "<host>'s objective"

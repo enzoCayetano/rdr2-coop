@@ -4,6 +4,16 @@ Servers and players must run the same protocol version; when it changes, update
 the server's relay.py together with the mod.
 
 ## Unreleased
+- Mission leash: in the host's story missions, a guest who goes too far is warned from 150 m and can't
+  walk or ride past about 200 m, so nobody drops out of the host's world mid-mission. Only movement away
+  from the host is held: turn round and head back is free, and past 300 m the leash lets go to the old
+  "going to the host" prompt. A guest driving a wagon only gets the warning. The host switches it off for
+  everyone (F10 > Settings > Keep guests near in missions, [Gameplay] MissionLeash=No). Everyone needs this
+  version for it.
+- Ready check: when the host comes near one of their mission markers, everyone in the mission party is
+  asked if they're coming (Y: ready, and brought to the host if far; N: sits this mission out, with no leash
+  or prompts for it). The count shows and the host can start any time. "Ask who's ready" in the co-op menu
+  asks any time ([Gameplay] ReadyCheck=No turns the automatic asks off).
 - Shared slow motion no longer includes the weapon wheel and satchel: a partner switching weapons never
   slows your game. Dead Eye is still shared. With both slow-motion settings off, the wheel's own
   slow-down comes back without restarting the game.

@@ -162,18 +162,17 @@ namespace RDR2Coop.Mod
             }
         }
 
-        static int SpawnVehicle(string name)
+        static void SpawnVehicle(string name)
         {
             var me = Game.Player.Character;
-            if (me == null || !me.Exists()) return 0;
+            if (me == null || !me.Exists()) return;
             uint model = MISC.GET_HASH_KEY(name);
-            if (!STREAMING.IS_MODEL_A_VEHICLE(model)) { CoopScript.Log($"test bridge: vehicle '{name}' is no vehicle model"); return 0; }
-            if (!Peds.Load(model)) { CoopScript.Log($"test bridge: vehicle {name} won't load"); return 0; }
+            if (!STREAMING.IS_MODEL_A_VEHICLE(model)) { CoopScript.Log($"test bridge: vehicle '{name}' is no vehicle model"); return; }
+            if (!Peds.Load(model)) { CoopScript.Log($"test bridge: vehicle {name} won't load"); return; }
             var at = me.Position + me.ForwardVector * 7f;
             int veh = VEHICLE.CREATE_VEHICLE(model, at, me.Heading + 90f, false, false, false, false);
             STREAMING.SET_MODEL_AS_NO_LONGER_NEEDED(model);
             CoopScript.Log($"test bridge: vehicle {name} -> {veh}");
-            return veh;
         }
 
         static void Heal()
