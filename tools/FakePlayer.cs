@@ -249,10 +249,16 @@ static class FakePlayer
         int dlgS = dialogue && args.Length > 7 ? int.Parse(args[7]) : 16, dlgFirst = dialogue && args.Length > 8 ? int.Parse(args[8]) : 0;
         bool dlgSent = false; long lastDlg = 0;
         bool objective = owner && mode == "objective";
+        bool leash = owner && mode == "leash";
+        bool ready = owner && mode == "ready";
+        bool readyGuest = !owner && mode == "ready";
+        string readyAnswer = !owner && mode == "ready" && args.Length > 5 ? args[5] : "yes";
+        long lastLeash = 0, lastReadyAsk = 0;
+        bool readyMission = false;
         bool gauntlet = owner && mode == "gauntlet";
         bool crowd = owner && mode == "crowd";   // owner crowd: 13 people walk round you and a coach, nobody hostile (spawn pacing)
         long lastObj = 0; string objSent = null; Vec3? objAt = null;
-        bool party = owner && args.Length > 4 && (args[4] == "party" || markers || quiet || cutscene || dialogue || objective);   // markers: the party without the cycle
+        bool party = owner && args.Length > 4 && (args[4] == "party" || markers || quiet || cutscene || dialogue || objective || leash || ready);   // markers: the party without the cycle
         byte gauntletGuest = 0; Vec3? gauntletGuestPos = null; long gauntletStart = -1;
         int gauntletStageDone = 0; bool gauntletDlgSent = false, gauntletCutSent = false, gauntletObjCleared = false, gauntletRewardSent = false;
         var gauntletMembers = new List<byte>();
@@ -360,6 +366,18 @@ static class FakePlayer
                 return;
             }
             if (n.Kind == NoticeKind.Emote) { Console.WriteLine($"{DateTime.Now:HH:mm:ss} player {from} emotes: {EmoteList.NameOf(n.Text)}"); return; }
+            if (readyGuest && n.Kind == NoticeKind.Ready)
+            {
+                var f = n.Text.Split(' ');
+                if (f[0] == "ask" && f.Length > 1)
+                {
+                    Console.WriteLine($"{DateTime.Now:HH:mm:ss} ready check from player {from}: {n.Text}");
+                    if (readyAnswer != "silent") link.SendNotice(from, NoticeKind.Ready, (readyAnswer == "no" ? "no " : "yes ") + f[1]);
+                }
+                return;
+            }
+            if (ready && n.Kind == NoticeKind.Ready) { Console.WriteLine($"{DateTime.Now:HH:mm:ss} answer from player {from}: {n.Text}"); return; }
+            if (n.Kind == NoticeKind.Leash) { Console.WriteLine($"{DateTime.Now:HH:mm:ss} leash from player {from}: {n.Text}"); return; }
             if (n.Kind == NoticeKind.Contest && mode == "contest") { ContestMode.Heard(link, from, n.Text, clock.ElapsedMilliseconds); return; }
             if (n.Kind == NoticeKind.Table && mode == "tables") { TableMode.Heard(link, from, n.Text, clock.ElapsedMilliseconds); return; }
             if (n.Kind == NoticeKind.Door && mode != "doors") return;   // the area owner's door list comes every 3 s, near a door or not
@@ -549,6 +567,21 @@ static class FakePlayer
                 if (other != 0 && now - hwLastSums > WorldShare.SumsEveryMs) { hwLastSums = now; foreach (var l in WorldShare.Sums(1, hwWorld)) link.SendNotice(other, NoticeKind.WorldShare, l); }
                 if (now > hwEnd) { Console.WriteLine($"{DateTime.Now:HH:mm:ss} host world: time's up, leaving"); return 0; }
             }
+            if (leash && link.IAmHost && link.State == LinkState.Connected && now - lastLeash > 3000)
+            {
+                lastLeash = now;
+                link.SendNotice(Protocol.Broadcast, NoticeKind.Leash, "on");
+            }
+            if (ready && link.IAmHost && link.State == LinkState.Connected && partyStart >= 0)
+            {
+                long t = (now - partyStart) % 60000;
+                readyMission = t >= 30000;
+                if (!readyMission && now - lastReadyAsk > 1000)
+                {
+                    lastReadyAsk = now;
+                    link.SendNotice(Protocol.Broadcast, NoticeKind.Ready, $"ask 7 {(int)((30000 - t) / 1000)} 3 - -");
+                }
+            }
             if (justResumed)   // after that Poll: a drop or a host change only shows once the backlog is read
             {
                 justResumed = false;
@@ -566,6 +599,7 @@ static class FakePlayer
                     var a = anchor ?? centre;
                     s.Position = new Vec3(a.X + 8, a.Y, a.Z);
                     s.Heading = 270;
+                    if ((leash || readyMission) && link.IAmHost) s.Flags |= StateFlags.InMission;
                     if (wagonRide && wagonAt.HasValue) { s.Position = wagonAt.Value; s.VehicleId = 100; s.VehicleOwner = link.MyId; s.Seat = -1; }
                     if (gauntlet && gauntletGuest != 0 && gauntletGuestPos.HasValue && link.IAmHost)
                     {

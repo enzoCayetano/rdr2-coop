@@ -69,8 +69,8 @@ namespace RDR2Coop.Mod
 
         public void OnNotice(byte from, string text, ServerLink link, MissionParty party, long now)
         {
+            if (link.IAmHost) { _host.OnAnswer(from, text, new List<byte>(party.Members)); return; }   // answers come from guests
             if (from != link.HostId) return;
-            if (link.IAmHost) { _host.OnAnswer(from, text, new List<byte>(party.Members)); return; }
             _guest.OnNotice(text, now);
         }
 
