@@ -139,6 +139,7 @@ static class NetTests
         Run("shared slow motion: text, slowest partner, lapses, our own frames", SlowMoRules);
         Run("script text: read to its slots, a short read stops at the end, outside is empty", ScriptTextBounds);
         Run("script recording: mudtown3b is never recorded (it crashed the game)", RecorderSkips);
+        Run("stuck watch: 1.5 s without progress is stuck, walking or close enough isn't, a gap starts over", StuckWatchRules);
         Run("browser search: any case, menu rows kept, typed text cleaned", BrowserSearch);
         Run("doubles: companion keys round trip; our gang member hidden while the higher game's copy shows, back after 2 s; same model on the same spot; never by model for the gang", DoublesRules);
         Run("bubbles: link at 320 m, hold to 390 m, never when away, no chains; the host spawns in an overlap; strict follow only in the host's mission", BubbleRules);
@@ -2046,6 +2047,25 @@ static class NetTests
     {
         Check(!MissionTape.Recordable("mudtown3b") && !MissionTape.Recordable("MUDTOWN3B"), "crashes the game: never");
         Check(MissionTape.Recordable("mudtown1") && MissionTape.Recordable("?"), "others are");
+    }
+
+    static void StuckWatchRules()
+    {
+        var at = new Vec3(0, 0, 0);
+        var w = new StuckWatch();
+        for (long t = 0; t < 1500; t += 150) Check(!w.Check(1, at, 2f, t), "not yet: " + t);
+        Check(w.Check(1, at, 2f, 1500), "stuck for 1.5 s");
+        Check(!w.Check(1, at, 2f, 1650), "starts over once moved");
+
+        w = new StuckWatch();
+        for (long t = 0; t <= 3000; t += 150) Check(!w.Check(1, at, 1.4f, t), "close enough is not stuck");
+
+        w = new StuckWatch();
+        for (long t = 0; t <= 3000; t += 150) Check(!w.Check(1, new Vec3(t * 0.001f, 0, 0), 2f, t), "walking is not stuck");
+
+        w = new StuckWatch();
+        w.Check(1, at, 2f, 0);
+        Check(!w.Check(1, at, 2f, 5000), "not asked about for a while: starts over");
     }
 
     static void IniSet()
