@@ -22,6 +22,7 @@ static class NetTests
         Run("party list: compass, distance, health, states, hostile names", PartyListLines);
         Run("name tags: ~codes~ out, long names cut, smaller further away", NameTagText);
         Run("name tags: full near, icon further, hidden far, downed seen from further", NameTagLevels);
+        Run("honor tag: honorable, dishonorable, neither, and an older packet", HonorTagRules);
         Run("notifications: wait while hidden, same text once, four at most", FeedQueueRules);
         Run("menu: the chosen row stays in view, settings split, long names cut", MenuLayoutRules);
         Run("menu: text lines up left, centred and right", MenuTextRules);
@@ -2168,6 +2169,7 @@ static class NetTests
             MountPosition = new Vec3(-300.4f, 800.2f, 116f), MountHeading = 270f, Following = 2, Weapon = 0x169F59F7,
             Pose = PoseFlags.Crouching | PoseFlags.Aiming, Shots = 7, AimAt = new Vec3(-310f, 805f, 120.5f), Scenario = 0xAABBCCDD,
             Carrying = 0x11223344, CarryKind = 1, Wet = 200, Dirt = 50, Health = 180, RidingWith = 3, VehicleOwner = 2,
+            Honor = HonorTag.Pack(-5),
         };
         var bytes = Protocol.State(s);
         var p = Protocol.Read(bytes, bytes.Length);
@@ -2182,14 +2184,15 @@ static class NetTests
         Check(r.Pose == (PoseFlags.Crouching | PoseFlags.Aiming) && r.Shots == 7 && r.Scenario == 0xAABBCCDD && r.Carrying == 0x11223344
               && r.CarryKind == 1 && r.Wet == 200 && r.Dirt == 50 && r.Health == 180 && r.RidingWith == 3, "pose block");
         Check(r.VehicleOwner == 2, "vehicle owner (bubbles)");
-        var v080 = Protocol.Read(bytes, bytes.Length - 1);   // a 0.8.0 - 0.9.0-beta.8 state: no vehicle owner on the end
-        Check(v080 != null && v080.State.RidingWith == 3 && v080.State.VehicleOwner == 0, "a state without the vehicle owner reads it as 0");
+        Check(r.Honor == HonorTag.Pack(-5), "honor on the end");
+        var v080 = Protocol.Read(bytes, bytes.Length - 2);   // a 0.8.0 - 0.9.0-beta.8 state: no vehicle owner or honor on the end
+        Check(v080 != null && v080.State.RidingWith == 3 && v080.State.VehicleOwner == 0 && v080.State.Honor == 0, "a state without the new bytes reads them as 0");
         Near(r.AimAt.Z, 120.5f, "aim point");
         // A state from 0.7.1 (weapon, no pose block) reads with default poses.
-        var v071 = Protocol.Read(bytes, bytes.Length - 29);
+        var v071 = Protocol.Read(bytes, bytes.Length - 30);
         Check(v071 != null && v071.State.Weapon == 0x169F59F7 && v071.State.Pose == PoseFlags.None && v071.State.Carrying == 0, "0.7.1 state");
         // A state from before 0.7.1 (no weapon on the end) still reads, with empty hands.
-        var old = Protocol.Read(bytes, bytes.Length - 29 - 4);
+        var old = Protocol.Read(bytes, bytes.Length - 30 - 4);
         Check(old != null && old.State.Seq == 42 && old.State.Weapon == 0, "old state without the weapon");
     }
 
@@ -2197,7 +2200,7 @@ static class NetTests
     {
         Check(Protocol.Read(new byte[] { 1, 2, 3, 4, 5, 6 }, 6) == null, "bad magic");
         var bytes = Protocol.State(At(1, 5));
-        Check(Protocol.Read(bytes, bytes.Length - 29 - 4 - 3) == null, "truncated state");   // into the fields every version sends (the weapon on the end is optional)
+        Check(Protocol.Read(bytes, bytes.Length - 30 - 4 - 3) == null, "truncated state");   // into the fields every version sends (the weapon on the end is optional)
         var hello = Protocol.Hello("Alice", false);
         Check(Protocol.Read(hello, hello.Length - 2) == null, "truncated name");
         var bad = (byte[])hello.Clone();
@@ -2263,6 +2266,16 @@ static class NetTests
         Check(NameTag.Level(100f, true) == TagLevel.Full && NameTag.Level(150f, true) == TagLevel.Icon, "a downed partner is seen from further");
         Check(NameTag.Level(150.1f, true) == TagLevel.Hidden, "but not for ever");
         Check(NameTag.Clean("Al<b>ex~") == "Albex", "stray markup out");
+    }
+
+    static void HonorTagRules()
+    {
+        Check(HonorTag.Trait(0) == "", "an older packet has no line");
+        Check(HonorTag.Trait(HonorTag.Pack(0)) == "", "a real 0 (neither) has no line either");
+        Check(HonorTag.Trait(HonorTag.Pack(1)) == "HONORABLE" && HonorTag.Trait(HonorTag.Pack(8)) == "HONORABLE", "honorable");
+        Check(HonorTag.Trait(HonorTag.Pack(-1)) == "DISHONORABLE" && HonorTag.Trait(HonorTag.Pack(-8)) == "DISHONORABLE", "dishonorable");
+        Check(HonorTag.Trait(HonorTag.Pack(99)) == "HONORABLE" && HonorTag.Trait(HonorTag.Pack(-99)) == "DISHONORABLE", "clamped to the rank's ends");
+        Check(HonorTag.Pack(0) != 0, "neither is not the same byte as an older build");
     }
 
     static void FeedQueueRules()

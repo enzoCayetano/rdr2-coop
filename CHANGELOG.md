@@ -4,6 +4,9 @@ Servers and players must run the same protocol version; when it changes, update
 the server's relay.py together with the mod.
 
 ## Unreleased
+- Name tags: partners' names use the game's own title face, the one its name cards use, with the game's
+  marker over the head as before. Honorable or dishonorable sits under the name from that player's own
+  Arthur. Both are centred on the person, and the tag still shrinks with distance.
 - Mission leash: in the host's story missions, a guest who goes too far is warned from 150 m and can't
   walk or ride past about 200 m, so nobody drops out of the host's world mid-mission. Only movement away
   from the host is held: turn round and head back is free, and past 300 m the leash lets go to the old
