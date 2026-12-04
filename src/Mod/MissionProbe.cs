@@ -147,7 +147,11 @@ namespace RDR2Coop.Mod
             return false;
         }
 
-        /// <summary>Did the save finish this main story mission: its record's state is 5. False while the story
+        /// <summary>The game's own "finished" mark for a mission record: 5, or 6 after a retry or a checkpoint.
+        /// mudtown3 sets 6 when finished again from a checkpoint and 5 on a clean run (1491.50, func_211).</summary>
+        internal static bool Finished(int state) => state == 5 || state == 6;
+
+        /// <summary>Did the save finish this main story mission: its record says 5 or 6. False while the story
         /// globals don't fit this game, so a card is never built from a wrong read.</summary>
         internal static bool Done(string mission)
         {
@@ -161,13 +165,13 @@ namespace RDR2Coop.Mod
                 if (!mission.Equals(GlobalText(b + 3, 32), StringComparison.OrdinalIgnoreCase)) continue;
                 int rec = GInt(b + 1);
                 if (rec <= 0 || rec >= 771) return false;
-                return GInt(MissionRecords + 1 + 7 * rec + 1) == 5;
+                return Finished(GInt(MissionRecords + 1 + 7 * rec + 1));
             }
             return false;
         }
 
         /// <summary>Testing ([Testing] GoToMission): the story missions whose start marker is up in this save, and where they
-        /// start; done: how many the save has finished (state 5 in the story scripts' mission records, Global_12106).</summary>
+        /// start; done: how many the save has finished (5 or 6 in the story scripts' mission records, Global_12106).</summary>
         internal static List<(string name, RDR2.Math.Vector3 at)> Offered(out int done, out int count)
         {
             var list = new List<(string, RDR2.Math.Vector3)>();
@@ -179,7 +183,7 @@ namespace RDR2Coop.Mod
                 int b = StoryMissionTable + 1 + StoryMissionSize * i, rec = GInt(b + 1);
                 if (rec <= 0 || rec >= 771) continue;   // the table's unused tail
                 count++;
-                if (GInt(MissionRecords + 1 + 7 * rec + 1) == 5) done++;
+                if (Finished(GInt(MissionRecords + 1 + 7 * rec + 1))) done++;
                 if (GInt(b + Net.MissionMarkers.MarkerField) == 0) continue;
                 int s = b + Net.MissionMarkers.StartField;
                 list.Add((GlobalText(b + 3, 32), new RDR2.Math.Vector3(GFloat(s), GFloat(s + 1), GFloat(s + 2))));
@@ -188,7 +192,7 @@ namespace RDR2Coop.Mod
         }
 
         /// <summary>Testing (dev bridge /mission/story): every story mission in the table: its script name, its flow record
-        /// (what the pause menu's replay launcher takes as its argument), the record's state (5: done) and kind (1: a
+        /// (what the pause menu's replay launcher takes as its argument), the record's state (5 or 6: done) and kind (1: a
         /// story mission the launcher can replay), and whether its start marker is up.</summary>
         internal static List<(string name, int record, int state, int kind, bool offered)> Story()
         {

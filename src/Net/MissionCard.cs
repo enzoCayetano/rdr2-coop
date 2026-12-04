@@ -65,7 +65,7 @@ namespace RDR2Coop.Net
     }
 
     // The host's side: one main story mission, from the tick its script starts to the card at the end.
-    // Won is the game's own mission record saying done (state 5), and the card waits a moment for the
+    // Won is the game's own mission record saying done (state 5, or 6 after a retry), and the card waits a moment for the
     // refill the host gets at the end (the last kill and payment arrive after the record changes).
     public sealed class MissionRun
     {

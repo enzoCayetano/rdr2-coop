@@ -88,7 +88,7 @@ it, so the parts below are where this fork goes its own way.
   fork's own. Pose flags are numbered from the top down because upstream's next free one is 1024, so a
   merge never hands the two forks different meanings for one bit.
 - The mission complete card covers the 79 main story missions only, and only when the save's record
-  says done (state 5). Side jobs and replayed missions get none: their record can't tell a win from a
+  says done (state 5, or 6 after a retry or a checkpoint). Side jobs and replayed missions get none: their record can't tell a win from a
   quit. Kills are the posse's total (the host's game credits every kill in its area), the money is
   what each guest was paid, and the honor is the host's alone, so the card names its direction and
   never a number.
