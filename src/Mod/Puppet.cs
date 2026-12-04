@@ -242,6 +242,8 @@ namespace RDR2Coop.Mod
         uint _reloadSaid;   // the weapon its reload was last logged for
         bool _infinite;     // its ammo reserve is held for the reload playing
         uint _infiniteWeapon;
+        bool _reloadChecked;   // this reload's IS_PED_RELOADING was logged
+        long _reloadAt;        // when its task was issued
 
         // Keeps Follow from overwriting a TASK_GRAPPLE lunge with Peds.Steer before contact.
         public void HoldForGrapple(int ms) { _grappleHoldUntil = System.DateTime.UtcNow.Ticks + ms * System.TimeSpan.TicksPerMillisecond; _lastTaskMs = 0; }
@@ -346,18 +348,27 @@ namespace RDR2Coop.Mod
             bool ready = canStart && Visuals.Aiming && (WEAPON.IS_WEAPON_A_GUN(held) || WEAPON.IS_WEAPON_BOW(held));
             if (_reload.Update((s.Pose & PoseFlags.Reloading) != 0, ready, now))
             {
+                _reloadChecked = false;
                 // A stand-in's shots never use ammo, so its gun is full and a full gun ignores the reload:
                 // the clip is emptied first, with the reserve held so the gun is loaded again after it.
+                // _MAKE_PED_RELOAD did nothing here (the game still said "reloading: false"); this task plays.
                 _infinite = true;
                 _infiniteWeapon = held;
                 WEAPON.SET_PED_INFINITE_AMMO(_ped, true, held);
                 WEAPON.SET_AMMO_IN_CLIP(_ped, held, 0);
                 TASK.TASK_RELOAD_WEAPON(_ped, true);
+                _reloadAt = now;
                 if (_reloadSaid != held)
                 {
                     _reloadSaid = held;
                     CoopScript.Log($"reload shown for weapon {held:X8}");
                 }
+            }
+            // Once per reload: does the game agree it is playing? (proof for the in-game check, and a clue if not)
+            if (_reload.Playing && now - _reloadAt >= 800 && !_reloadChecked)
+            {
+                _reloadChecked = true;
+                CoopScript.Log($"reload: the game says its stand-in is reloading {Reloading()} (weapon {held:X8})");
             }
             if (_infinite && !_reload.Playing)   // the reserve was only held for the reload
             {
@@ -365,6 +376,12 @@ namespace RDR2Coop.Mod
                 WEAPON.SET_PED_INFINITE_AMMO(_ped, false, _infiniteWeapon);
             }
             return _reload.Playing;
+        }
+
+        bool Reloading()
+        {
+            try { return PED.IS_PED_RELOADING(_ped); }
+            catch (System.Exception) { return false; }
         }
 
         static unsafe uint PvpGroup()
