@@ -4,6 +4,7 @@
 //   mono build/FakePlayer.exe <server> <port> <password> partner passenger record <file>
 //   mono build/FakePlayer.exe <server> <port> <password> owner replay <file>
 //   mono build/FakePlayer.exe <server> <port> <password> owner party
+//   mono build/FakePlayer.exe <server> <port> <password> owner card   (a mission complete card every 30 s)
 //   mono build/FakePlayer.exe <server> <port> <password> owner down
 //   mono build/FakePlayer.exe <server> <port> <password> partner downed
 //   mono build/FakePlayer.exe <server> <port> <password> partner activity
@@ -288,6 +289,11 @@ static class FakePlayer
         bool dlgSent = false; long lastDlg = 0;
         bool objective = owner && mode == "objective";
         bool leash = owner && mode == "leash";
+        bool cardMode = owner && mode == "card";   // sends a mission complete card to the party every 30 s, three times each
+        long lastCard = -30000, nextCardAt = 0;
+        int cardLeft = 0;
+        string cardText = null;
+        uint cardId = 0;
         bool ready = owner && mode == "ready";
         bool readyGuest = !owner && mode == "ready";
         string readyAnswer = !owner && mode == "ready" && args.Length > 5 ? args[5] : "yes";
@@ -299,7 +305,7 @@ static class FakePlayer
         long lastObj = 0; string objSent = null; Vec3? objAt = null;
         bool appearance = owner && mode == "appearance";
         long lastAppearance = -2000;
-        bool party = owner && args.Length > 4 && (args[4] == "party" || markers || quiet || cutscene || dialogue || objective || leash || ready || appearance);   // markers: the party without the cycle
+        bool party = owner && args.Length > 4 && (args[4] == "party" || args[4] == "card" || markers || quiet || cutscene || dialogue || objective || leash || ready || appearance);   // markers: the party without the cycle
         byte gauntletGuest = 0; Vec3? gauntletGuestPos = null; long gauntletStart = -1;
         int gauntletStageDone = 0; bool gauntletDlgSent = false, gauntletCutSent = false, gauntletObjCleared = false, gauntletRewardSent = false;
         var gauntletMembers = new List<byte>();
@@ -643,6 +649,24 @@ static class FakePlayer
                 for (int i = 0; i < 12 && hwQueue.Count > 0; i++) { var (to, l) = hwQueue.Dequeue(); link.SendNotice(to, NoticeKind.WorldShare, l); }
                 if (other != 0 && now - hwLastSums > WorldShare.SumsEveryMs) { hwLastSums = now; foreach (var l in WorldShare.Sums(1, hwWorld)) link.SendNotice(other, NoticeKind.WorldShare, l); }
                 if (now > hwEnd) { Console.WriteLine($"{DateTime.Now:HH:mm:ss} host world: time's up, leaving"); return 0; }
+            }
+            if (cardMode && link.IAmHost && link.State == LinkState.Connected)
+            {
+                if (cardLeft > 0 && now >= nextCardAt)
+                {
+                    link.SendNotice(Protocol.Broadcast, NoticeKind.MissionCard, cardText);
+                    cardLeft--;
+                    nextCardAt = now + 800;
+                }
+                else if (cardLeft == 0 && now - lastCard >= 30000)
+                {
+                    lastCard = now;
+                    cardId++;
+                    cardText = new MissionCard { Id = cardId, Seconds = 754, Cents = 7500, Kills = 8, Heads = 3, Honor = 1 }.Write();
+                    cardLeft = 3;
+                    nextCardAt = 0;
+                    Console.WriteLine($"{DateTime.Now:HH:mm:ss} card: {cardText} (three times)");
+                }
             }
             if (leash && link.IAmHost && link.State == LinkState.Connected && now - lastLeash > 3000)
             {

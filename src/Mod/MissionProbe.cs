@@ -67,6 +67,7 @@ namespace RDR2Coop.Mod
         const int StoryMissionTable = 1835011, StoryMissionSize = 74;   // [79]: .f_3 script name
         const int StageInfo = 1572864;          // .f_8 mission record, .f_9 checkpoint, .f_10 next stage
         const int MissionRecords = 12106;       // [record]: .f_1 its state (5: done)
+        internal const int HonorGlobal = 11170;  // the player's honor rank, -8 (lowest) .. 8 (highest)
         const int SceneHandle = 43800, SceneLabelGlobal = 43802;   // the anim scene story cutscenes play in
 
         public static bool GlobalsOk { get; private set; }
@@ -136,6 +137,33 @@ namespace RDR2Coop.Mod
             CoopScript.Log(running != null ? $"story mission running: {running}" : $"story mission ended: {Running}");
             Running = running;
             return true;
+        }
+
+        /// <summary>One of the main story missions this fork keeps a record for (not a side job).</summary>
+        internal static bool Known(string mission)
+        {
+            if (string.IsNullOrEmpty(mission)) return false;
+            foreach (var n in Names) if (n.Equals(mission, StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
+        }
+
+        /// <summary>Did the save finish this main story mission: its record's state is 5. False while the story
+        /// globals don't fit this game, so a card is never built from a wrong read.</summary>
+        internal static bool Done(string mission)
+        {
+            if (string.IsNullOrEmpty(mission)) return false;
+            if (TestBridge.FakeDone != null && TestBridge.FakeDone.Equals(mission, StringComparison.OrdinalIgnoreCase)) return true;
+            if (!GlobalsOk) return false;
+            int entries = Math.Max(0, Math.Min(GInt(StoryMissionTable), 128));
+            for (int i = 0; i < entries; i++)
+            {
+                int b = StoryMissionTable + 1 + StoryMissionSize * i;
+                if (!mission.Equals(GlobalText(b + 3, 32), StringComparison.OrdinalIgnoreCase)) continue;
+                int rec = GInt(b + 1);
+                if (rec <= 0 || rec >= 771) return false;
+                return GInt(MissionRecords + 1 + 7 * rec + 1) == 5;
+            }
+            return false;
         }
 
         /// <summary>Testing ([Testing] GoToMission): the story missions whose start marker is up in this save, and where they

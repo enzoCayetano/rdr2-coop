@@ -50,6 +50,7 @@ namespace RDR2Coop.Mod
             T("Visuals", "Aiming", "Partners' aiming and shots", "They raise their gun, and you see and hear their shots.", true, false),
             T("Visuals", "Horses", "Partners' horses stay put", "Their horse stays where they leave it.", true, false),
             T("Visuals", "Stance", "Partners' stance", "Crouching, jumping, climbing, swimming, falling, and being drunk.", true, false),
+            T("Visuals", "MissionCard", "Mission complete card", "When the host's story mission is completed, everyone in the mission party sees the time, the money and the kills.", true, false),
             T("Visuals", "Carrying", "What partners carry", "Bodies, hogtied people, pelts and carcasses.", true, false),
             T("Visuals", "Wear", "Partners' wet or dirty clothes", "Wet, dirty or bloody clothes.", true, false),
             T("Visuals", "HitFeedback", "Hit markers", "A small marker shows each hit (white) and kill (red, with a sound) in an area another player's game runs.", true, false),
