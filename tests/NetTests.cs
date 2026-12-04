@@ -25,6 +25,7 @@ static partial class NetTests
         Run("posse job routes and bounty custody messages", () => BountyCarryTests.Run(Check));
         Run("posse HUD: partner health, role, direction and revive state", () => PosseHudTests.Run(Check));
         Run("partner visuals: reloads play once, drunkenness is sent and lapses", () => PartnerVisualTests.Run(Check));
+        Run("mission card: won, failed, retried, replayed, message and timing", () => MissionCardTests.Run(Check));
         Run("dev bridge: game actions accept named commands and bounded arguments", () => DevActionTests.Run(Check));
         Run("new NPC copies: a few a frame, a few models loading", SpawnBudgetRules);
         Run("watchdog alerts on sustained stalls, drift, growing pools and leaked guards", () => CoopWatchdogTests.Run(Check));
@@ -5464,6 +5465,7 @@ static partial class NetTests
         Check((byte)NoticeKind.CompanionEnd == 31 && (byte)NoticeKind.Pause == 32 && (byte)NoticeKind.SlowMo == 33 && (byte)NoticeKind.Leash == 201 && (byte)NoticeKind.Ready == 202,
               "companion end 31, pause 32, slow motion 33; our leash 201 and ready 202");
         Check((byte)NoticeKind.Drunk == 204, "drunkenness is 204");
+        Check((byte)NoticeKind.MissionCard == 203, "the mission card is 203");
     }
 
     static void CopyHealthRules()
