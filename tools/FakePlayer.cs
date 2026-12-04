@@ -988,7 +988,7 @@ static class FakePlayer
                                      : t < 3000 ? "walking"
                                      : t < 5500 ? "reloading: it should stop and play the reload"
                                      : "walking again";
-                        if (phase != stancePhase) { stancePhase = phase; Console.WriteLine($"{DateTime.Now:HH:mm:ss} reload: {phase}"); }
+                        if (phase != stancePhase) { stancePhase = phase; Console.WriteLine($"{DateTime.Now:HH:mm:ss} reload: {phase} (weapon {s.Weapon:X8}, pose {s.Pose})"); }
                     }
                     if (mode == "drunk")
                     {
