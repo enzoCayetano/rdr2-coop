@@ -186,8 +186,8 @@ namespace RDR2Coop.Mod
             if (Peds.Exists(ped)) TASK.CLEAR_PED_SECONDARY_TASK(ped);
         }
 
-        // The aim pose is taken back, the reload task left alone: a reload plays over an extended arm
-        // otherwise (the stand-in looked like it was aiming for two seconds).
+        // The aim pose is taken back, the reload task left alone: the aim at a coordinate is a secondary
+        // task and its extended arm stayed on top of the reload (only the reload played underneath).
         public void StopAiming(int ped)
         {
             _mountAiming = false;
@@ -195,6 +195,7 @@ namespace RDR2Coop.Mod
             _still = false;
             _aimedEntity = 0;
             if (!Peds.Exists(ped)) return;
+            TASK.CLEAR_PED_SECONDARY_TASK(ped);   // the standing aim gun at coord
             PED.SET_PED_CONFIG_FLAG(ped, 13, false);   // PCF_ForcedAim
             PED.SET_PED_USING_ACTION_MODE(ped, false, -1, "DEFAULT_ACTION");
         }
