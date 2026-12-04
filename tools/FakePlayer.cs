@@ -1,5 +1,5 @@
 // A stand-in second player for solo tests through the relay server.
-//   mono build/FakePlayer.exe <server> <port> <password> partner [walk|run|ride|park|park-stay|shoot|shoot-people|passenger|stance|reload|aim|train|double|carry] [model]
+//   mono build/FakePlayer.exe <server> <port> <password> partner [walk|run|ride|park|park-stay|shoot|shoot-people|passenger|stance|reload|drunk|aim|train|double|carry] [model]
 //   mono build/FakePlayer.exe <server> <port> <password> owner
 //   mono build/FakePlayer.exe <server> <port> <password> partner passenger record <file>
 //   mono build/FakePlayer.exe <server> <port> <password> owner replay <file>
@@ -149,6 +149,8 @@
 //   (flash and bang only: no bullets), then 4 s with the gun down.
 //   "reload" holds a revolver and repeats 12 s: walks, then reloads as it walks (its stand-in should
 //   stop and play the reload once), then walks again, then stands aiming north and reloads.
+//   "drunk" sends its drunkenness as a notice: sober 10 s, 127 for 15 s, 255 for 15 s, then 20 s
+//   silent (its stand-in should sway, and be sober 15 s into the silence).
 //   "weapons" walks the circle holding a dozen weapons in turn, 12 s each, aiming north for the last 5 s of each gun
 //   (WeaponsMode below): its stand-in's hand should change once per weapon, never cycle.
 // park: tests their horse waiting where they leave it (ParkTest below); park-stay
@@ -585,6 +587,7 @@ static class FakePlayer
         Vec3? anchor = null, waypointBase = null;
         var park = mode.StartsWith("park") ? new ParkTest(mode == "park-stay") : null;
         string stancePhase = "", waypoint = null;
+        string drunkSent = ""; long drunkSentMs = 0;
         long lastWaypointSent = 0;
         long lastBlast = 0; int blasts = 0; Vec3? blastAt = null;
         long lastScore = 0; int scoreRounds = 0;
@@ -962,6 +965,19 @@ static class FakePlayer
                                      : t < 5500 ? "reloading: it should stop and play the reload"
                                      : "walking again";
                         if (phase != stancePhase) { stancePhase = phase; Console.WriteLine($"{DateTime.Now:HH:mm:ss} reload: {phase}"); }
+                    }
+                    if (mode == "drunk")
+                    {
+                        long t = now % 60000;
+                        string want = t < 10000 ? "0" : t < 25000 ? "127" : t < 40000 ? "255" : null;   // null: the silent 20 s
+                        string phase = want == null ? "silent (it should be sober 15 s in)" : want == "0" ? "sober" : "drunk " + want;
+                        if (phase != stancePhase) { stancePhase = phase; Console.WriteLine($"{DateTime.Now:HH:mm:ss} drunk: {phase}"); }
+                        if (want != null && (want != drunkSent || now - drunkSentMs > 5000))
+                        {
+                            drunkSent = want;
+                            drunkSentMs = now;
+                            link.SendNotice(Protocol.Broadcast, NoticeKind.Drunk, want);
+                        }
                     }
                     if (mode == "weapons")
                     {

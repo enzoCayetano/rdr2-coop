@@ -162,7 +162,11 @@ namespace RDR2Coop.Net
         // This fork's own, from 200 up (200 was our old shared slow motion: never reused).
         Leash = 201,
         // The ready-up question before a mission (src/Net/ReadyCheck.cs, src/Mod/ReadyUp.cs).
-        Ready = 202 }
+        Ready = 202,
+        // The mission completed card: time, money, kills and headshots for the party (src/Net/MissionCard.cs).
+        MissionCard = 203,
+        // A player is drunk, 0 .. 255 (src/Net/DrunkShare.cs, src/Mod/Drunk.cs).
+        Drunk = 204 }
 
     public struct NoticeMsg
     {

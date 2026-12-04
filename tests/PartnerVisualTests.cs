@@ -8,6 +8,7 @@ static class PartnerVisualTests
     public static void Run(Action<bool, string> check)
     {
         Reloads(check);
+        Drunks(check);
     }
 
     static void Reloads(Action<bool, string> check)
@@ -29,5 +30,25 @@ static class PartnerVisualTests
         var gap = new ReloadCue();
         gap.Update(false, true, 0);
         check(!gap.Update(true, true, 5000) && !gap.Playing, "already reloading after a break: not a new one");
+    }
+
+    static void Drunks(Action<bool, string> check)
+    {
+        var d = new DrunkSender();
+        check(d.Tick(0f, 0) == null, "sober: nothing is sent");
+        check(d.Tick(0.5f, 1000) == "127", "drunk: sent at once");
+        check(d.Tick(0.9f, 1500) == null && d.Tick(0.9f, 2000) == "229", "a change, at most once a second");
+        check(d.Tick(0.9f, 6999) == null && d.Tick(0.9f, 7000) == "229", "again every 5 s, for lost messages and newcomers");
+        check(d.Tick(0f, 8000) == "0" && d.Tick(0f, 20000) == null, "sober again: said once");
+        check(d.Tick(float.NaN, 21000) == null && d.Tick(9f, 22000) == "255", "odd readings");
+
+        var b = new DrunkBook();
+        check(b.Level(2, 0) == 0, "unknown: sober");
+        b.OnNotice(2, "127", 1000);
+        check(b.Level(2, 1000 + DrunkShare.LapseMs) == 127 && b.Level(2, 1001 + DrunkShare.LapseMs) == 0, "no word for 15 s: sober");
+        foreach (var bad in new[] { "", "x", "-1", "256", "1 2", null }) b.OnNotice(3, bad, 1000);
+        check(b.Level(3, 1000) == 0, "bad messages change nothing");
+        b.OnNotice(4, "9", 1000);
+        check(b.Level(4, 1000) == 0, "under the limit counts as sober");
     }
 }

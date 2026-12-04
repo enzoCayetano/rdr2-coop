@@ -511,6 +511,7 @@ namespace RDR2Coop.Mod
                 if (n.Kind == NoticeKind.SlowMo) { SlowMo.OnNotice(from, n.Text, _clock.ElapsedMilliseconds); return; }
                 if (n.Kind == NoticeKind.Leash) { _leash.OnNotice(from, n.Text, _link, _clock.ElapsedMilliseconds); return; }
                 if (n.Kind == NoticeKind.Ready) { _ready.OnNotice(from, n.Text, _link, _party, _clock.ElapsedMilliseconds); return; }
+                if (n.Kind == NoticeKind.Drunk) { if (Visuals.Stance) Drunk.OnNotice(from, n.Text, _clock.ElapsedMilliseconds); return; }
                 if (n.Kind == NoticeKind.HorseStow)
                 {
                     int mp = PLAYER.PLAYER_PED_ID();
@@ -678,6 +679,7 @@ namespace RDR2Coop.Mod
             _dialogue.Stop("session ended");
             _leash.Clear();
             _ready.Clear();
+            Drunk.Clear();
             PauseAll.Clear();   // a partner's pause must not outlive the session
             _mirror.Clear();
             ClearBubbleMirrors();
@@ -798,6 +800,7 @@ namespace RDR2Coop.Mod
                 if (_bubbleMirrors.TryGetValue(id, out var bm)) { bm.Clear(); _bubbleMirrors.Remove(id); }
                 _linked.Remove(id);
                 _doubles.Forget(id);
+                Drunk.Remove(id);
                 _remotes[id].Puppet?.Delete();
                 Blips.Remove(ref _remotes[id].FarBlip);
                 _remotes.Remove(id);
@@ -1442,6 +1445,7 @@ namespace RDR2Coop.Mod
             _pings.Tick(_link, me, now); _gifts.Tick(_link, now);
             if (_localState.HasValue) _loot.Tick(_link, _localState.Value, PossePeer, now);
             _emotes.Tick(_link, me.Handle, _down.IsDown, puppets, now);
+            if (Visuals.Stance) Drunk.Tick(_link, me.Handle, puppets, now);   // being drunk: our level out, theirs on their stand-in
             _gamePoker.Tick(_link, myPos, id => _remotes.TryGetValue(id, out var gt) && gt.HasLast ? gt.Last.Position : (Vec3?)null, now);
             _modTables.Tick(_link, myPos, id => _remotes.TryGetValue(id, out var tr) && tr.HasLast ? tr.Last.Position : (Vec3?)null, _down.IsDown, _browser.IsOpen, now);
             Trace("tick: end");
