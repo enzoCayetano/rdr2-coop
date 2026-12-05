@@ -116,7 +116,7 @@ namespace RDR2Coop.Mod
                 }
             _rooms = actions;
             _message = "Searching for games...";
-            _selected = FirstIn(_tab);
+            _selected = FirstIn(TabNow);
             CoopScript.Log($"menu: opened ({actions.Count} rows, {errors} error(s), filter '{_filter}')");
             new Thread(() =>
             {
@@ -177,7 +177,7 @@ namespace RDR2Coop.Mod
                 case Keys.Escape: SidePanel.Play(SidePanel.Sound.Back); Close(); return true;
                 case Keys.Enter:
                     SidePanel.Play(SidePanel.Sound.Select);
-                    if (rooms == null || _selected < 0 || _selected >= rooms.Count || SectionOf(rooms[_selected]) != Tabs[_tab]) return true;
+                    if (rooms == null || _selected < 0 || _selected >= rooms.Count || SectionOf(rooms[_selected]) != TabNow) return true;
                     var room = rooms[_selected];
                     if (room.Party) { Close(); RunAction(_toggleParty, "party"); return true; }
                     if (room.Extra >= 0 && room.Extra < Extras.Count && Extras[room.Extra].KeepOpen)
@@ -286,7 +286,7 @@ namespace RDR2Coop.Mod
                 }
                 _filter = typed;
                 _tab = Array.IndexOf(Tabs, Games);   // a search is for games
-                _selected = FirstIn(_tab);
+                _selected = FirstIn(TabNow);
                 _mode = Mode.List;
             }
             else if (status == 2) _mode = Mode.List;   // cancelled: the filter stays as it was
@@ -298,26 +298,34 @@ namespace RDR2Coop.Mod
         // The menu's tabs, left to right; each row sits in the one SectionOf names.
         // (27 Oct: no "Play together" tab: the mod's own mini-games are gone from the menu; future ones are the game's own,
         // like its poker. Rows that still say PlayTogether, the partner actions, are listed under Session.)
-        static readonly string[] Tabs = { Session, Games, MenuExtra.Settings, MenuExtra.More };
+        static readonly string[] Tabs = { Session, Games, MenuExtra.Settings, MenuExtra.More, CheatRules.Tab };
+
+        /// <summary>Whether the Cheats tab shows at all (the host, or solo); CheatsTab sets it.</summary>
+        public static Func<bool> CheatTabShown;
+
+        string[] TabsNow() => CheatTabShown != null && !CheatTabShown() ? Tabs.Where(t => t != CheatRules.Tab).ToArray() : Tabs;
+
+        /// <summary>The tab on screen now; clamped, because Cheats can go away under the cursor.</summary>
+        string TabNow { get { var t = TabsNow(); return t[Math.Min(_tab, t.Length - 1)]; } }
 
         static string SectionOf(Room r) => r.Update || r.Party || r.HostHere ? Session
             : r.Extra >= 0 && r.Extra < Extras.Count ? (Extras[r.Extra].Section == MenuExtra.PlayTogether ? Session : Extras[r.Extra].Section) : Games;
 
         // rooms: the list the caller draws from (the server search swaps _rooms from its own thread: a list read again
         // here could be shorter, and drawing it threw "index out of range", a tester's game 30 Oct).
-        List<int> RowsIn(int tab, List<Room> rooms = null)
+        List<int> RowsIn(string tab, List<Room> rooms = null)
         {
             rooms = rooms ?? Shown();
             var rows = new List<int>();
-            for (int i = 0; i < rooms.Count; i++) if (SectionOf(rooms[i]) == Tabs[tab]) rows.Add(i);
+            for (int i = 0; i < rooms.Count; i++) if (SectionOf(rooms[i]) == tab) rows.Add(i);
             return rows;
         }
 
-        int FirstIn(int tab) { var rows = RowsIn(tab); return rows.Count > 0 ? rows[0] : -1; }
+        int FirstIn(string tab) { var rows = RowsIn(tab); return rows.Count > 0 ? rows[0] : -1; }
 
         void Step(int by)
         {
-            var rows = RowsIn(_tab);
+            var rows = RowsIn(TabNow);
             if (rows.Count == 0) { _selected = -1; return; }
             int at = rows.IndexOf(_selected);
             _selected = rows[at < 0 ? 0 : (at + by + rows.Count) % rows.Count];
@@ -325,8 +333,9 @@ namespace RDR2Coop.Mod
 
         void SwitchTab(int by)
         {
-            _tab = (_tab + by + Tabs.Length) % Tabs.Length;
-            _selected = FirstIn(_tab);
+            var tabs = TabsNow();
+            _tab = (_tab + by + tabs.Length) % tabs.Length;
+            _selected = FirstIn(tabs[_tab]);
         }
 
         // The list is drawn by src/Mod/SidePanel.cs: a 400 px panel against the left edge, in the game's own
@@ -355,16 +364,18 @@ namespace RDR2Coop.Mod
                 string line = null;
                 try { line = Status?.Invoke(); } catch (Exception e) { CoopScript.Log("menu status: " + e.Message); }
                 SidePanel.Status(line);
-                SidePanel.Tabs(Tabs, _tab);
+                var tabs = TabsNow();
+                if (_tab >= tabs.Length) _tab = 0;
+                SidePanel.Tabs(tabs, _tab);
 
-                var rows = RowsIn(_tab, rooms);
-                if (Tabs[_tab] == Games)
+                var rows = RowsIn(tabs[_tab], rooms);
+                if (tabs[_tab] == Games)
                 {
                     if (_filter.Length > 0) SidePanel.Note($"Showing names with \"{_filter}\". Press {PadInput.Label("F", "X")} to change it.");
                     if (_message != null) SidePanel.Note(_message);
                 }
                 if (rows.Count == 0 && _filter.Length == 0 && _message == null)
-                    SidePanel.Note(Tabs[_tab] == Session ? "Nothing to do here right now." : "Nothing here yet.");
+                    SidePanel.Note(tabs[_tab] == Session ? "Nothing to do here right now." : "Nothing here yet.");
 
                 int at = Math.Max(0, rows.IndexOf(_selected));
                 var (first, last) = SidePanel.BeginList(at, rows.Count);
@@ -373,19 +384,19 @@ namespace RDR2Coop.Mod
                     var r = rooms[rows[k]];
                     bool chosen = rows[k] == _selected;
                     var (name, value) = Label(r);
-                    bool? tick = Tabs[_tab] == MenuExtra.Settings ? Tick(r, value) : null;
+                    bool? tick = tabs[_tab] == MenuExtra.Settings ? Tick(r, value) : null;
                     SidePanel.Row(name, value, chosen ? SidePanel.RowState.Chosen : State(r), tick);
                 }
 
                 // What the chosen row does: the chosen row is always in the window, so it is in the list above it.
-                if (_selected >= 0 && _selected < rooms.Count && SectionOf(rooms[_selected]) == Tabs[_tab])
+                if (_selected >= 0 && _selected < rooms.Count && SectionOf(rooms[_selected]) == tabs[_tab])
                 {
                     var (title, body) = Details(rooms[_selected]);
                     SidePanel.Details(title, body);
                 }
 
                 var keys = new List<(string what, string key)> { ("Select", PadInput.Label("ENTER", "A")) };
-                if (Tabs[_tab] == Games) { keys.Add(("Find a game", PadInput.Label("F", "X"))); keys.Add(("Look again", PadInput.Label("R", "Y"))); }
+                if (tabs[_tab] == Games) { keys.Add(("Find a game", PadInput.Label("F", "X"))); keys.Add(("Look again", PadInput.Label("R", "Y"))); }
                 keys.Add(("Close", PadInput.Label(_closeKey.ToString(), "B")));
                 SidePanel.Footer(keys, BuildInfo.Version + " - enzoCayetano fork");
             }
@@ -402,7 +413,7 @@ namespace RDR2Coop.Mod
             string name = r.Name ?? "";
             if (r.Extra >= 0 && r.Extra < Extras.Count)
             {
-                if (Tabs[_tab] != MenuExtra.Settings) return (name, null);
+                if (TabNow != MenuExtra.Settings) return (name, null);
                 var (label, value) = MenuLayout.Split(name);
                 return (label, value);
             }
