@@ -4,6 +4,12 @@ Servers and players must run the same protocol version; when it changes, update
 the server's relay.py together with the mod.
 
 ## Unreleased
+- The F10 panel (one press) is the co-op menu's own panel now: its ink edge, header plaque, title and body
+  fonts. It shows each partner's health and distance, and a host's join addresses under a rule, so the
+  status note no longer has to carry them (the full status goes to the log).
+- Arrows round the edge of the screen point to a partner who is out of view, with their name and distance;
+  they go once the partner is on screen and wait out cutscenes and menus. The party list and the posse HUD
+  then show the distance only ([Visuals] PartnerArrows=No brings the compass letters back).
 - Name tags: partners' names use the game's own title face, the one its name cards use, with its marker over
   the head. Honorable or dishonorable sits under the name from that player's own Arthur. Both are centred
   on the person, the tag still shrinks with distance, and a downed partner gets the game's revive marker

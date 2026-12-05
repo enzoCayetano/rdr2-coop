@@ -200,9 +200,11 @@ IN GAME
   question and the posse rest/travel vote. F11 (guests) lists the host's enRage nemeses who
   have a grudge against you.
   F10 also shows the party list for a few seconds (top right: everyone's
-  health, who's down, how far and which way); it pops up by itself when
-  someone joins, leaves or goes down. PartyList= under [Keys] in
-  RDR2Coop.ini sets a key that keeps it on.
+  health, who's down and how far); it pops up by itself when someone joins,
+  leaves or goes down. A partner who is out of view gets an arrow round the
+  edge of the screen pointing their way, with their name and distance
+  (PartnerArrows=No under [Visuals] brings the compass letters back).
+  PartyList= under [Keys] in RDR2Coop.ini sets a key that keeps it on.
   Partners' names over their heads and the co-op notes look like the game's
   own: its markers over a player, its messages on the right. NativeUi=No under
   [Visuals] brings the mod's older plain ones back.

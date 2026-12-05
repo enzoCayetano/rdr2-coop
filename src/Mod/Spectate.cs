@@ -34,7 +34,7 @@ namespace RDR2Coop.Mod
         long _checkedMs;
         List<(string text, Color color)> _line;
 
-        bool Watching => _cam != 0;
+        public bool Watching => _cam != 0;
         /// <summary>A partner is near enough to watch and we aren't watching yet (the downed panel's hint).</summary>
         public bool CanWatch { get; private set; }
 

@@ -38,6 +38,7 @@ static partial class NetTests
         Run("long names are cut to 32 bytes", LongNames);
         Run("party list: compass, distance, health, states, hostile names", PartyListLines);
         Run("name tags: ~codes~ out, long names cut, smaller further away", NameTagText);
+        Run("partner arrows: direction, edge, stacking", PartnerArrowLayout);
         Run("name tags: full near, icon further, hidden far, downed seen from further", NameTagLevels);
         Run("honor tag: honorable, dishonorable, neither, and an older packet", HonorTagRules);
         Run("notifications: wait while hidden, same text once, four at most", FeedQueueRules);
@@ -2358,21 +2359,62 @@ static partial class NetTests
         Check(PartyLines.HealthByte(600, 600) == 255 && PartyLines.HealthByte(300, 600) == 128 && PartyLines.HealthByte(0, 600) == 1
               && PartyLines.HealthByte(900, 600) == 255 && PartyLines.HealthByte(-5, 600) == 1 && PartyLines.HealthByte(50, 0) == 255, "health byte: 1..255, never 0");
         var st = new PlayerState { Position = Off(0, 12), Health = 128 };
-        Check(PartyLines.Line("Sam", false, false, st, o) == "Sam   50%   12 m N", PartyLines.Line("Sam", false, false, st, o));
-        Check(PartyLines.Line("Arthur", true, true, new PlayerState { Position = o, Health = 255 }, o) == "Arthur (you, host)   100%", "our own line");
+        Check(PartyLines.Row("Sam", false, false, st, o, false) == ("Sam", "50%   12 m"), "distance only");
+        Check(PartyLines.Row("Sam", false, false, st, o, true) == ("Sam", "50%   12 m N"), "compass when arrows are off");
+        Check(PartyLines.Row("Arthur", true, true, new PlayerState { Position = o, Health = 255 }, o, true) == ("Arthur (you, host)", "100%"), "our own row");
         st.Flags = StateFlags.Downed;
-        Check(PartyLines.Line("Sam", true, false, st, o) == "Sam (host)   DOWN   12 m N", "down");
+        Check(PartyLines.Row("Sam", true, false, st, o, false) == ("Sam (host)", "DOWN   12 m"), "down");
         st.Flags = StateFlags.Downed | StateFlags.Dead;
-        Check(PartyLines.Line("Sam", false, false, st, o) == "Sam   dead   12 m N", "dead beats down");
+        Check(PartyLines.Row("Sam", false, false, st, o, false).state == "dead   12 m", "dead beats down");
         st.Flags = StateFlags.InCutscene;
-        Check(PartyLines.Line("Sam", false, false, st, o) == "Sam   in a cutscene   12 m N", "cutscene");
-        st.Flags = StateFlags.None; st.Position = Off(-2300, 0);
-        Check(PartyLines.Line("Ann", false, false, st, o) == "Ann   50%   far away, 2.3 km W", PartyLines.Line("Ann", false, false, st, o));
-        st.Health = 0;   // 0.7.x players send no health
-        Check(PartyLines.Line("Old", false, false, st, o) == "Old   far away, 2.3 km W", "unknown health left out");
-        Check(PartyLines.Line("Tim", false, false, null, o) == "Tim   loading", "no state yet");
-        string bad = PartyLines.Line("~e~Evil\n<font>" + new string('x', 300), false, false, null, o);
-        Check(bad == "eEvilfont" + new string('x', 11) + "   loading" && PartyLines.Line("~~", false, false, null, o) == "?   loading", "names cleaned: " + bad);
+        Check(PartyLines.Row("Sam", false, false, st, o, false).state == "in a cutscene   12 m", "cutscene");
+        var far = new PlayerState { Position = Off(-2300, 0), Health = 128 };
+        Check(PartyLines.Row("Ann", false, false, far, o, false).state == "50%   2.3 km", "far away left to the arrows");
+        far.Health = 0;   // 0.7.x players send no health
+        Check(PartyLines.Row("Old", false, false, far, o, false).state == "2.3 km", "unknown health left out");
+        Check(PartyLines.Row("Tim", false, false, null, o, false) == ("Tim", "loading"), "no state yet");
+        string bad = PartyLines.Row("~e~Evil\n<font>" + new string('x', 300), false, false, null, o, false).who;
+        Check(bad == "eEvilfont" + new string('x', 11) && PartyLines.Row("~~", false, false, null, o, false).who == "?", "names cleaned: " + bad);
+        Check(PartyLines.JoinLines(1) == 3 && PartyLines.JoinLines(2) == 3 && PartyLines.JoinLines(3) == 2 && PartyLines.JoinLines(4) == 0, "no address when full");
+        for (int n = 1; n <= 4; n++) Check(40f + PartyLines.PanelHeight(n, PartyLines.JoinLines(n)) <= 200f, "ends above the scoreboard: " + n);
+    }
+
+    static void PartnerArrowLayout()
+    {
+        var c = new Vec3(100, 200, 50);
+        Near(EdgeArrow.Angle(c, 0f, new Vec3(100, 210, 50)), 0f, "ahead", 0.1f);
+        Near(EdgeArrow.Angle(c, 0f, new Vec3(110, 200, 50)), 90f, "east is right when facing north", 0.1f);
+        Near(EdgeArrow.Angle(c, 0f, new Vec3(90, 200, 50)), -90f, "west is left", 0.1f);
+        Near(EdgeArrow.Angle(c, 90f, new Vec3(90, 200, 50)), 0f, "heading 90 looks west", 0.1f);
+        Near(Math.Abs(EdgeArrow.Angle(c, 170f, new Vec3(100, 210, 50))), 170f, "wraps", 0.1f);
+        Near(EdgeArrow.Angle(c, 30f, c), 0f, "same spot is finite", 0.1f);
+        Near(EdgeArrow.Angle(c, 30f, new Vec3(100, 200, 90)), 0f, "straight above is finite", 0.1f);
+
+        Near(EdgeArrow.Place(0f).y, 135f, "ahead: top", 0.1f);
+        Near(EdgeArrow.Place(180f).y, 585f, "behind: bottom", 0.1f);
+        Near(EdgeArrow.Place(90f).x, 1100f, "right", 0.1f);
+        Near(EdgeArrow.Place(-90f).x, 180f, "left", 0.1f);
+
+        Check(!EdgeArrow.Show(false, true, 0.5f, 0.5f, 30f), "in view: none");
+        Check(EdgeArrow.Show(false, false, 0f, 0f, 30f), "behind the camera: shown");
+        Check(!EdgeArrow.Show(false, true, 0.02f, 0.5f, 30f) && EdgeArrow.Show(true, true, 0.02f, 0.5f, 30f), "no flicker at the edge");
+        Check(!EdgeArrow.Show(true, false, 0f, 0f, 2f), "beside us: none");
+
+        var top = new HudRect(0.45f, 0.2f, 0.1f, 0.07f);
+        var low = new HudRect(0.45f, 0.8f, 0.1f, 0.07f);
+        Check(EdgeArrow.Clear(top, new HudRect[0]).Top == top.Top, "free: stays");
+        var t2 = EdgeArrow.Clear(top, new[] { top });
+        var t3 = EdgeArrow.Clear(top, new[] { top, t2 });
+        Check(t2.Top > top.Top && !t2.Intersects(top) && !t3.Intersects(top) && !t3.Intersects(t2), "three stack downwards");
+        var l2 = EdgeArrow.Clear(low, new[] { low });
+        Check(l2.Top < low.Top && !l2.Intersects(low), "upwards in the lower half");
+        foreach (float aspect in new[] { 16f / 9f, 21f / 9f })
+            for (int a = -180; a <= 180; a += 15)
+            {
+                var p = EdgeArrow.Place(a);
+                var r = HudRect.FromGrid(p.x - 70f, p.y - 12f, 140f, 48f, HudRect.CenteredScale(aspect));
+                Check(r.Left >= 0f && r.Left + r.Width <= 1f && r.Top >= 0f && r.Top + r.Height <= 0.9f, "on screen at " + a);
+            }
     }
 
     static void NameTagText()

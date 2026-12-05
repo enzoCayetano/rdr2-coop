@@ -122,6 +122,7 @@ namespace RDR2Coop.Mod
         readonly EnrageLink _enrage = new EnrageLink();   // run from the tick: waiting inside a key handler isn't safe
         readonly EnvSync _env = new EnvSync();
         readonly PartyList _partyList = new PartyList();
+        readonly PartnerArrows _arrows = new PartnerArrows();   // arrow, name and distance for a partner out of view
         readonly PosseHud _posseHud = new PosseHud();
         readonly Scoreboard _scoreboard = new Scoreboard();   // the session's kills, downs, revives, winnings, contest wins
         readonly Contests _contests = new Contests();   // races, duels, shooting, hunting: the mod's contests
@@ -840,6 +841,7 @@ namespace RDR2Coop.Mod
             {
                 _logs?.Tick(_clock.ElapsedMilliseconds);
                 PosseHud.BeginFrame();
+                PartyList.BeginFrame();
                 HitMarker.Draw();
                 try { TickBody(); }
                 finally { Feed.Tick(); }
@@ -1458,6 +1460,14 @@ namespace RDR2Coop.Mod
                 else if (!Cutscenes.Playing)
                     _partyList.Tick(_link, id => _remotes.TryGetValue(id, out var pl) && pl.HasLast ? pl.Last : (PlayerState?)null, me, _down.IsDown, now);
             }
+            // The arrows for partners out of view: after the party list, so it can keep clear of both panels.
+            bool arrowsHidden = _party.Blacked || MissionProbe.InMissionScene || Cutscenes.Playing
+                || HUD.IS_PAUSE_MENU_ACTIVE() || PauseAll.Paused || CAM.IS_SCREEN_FADED_OUT() || CAM.IS_SCREEN_FADING_OUT()
+                || CAM.IS_SCREEN_FADING_IN() || _browser.IsOpen || PickList.IsOpen || Chat.Typing
+                || TableGames.Busy || Activities.Busy || HostWorld.Swapping || _spectate.Watching;
+            if (Visuals.PartnerArrows && !arrowsHidden)
+                _arrows.Draw(_link, id => _remotes.TryGetValue(id, out var pl) && pl.HasLast
+                    && now - pl.HeardMs <= Authority.AwayMs ? pl.Last : (PlayerState?)null, myPos);
             Kills.Tick(_link, bubble || owner == myId, me.Handle, puppets, now);
             _scoreboard.Tick(_link, now, _contests.Showing);   // the contest panel has the slot while it shows
             _contests.Tick(_link, myPos, now);
@@ -1860,13 +1870,20 @@ namespace RDR2Coop.Mod
                     return;
                 }
                 _lastStatusKey = Environment.TickCount;
-                _partyList.ShowDetails(_clock.ElapsedMilliseconds);
+                string join = _builtIn?.FriendsJoin();   // looks up Tailscale: once per press
+                _partyList.ShowDetails(_clock.ElapsedMilliseconds, join);
                 string players = string.Join(", ", _link.Roster.Select(p => p.Name + (p.Role == PlayerRole.Host ? " (host)" : "")
                                                                             + _tables.Doing(p.Id, _link.MyId, _clock.ElapsedMilliseconds)));
                 string area = _owner == 0 ? "-" : _owner == _link.MyId ? "your game" : _link.NameOf(_owner) + "'s game";
-                Say((_byNameNote != null ? _byNameNote + " | " : "") + $"Co-op {BuildInfo.Version}: {_link.State} | players: {players} | this area: {area} | NPC copies: {_mirror.Count} | {_party.Status}" +
-                    (_builtIn != null ? " | " + _builtIn.Status + (_builtIn.FriendsJoin() is string fj ? " | " + fj : "") : "") + (_updater?.StatusNote is string us ? " | " + us : "") +
+                // The panel shows who's here and how friends join; the note stays short so nothing on screen is cut.
+                Log((_byNameNote != null ? _byNameNote + " | " : "") + $"Co-op {BuildInfo.Version}: {_link.State} | players: {players} | this area: {area} | NPC copies: {_mirror.Count} | {_party.Status}" +
+                    (_builtIn != null ? " | " + _builtIn.Status + (join is string fj ? " | " + fj : "") : "") + (_updater?.StatusNote is string us ? " | " + us : "") +
                     (_browserKey == Keys.None ? $" | {_statusKey} again: server browser" : "") + (_logs?.Status(_clock.ElapsedMilliseconds) is string ls ? " | " + ls : ""));
+                if (_byNameNote != null) Say(_byNameNote);
+                Say($"Co-op {BuildInfo.Version}: {_link.State}" + (_browserKey == Keys.None ? $" | {_statusKey} again: co-op menu" : ""));
+                // The panel can't show the address when it's off or the link is down: each becomes its own note instead.
+                if (join != null && (!Extras.PartyList || _link.State != LinkState.Connected))
+                    foreach (var part in join.Split(new[] { " or " }, StringSplitOptions.None)) Say(part);
             }
             else if (e.KeyCode == _pokerFoldKey) Say(PokerWatch.ArmFold());
             else if (e.KeyCode == _pokerDeckKey) Say(PokerWatch.ArmDeck());
