@@ -66,6 +66,11 @@ PLAYING TOGETHER
      straight away.
      Joining over the internet: F10 twice, F, then type the address the host
      gives you (like name.ply.gg:12345 or 100.x.y.z) and the password.
+     Controller (Steam Deck, Xbox pad): click both sticks to open the menu;
+     the D-pad moves, A picks, B goes back, LB/RB switch tabs, X searches
+     and Y looks again. Hold D-pad Up or Down to answer a yes/no question.
+     Revive, teleport and chat are rows in the menu. The hints show button
+     names while a pad is in use; [Convenience] Controller=No turns it off.
      Or by hand, in scripts/RDR2Coop.ini:
        Server=the address the host gives you (with its :port if it has one)
        Password=the host's password

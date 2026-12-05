@@ -4,6 +4,10 @@ Servers and players must run the same protocol version; when it changes, update
 the server's relay.py together with the mod.
 
 ## Unreleased
+- Controller support: both sticks clicked opens the co-op menu; the D-pad moves, A picks, B
+  goes back and LB/RB switch tabs. Holding D-pad Up or Down answers a yes/no question, and
+  revive, teleport and chat are rows in the menu. The hints show button names while a pad is
+  in use ([Convenience] Controller=No turns it off).
 - The F10 panel (one press) is the co-op menu's own panel now: its ink edge, header plaque, title and body
   fonts. It shows each partner's health and distance, and a host's join addresses under a rule, so the
   status note no longer has to carry them (the full status goes to the log).

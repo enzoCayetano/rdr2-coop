@@ -231,15 +231,25 @@ Tailscale creates a private virtual network between your PCs. It attempts a dire
 3. If your connection details are already saved in `RDR2Coop.ini`, you will join automatically and see a subtitle when you connect. Otherwise, press **`F10` twice** -> **`F`** -> enter the host's address and password.
 
 ### Essential Keys
-| Key | What it does |
-|---|---|
-| **`F10`** | Show co-op status, party list, and your share address (host) |
-| **`F10` twice** | Open the Co-op Menu / Server Browser |
-| **`F`** *(inside Co-op Menu)* | Search or type an IP / Playit / Tailscale address to join |
-| **`F7`** | Revive a downed friend standing next to you |
-| **`F9`** | Teleport to a partner (or spectate while you are down/dead) |
-| **`T`** | Open in-game text chat |
-| **`Insert`** or **`Ctrl+Shift+R`** | Reload the mod (after editing `RDR2Coop.ini` or updating) |
+| Key | Controller | What it does |
+|---|---|---|
+| **`F10`** | — | Show co-op status, party list, and your share address (host) |
+| **`F10` twice** | **both sticks (click)** | Open the Co-op Menu / Server Browser |
+| **`F`** *(inside Co-op Menu)* | **`X`** | Search or type an IP / Playit / Tailscale address to join |
+| **`F7`** | menu row | Revive a downed friend standing next to you |
+| **`F9`** | menu row | Teleport to a partner (or spectate while you are down/dead) |
+| **`T`** | menu row | Open in-game text chat |
+| **`Insert`** or **`Ctrl+Shift+R`** | — | Reload the mod (after editing `RDR2Coop.ini` or updating) |
+
+In the co-op menu with a controller: the **D-pad** moves, **`A`** picks, **`B`** goes back,
+**LB/RB** switch tabs, **`X`** finds a game and **`Y`** looks again. When a yes/no question
+is on screen, hold **D-pad Up** to say yes or **D-pad Down** to say no. The on-screen hints
+show these button names while a controller is in use. `[Convenience] Controller=No` turns
+it off.
+
+*(Steam Deck or a controller: the plain gamepad template works. A Steam Input layout that
+sends keyboard keys makes the game report a keyboard, and the mod then leaves the pad to it.
+On a Deck, **Steam + X** opens its keyboard for addresses, passwords and chat.)*
 
 *(Laptop users: if `F10` adjusts volume/brightness instead, press **`Fn+F10`**, or change `ShowStatus=` in `scripts\RDR2Coop.ini`.)*
 
