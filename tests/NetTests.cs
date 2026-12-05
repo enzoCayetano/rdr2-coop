@@ -4368,6 +4368,11 @@ static partial class NetTests
         r.Tick(true, 0); r.Tick(false, 4000);
         Check(!r.Tick(true, 9000) && r.SecondsLeft(9000) == 8, "someone got up: the grace starts again");
         Check(new EveryoneDown().SecondsLeft(0) == -1, "nobody down: no countdown");
+        // Once the grace is over it stays over while everyone stays down, so DownState can't re-hold the death and
+        // bring the dead partner back in a loop.
+        var once = new EveryoneDown();
+        Check(!once.Tick(true, 0) && once.Tick(true, 8000), "the grace ends");
+        Check(once.Tick(true, 20000) && once.Tick(true, 60000), "and stays over while nobody gets up");
     }
 
     static void UpForOwnSceneRules()

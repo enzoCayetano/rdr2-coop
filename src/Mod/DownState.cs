@@ -113,7 +113,7 @@ namespace RDR2Coop.Mod
             var me = Me;
             // Our own mission cut to a cutscene while we're down (a partner finished the fight): up, quietly. No move,
             // no CLEAR_PED_TASKS and no control handed back: the scene has the player and gives control back itself.
-            if (PartyDown.UpForOwnScene(IsDown, following, MissionProbe.StoryMission, MissionProbe.InMissionScene)) { UpForScene(); return; }
+            if (!me.IsDead && PartyDown.UpForOwnScene(IsDown, following, MissionProbe.StoryMission, MissionProbe.InMissionScene)) { UpForScene(); return; }
             // Everyone down: the game's death waits EveryoneDown.GraceMs, so a partner still being brought back from
             // their game's death (up to 5 s) can get up first. Until then the death is still held back.
             bool everyoneDownEnded = partners > 0 && _everyone.Tick(allOthersDown, now);
@@ -160,7 +160,8 @@ namespace RDR2Coop.Mod
                 // Everyone's down, or nobody came: the game's own death (a story mission fails; the game respawns us).
                 IsDown = false;
                 _effect.Stop();
-                _everyone.Reset();
+                // No reset here: while everyone is still down, EveryoneDown keeps saying the grace is over, so the
+                // death isn't held again and BringBack can't loop it (one reset made the party cycle every 8 s).
                 _downSince = -1;
                 _bledOut = bleedOut;
                 ENTITY.SET_ENTITY_INVINCIBLE(me.Handle, false);

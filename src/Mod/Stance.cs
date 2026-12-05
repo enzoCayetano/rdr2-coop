@@ -85,8 +85,7 @@ namespace RDR2Coop.Mod
         }
         bool _ready, _crouched;
         long _crouchMs;
-        bool _inCover;
-        long _coverMs = -1, _coverCheckAt = -1;
+        long _coverMs = -1, _coverCheckAt = -1, _coverExitMs = -1000;
         static bool _loggedCover;
 
         // In cover in their game (#44): the stand-in goes into cover where they are, facing the same way,
@@ -99,8 +98,9 @@ namespace RDR2Coop.Mod
             var them = CoopScript.ToGame(s.Position);
             if (!want || Peds.Position(ped).DistanceTo(them) > 3f)
             {
-                if (_inCover && !want && there) AICOVERPOINT.TASK_EXIT_COVER(ped);   // they stood up from it
-                _inCover = false;
+                // They stood up: it stands up too, even if it was left behind in cover (more than 3 m away when their
+                // flag dropped), once a second at most so the exit isn't re-sent while the game lets go of it.
+                if (!want && there && now - _coverExitMs > 1000) { _coverExitMs = now; AICOVERPOINT.TASK_EXIT_COVER(ped); }
                 return false;
             }
             if (!there && (_coverMs < 0 || now - _coverMs > 1000))   // not (or no longer) in it: once a second at most
@@ -116,7 +116,6 @@ namespace RDR2Coop.Mod
                 _loggedCover = true;
                 CoopScript.Log($"a stand-in's cover: in cover {PED.IS_PED_IN_COVER(ped, false, false)}, going into cover {PED.IS_PED_GOING_INTO_COVER(ped)}, facing left {PED.IS_PED_IN_COVER_FACING_LEFT(ped)} (theirs {(s.Pose & PoseFlags.CoverLeft) != 0})");
             }
-            _inCover = true;
             return true;
         }
 

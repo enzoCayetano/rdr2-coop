@@ -112,7 +112,7 @@ namespace RDR2Coop.Mod
                     {
                         string err = _upnp.Open(_port);
                         nextRenew = clock.ElapsedMilliseconds + RenewMs;
-                        if (err != null && err != lastRenewError) Note("Co-op: the router stopped opening UDP " + _port + " (" + err + "): friends can't join until it's open again or forwarded by hand.");
+                        if (err != null && err != lastRenewError) Note("Co-op: the router couldn't keep UDP " + _port + " open for friends (" + err + "): they can't join until it's open again or forwarded by hand.");
                         lastRenewError = err;
                         if (err == null && _upnp.PublicIp != lastIp)   // the provider gave a new address: the old join address is wrong now
                         {
