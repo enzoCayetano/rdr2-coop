@@ -2848,6 +2848,11 @@ static partial class NetTests
             Check(InstallCheck.Problem(game, true, "", true).Contains("nobody can join"), "host without a password");
             Check(InstallCheck.Problem(game, true, "", false).Contains("Ask the host"), "guest without a password");
             Check(InstallCheck.Problem(null, false, "", false) != null, "no game folder known: still says it");
+            Check(InstallCheck.MissingRuntimeDll("System.Net.Http, Version=4.2.0.0, Culture=neutral") == "System.Net.Http.dll", "the runtime file's name alone");
+            Check(InstallCheck.MissingRuntimeDll("System.Memory") == "System.Memory.dll", "no version attached");
+            Check(InstallCheck.MissingRuntimeDll("Newtonsoft.Json, Version=13") == null, "not one of ours");
+            Check(InstallCheck.MissingRuntimeDll(null) == null, "no name at all");
+            Check(InstallCheck.MissingRuntimeDll("system.x") == null, "case matters, like the exception's own names");
         }
         finally { System.IO.Directory.Delete(game, true); }
     }

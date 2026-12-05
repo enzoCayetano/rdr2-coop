@@ -921,7 +921,15 @@ namespace RDR2Coop.Mod
             _lastError = key;
             _lastErrorMs = now;
             LogError("error in the tick: " + ex);
-            Say("Co-op error: " + key + " (details in scripts\\RDR2Coop.log)");
+            string dll = ex is FileNotFoundException missing ? InstallCheck.MissingRuntimeDll(missing.FileName) : null;
+            if (dll != null)
+            {
+                // A file of the mod's own .NET runtime is gone (an unfinished copy or an antivirus): joining a host's
+                // world then fails every tick. Say what to do instead of the bare error (from BigCheese's beta.7).
+                LogError($"install: {dll} is missing from the mod's files (RDR2Coop\\runtime): reinstall needed");
+                Say($"Co-op: the mod's files are incomplete ({dll} is missing; an antivirus or an unfinished copy?). Run RDR2CoopSetup.exe again or copy the whole RDR2Coop folder from the zip, then restart the game.");
+            }
+            else Say("Co-op error: " + key + " (details in scripts\\RDR2Coop.log)");
             _logs?.OnError(now);
         }
 
