@@ -4364,6 +4364,10 @@ static partial class NetTests
         Check(WorldShare.Apply("diff 1 11135+1=" + Convert.ToBase64String(BitConverter.GetBytes(5UL)), guest).Count == 0 && guest[11135 - WorldLayout.First] == old[11135 - WorldLayout.First],
               "a forged change to the guest's own slot is ignored");
         Check(WorldShare.Apply("diff 1 39+1=AAAAAAAAAAA=", guest) == null && WorldShare.Apply("diff x", guest) == null && WorldShare.Apply("diff 1 40+2=AAAAAAAAAAA=", guest) == null, "odd lines refused");
+        var before = (ulong[])guest.Clone();
+        Check(WorldShare.Apply("diff 1 2147483640+90=" + Convert.ToBase64String(new byte[720]), guest) == null && guest.SequenceEqual(before),
+              "a diff whose range overflows an int is refused, nothing written");
+        Check(WorldShare.Mismatches("sums 1 2147483647 00000000", guest) == null, "a sums line starting past the end is refused");
         // a lost change: sums find the chunk, the chunk resend fixes it
         host[17504 - WorldLayout.First + 3] = 4242;
         var sums = WorldShare.Sums(3, host);
