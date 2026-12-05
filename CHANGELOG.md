@@ -4,6 +4,8 @@ Servers and players must run the same protocol version; when it changes, update
 the server's relay.py together with the mod.
 
 ## Unreleased
+- Name tags: the overhead marker is round instead of a stretched dot, a name near a screen edge shows only
+  the marker instead of breaking up letter by letter, and the tag no longer shivers while the camera is still.
 - Controller support: holding D-pad Up (about a second) opens the co-op menu; the D-pad moves, A picks, B
   goes back and LB/RB switch tabs. Holding D-pad Up or Down answers a yes/no question, and
   revive, teleport and chat are rows in the menu. The hints show button names while a pad is

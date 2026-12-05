@@ -45,5 +45,9 @@ namespace RDR2Coop.Net
             return new HudRect(x - characters * 0.00875f * glyphScale, y - 0.07f * scale,
                 characters * 0.022f * glyphScale, 0.078f * scale);
         }
+
+        // The name fits whole on the screen. Centred text near an edge gets a box narrower than the name
+        // (the game's box runs to the screen's right edge), and it breaks up per word or letter there.
+        public static bool Fits(HudRect label) => label.Left >= 0f && label.Left + label.Width <= 1f;
     }
 }

@@ -2446,6 +2446,9 @@ static partial class NetTests
         Check(NameTag.Scale(0) == 0.40f && NameTag.Scale(5000) == 0.24f, "size clamped near and far");
         Near(NameTag.Scale(NameTag.Range), 0.24f, "smallest at the range", 0.001f);
         Check(NameTag.Scale(10) > NameTag.Scale(20) && NameTag.Scale(20) > NameTag.Scale(30), "smaller further away");
+        Check(NameTag.Fits(NameTag.Bounds(0.5f, 0.5f, 12, 0.3f, 16f / 9f)), "a name in the middle fits");
+        Check(!NameTag.Fits(NameTag.Bounds(0.98f, 0.5f, 12, 0.3f, 16f / 9f)), "a name at the right edge would break up");
+        Check(!NameTag.Fits(NameTag.Bounds(0.01f, 0.5f, 12, 0.3f, 16f / 9f)), "and at the left edge");
     }
 
     static void NameTagLevels()
