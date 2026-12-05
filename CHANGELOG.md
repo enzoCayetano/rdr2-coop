@@ -5,6 +5,10 @@ the server's relay.py together with the mod.
 
 ## Unreleased
 
+## 0.10.0-beta.11 (beta, 5 Dec 2026) - protocol 14
+- Cheats tab in the F10 menu for the host (or solo): god mode, heal, wanted, clock, weather, spawns, cash, a tonic
+  and revolver rounds. Guests see the effects; cash and items stay in the host's own save.
+
 ## 0.10.0-beta.10.3 (beta, 5 Dec 2026) - protocol 14
 - Shared slow motion: the detector now measures real frame time from Windows, because the game's two time natives return the same value on this loader, so slow motion was never noticed.
 
