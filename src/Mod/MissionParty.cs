@@ -78,7 +78,7 @@ namespace RDR2Coop.Mod
             _members.Clear();
             _lastInviteMs = _lastNow;
             link.SendParty(new PartyMsg { Kind = PartyKind.Invite, PartyId = _partyId });
-            CoopScript.Note(auto ? "Co-op: mission party on - everyone follows you into missions (" + PadInput.Label("switch it off from the co-op menu, F10 twice", "switch it off in the co-op menu, hold D-pad Up")
+            CoopScript.Note(auto ? "Co-op: mission party on - everyone follows you into missions (" + PadInput.Label("switch it off from the co-op menu, F10 twice", $"switch it off in the co-op menu, hold {PadInput.MenuCombo}")
                      : "Co-op: mission party on - everyone follows you into missions");
             CoopScript.Log($"party {_partyId}: on{(auto ? " (a second player is here)" : "")}");
         }

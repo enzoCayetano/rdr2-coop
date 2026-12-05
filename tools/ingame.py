@@ -9,6 +9,7 @@ window for a key press or a screenshot, then gives focus back.
     python tools/ingame.py shot [out.png]    # one screenshot
     python tools/ingame.py ff [--no-deploy]  # friendly fire: bot shoots us twice, screenshots, log checks
     python tools/ingame.py weapons [--no-deploy]  # bot holds a dozen weapons in turn: its stand-in shows each, no cycling
+    python tools/ingame.py prompts [--no-deploy]  # bot lies down 3 m away for two minutes: test the Revive and Yes/No prompts
 
 Artifacts go to .ingame/<time>-<name>/ (screenshots, bot output, the mod log lines of the run).
 """
@@ -161,6 +162,10 @@ def build_bot():
     r = subprocess.run(["dotnet", "build", "tools/FakePlayer.csproj", "-c", "Release", "-o", "tools/bin/Release",
                         "-nologo", "-v", "q"], cwd=REPO, capture_output=True, text=True)
     if r.returncode != 0:
+        # A bot already running holds the DLL: that build is the one to launch anyway.
+        if "being used by another process" in r.stdout and os.path.exists(os.path.join(REPO, "tools", "bin", "Release", "FakePlayer.dll")):
+            log("a bot is already running: using the FakePlayer build on disk")
+            return
         print(r.stdout[-4000:])
         raise SystemExit("FakePlayer build failed")
 
@@ -258,6 +263,35 @@ def cmd_ff(a):
     return 1 if failed else 0
 
 
+def cmd_prompts(a):
+    if not a.no_deploy:
+        deploy()
+    build_bot()
+    d = run_dir("prompts")
+    mod = LogTail(MOD_LOG)
+    stop = threading.Event()
+    t = threading.Thread(target=shots, args=(d, a.every, stop), daemon=True)
+    t.start()
+    log(f"bot joins and lies down 3 m away for {a.secs} s: hold A next to it, and ask the posse to rest for the Yes/No prompt")
+    out = bot("downed", a.secs, os.path.join(d, "bot.txt"))
+    time.sleep(2)
+    stop.set()
+    t.join()
+    lines = mod.new()
+    with open(os.path.join(d, "mod.log"), "w", encoding="utf-8") as f:
+        f.write("\n".join(lines))
+
+    results = []
+    check(results, "bot joined", "is at" in out or "joined" in out.lower(), out.strip().splitlines()[0] if out.strip() else "no bot output")
+    check(results, "the bot was revived by a hold next to it", "revived by player" in out)
+    errors = [l for l in lines if re.search(r"(?i)exception|tick failed|^prompts:|prompts: ", l)]
+    check(results, "no prompt errors in the mod log", not errors, errors[0] if errors else "")
+
+    failed = [r for r in results if not r[1]]
+    log(f"{len(results) - len(failed)}/{len(results)} passed; artifacts in {os.path.relpath(d, REPO)}")
+    return 1 if failed else 0
+
+
 WEAPONS = ["weapon_revolver_cattleman", "weapon_repeater_carbine", "weapon_revolver_doubleaction", "weapon_revolver_schofield",
            "weapon_rifle_springfield", "weapon_shotgun_sawedoff", "weapon_revolver_lemat", "weapon_revolver_cattleman_mexican",
            "weapon_bow", "weapon_melee_lantern", "weapon_lasso", "weapon_shotgun_pump"]   # tools/FakePlayer.cs WeaponsMode.List
@@ -338,6 +372,10 @@ def main():
     w = sub.add_parser("weapons")
     w.add_argument("--no-deploy", action="store_true")
     w.add_argument("--every", type=float, default=3.0)
+    pr = sub.add_parser("prompts")
+    pr.add_argument("--no-deploy", action="store_true")
+    pr.add_argument("--secs", type=int, default=120)
+    pr.add_argument("--every", type=float, default=3.0)
     a = ap.parse_args()
     if a.cmd == "deploy":
         deploy()
@@ -353,6 +391,8 @@ def main():
         return cmd_ff(a)
     elif a.cmd == "weapons":
         return cmd_weapons(a)
+    elif a.cmd == "prompts":
+        return cmd_prompts(a)
     return 0
 
 

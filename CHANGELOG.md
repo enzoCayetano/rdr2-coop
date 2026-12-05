@@ -4,8 +4,12 @@ Servers and players must run the same protocol version; when it changes, update
 the server's relay.py together with the mod.
 
 ## Unreleased
-- Controller support: holding D-pad Up (about a second) opens the co-op menu; the D-pad moves, A picks, B
-  goes back and LB/RB switch tabs. Holding D-pad Up or Down answers a yes/no question, and
+- Reviving: moving now cancels it at once, even mid kneel-in, instead of leaving you locked in the
+  crouch for the rest of the scenario.
+- Reviving a partner takes 1.8 s instead of 2.8 s.
+- Controller support: holding RB+Y (about half a second, or [Convenience] ControllerMenu) opens the co-op
+  menu; the D-pad moves, A picks, B goes back and LB/RB switch tabs. The game's own prompts show
+  "Revive <name>" next to a downed partner and Yes/No on D-pad Up/Down for a question, and
   revive, teleport and chat are rows in the menu. The hints show button names while a pad is
   in use ([Convenience] Controller=No turns it off).
 - Fixes ported from IceMunkz's community fork (github.com/IceMunkz/rdr2-coop), two of them also in
