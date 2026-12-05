@@ -23,6 +23,9 @@ namespace RDR2Coop.Mod
 {
     sealed class LawSync
     {
+        readonly Disguise _disguise;
+        public LawSync(Disguise disguise) { _disguise = disguise; }
+
         sealed class Victim
         {
             public byte By;              // the partner whose hit landed last
@@ -227,8 +230,14 @@ namespace RDR2Coop.Mod
             }
             int bounty = LAW.GET_BOUNTY(PLAYER.PLAYER_ID());
             _reportedMs = now;   // FollowerTick lets this one through
-            LAW._REPORT_CRIME(PLAYER.PLAYER_ID(), crime, 0, 0, true);   // as Rockstar's scripts do: the game's own bounty, where we are
+            bool masked = _disguise.BookingMasked(now, at);
+            LAW._REPORT_CRIME(PLAYER.PLAYER_ID(), crime, 0, 0, !masked);   // as Rockstar's scripts do: the game's own bounty, where we are
             CoopScript.Log($"law: {who}'s world saw us {LawRules.Name(crime)}: reported to our game (bounty before {bounty})");
+            if (Sync.Masks)
+            {
+                if (masked) CoopScript.Log("law: crime booked as an unknown suspect (masked)");
+                _disguise.Booked(now, _disguise.Describe(PLAYER.PLAYER_ID()), at);
+            }
             Say($"Co-op: you were seen {LawRules.Name(crime)} in {who}'s world: the bounty is yours");
         }
 

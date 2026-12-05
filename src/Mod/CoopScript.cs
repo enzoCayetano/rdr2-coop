@@ -147,7 +147,8 @@ namespace RDR2Coop.Mod
         readonly GamePoker _gamePoker = new GamePoker();   // guests in card players' seats at the game's own poker
         readonly Waypoints _waypoints = new Waypoints();
         readonly Explosions _explosions = new Explosions();
-        readonly LawSync _law = new LawSync();
+        readonly Disguise _disguise = new Disguise();
+        readonly LawSync _law;
         readonly DoorSync _doors = new DoorSync();
         readonly Campfires _campfires = new Campfires();
         readonly HorseStow _horseStow = new HorseStow();
@@ -168,6 +169,7 @@ namespace RDR2Coop.Mod
 
         public CoopScript()
         {
+            _law = new LawSync(_disguise);
             Interval = 0;
             Tick += OnTick;
             KeyDown += OnKeyDown;
@@ -1437,6 +1439,7 @@ namespace RDR2Coop.Mod
             }
             _law.SharedTick(_link, owner, bubble || owner == myId, _down.IsDown, PossePeer, now);
             _law.FollowerTick(!bubble && owner != myId, now);   // another game's area: its owner judges our crimes there
+            _disguise.Tick(now);
             CheckFriendlyFireLanded(me, now);
             Trace("tick: explosions");
             _explosions.Tick(_link, me, owner, puppets, id => _remotes.TryGetValue(id, out var x) && x.HasLast ? x.Last : (PlayerState?)null, now);
