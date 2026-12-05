@@ -1012,6 +1012,7 @@ namespace RDR2Coop.Mod
             if (_goToMission.Length > 0) GoToMission();
             _testBridge.Tick(now, BridgeSnapshot, m => { _goToMission = m; GoToMission(); }, TravelTo, DeveloperQuery);
             DevTick(now, gap);   // the dev bridge (CoopScript.Dev.cs): requests, actions, watchdog
+            Cheats.Tick();       // god mode holds while it's on (the cheats hold invincibility too); off, it writes nothing
             _missionRoles.Tick(now);
             _missionRec?.Tick(now, h => _remotes.Values.Any(r => r.Puppet != null && r.Puppet.Handle == h) ? "partner" : null);
             _missionBlock.Tick(!Sync.OwnMissionsAsGuest && _link != null && _link.State == LinkState.Connected && !_link.IAmHost, now);

@@ -14,10 +14,7 @@ namespace RDR2Coop.Mod
 {
     public partial class CoopScript
     {
-        const int MaxDevSpawns = 40;
-        readonly List<int> _devPeds = new List<int>(), _devVehicles = new List<int>();
         readonly Dictionary<uint, long> _devHolds = new Dictionary<uint, long>();   // control -> held until (clock ms)
-        uint _devGroup;
 
         sealed class DevFire
         {
@@ -29,21 +26,6 @@ namespace RDR2Coop.Mod
         }
         DevFire _devFire;
         const int DevFireEveryMs = 350;
-        bool _devGod;
-
-        static readonly Dictionary<string, (string model, string weapon, bool hostile)> SpawnKinds =
-            new Dictionary<string, (string, string, bool)>(StringComparer.OrdinalIgnoreCase)
-            {
-                ["lawman"] = ("s_m_m_valdeputy_01", "WEAPON_REVOLVER_CATTLEMAN", true),
-                ["gang"] = ("g_m_m_unibanditos_01", "WEAPON_REPEATER_CARBINE", true),
-                ["townsman"] = ("a_m_m_valtownfolk_01", null, false),
-                ["wolf"] = ("a_c_wolf", null, true),
-                ["horse"] = ("a_c_horse_morgan_bay", null, false),
-            };
-        static readonly Dictionary<string, string> VehicleKinds = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-        {
-            ["wagon"] = "wagon02x", ["coach"] = "stagecoach001x", ["cart"] = "cart01",
-        };
 
         void DevActionsTick(long now)
         {
@@ -67,8 +49,7 @@ namespace RDR2Coop.Mod
             if (f.Hostiles)
             {
                 var pos = Peds.Position(me);
-                target = _devPeds.Where(p => Peds.Exists(p) && !ENTITY.IS_ENTITY_DEAD(p) && _devGroup != 0 && PED.GET_PED_RELATIONSHIP_GROUP_HASH(p) == _devGroup)
-                                 .OrderBy(p => Peds.Position(p).DistanceTo(pos)).FirstOrDefault();
+                target = Cheats.Hostiles.OrderBy(p => Peds.Position(p).DistanceTo(pos)).FirstOrDefault();
             }
             if (now > f.Until || target == 0 || !ENTITY.DOES_ENTITY_EXIST(target) || ENTITY.IS_ENTITY_DEAD(target) || ENTITY.IS_ENTITY_DEAD(me))
             {
@@ -93,12 +74,7 @@ namespace RDR2Coop.Mod
         {
             _devFire = null;
             _devHolds.Clear();
-            int cleared = _devPeds.Count + _devVehicles.Count;
-            foreach (int h in _devPeds) Peds.Delete(h);
-            foreach (int h in _devVehicles) if (ENTITY.DOES_ENTITY_EXIST(h)) Entity.FromHandle(h)?.Delete();
-            _devPeds.Clear(); _devVehicles.Clear();
-            if (_devGod) { PLAYER.SET_PLAYER_INVINCIBLE(PLAYER.PLAYER_ID(), false); _devGod = false; }
-            if (cleared > 0) Log($"dev bridge: removed {cleared} spawned entities");
+            Cheats.Stop();   // spawns gone, god mode off
         }
 
         DevBridge.Answer DevAction(DevRequest q)
@@ -115,7 +91,7 @@ namespace RDR2Coop.Mod
                 case "/act/prompt": return ActPrompt(q);
                 case "/act/interact": return ActInteract(q, me);
                 case "/world/spawn": return WorldSpawn(q, me);
-                case "/world/clear": { int n = _devPeds.Count + _devVehicles.Count; DevActionsStop(); return Done("removed", n); }
+                case "/world/clear": { int n = Cheats.Spawned; DevActionsStop(); return Done("removed", n); }
                 case "/world/env": return WorldEnv(q, me);
                 case "/world/hide-standins":   // test aid: hide every partner's stand-in as a cutscene could (ShowStandIn brings them back)
                     {
@@ -153,7 +129,7 @@ namespace RDR2Coop.Mod
                 case "/mission/fail":   // a stuck mission: our player dies (god mode off), so the game's own fail screen comes up
                     if (_missionProbe.Running == null) return new DevBridge.Answer(409, DevHttp.Error("no story mission running"));
                     if (MissionProbe.InMissionScene || Cutscenes.Active) return new DevBridge.Answer(409, DevHttp.Error("a cutscene is playing: a death is ignored there"));
-                    _devGod = false; PLAYER.SET_PLAYER_INVINCIBLE(PLAYER.PLAYER_ID(), false);
+                    Cheats.SetGod(false);
                     ENTITY.SET_ENTITY_HEALTH(me.Handle, 0, 0);
                     Log($"dev bridge: failing {_missionProbe.Running} (player killed)");
                     return Ok(new Json().Obj().Key("ok").Bool(true).Key("failing").Str(_missionProbe.Running).End());
@@ -177,14 +153,7 @@ namespace RDR2Coop.Mod
             return true;
         }
 
-        static uint HashOf(string nameOrHex)
-        {
-            if (string.IsNullOrWhiteSpace(nameOrHex)) return 0;
-            string s = nameOrHex.Trim();
-            if (s.StartsWith("0x", StringComparison.OrdinalIgnoreCase)
-                && uint.TryParse(s.Substring(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out uint h)) return h;
-            return MISC.GET_HASH_KEY(s);
-        }
+        static uint HashOf(string nameOrHex) => Cheats.HashOf(nameOrHex);
 
         /// <summary>A handle from ?target=: a number, "nearest" (any person), or "hostile" (the nearest of the bridge's hostile spawns alive).</summary>
         int Target(DevRequest q, Ped me)
@@ -193,7 +162,7 @@ namespace RDR2Coop.Mod
             if (int.TryParse(t, out int h)) return ENTITY.DOES_ENTITY_EXIST(h) ? h : 0;
             var pos = me.Position;
             IEnumerable<int> pool = t.Equals("hostile", StringComparison.OrdinalIgnoreCase)
-                ? _devPeds.Where(p => Peds.Exists(p) && !ENTITY.IS_ENTITY_DEAD(p) && PED.GET_PED_RELATIONSHIP_GROUP_HASH(p) == _devGroup && _devGroup != 0)
+                ? Cheats.Hostiles
                 : EntityScan.Peds(new[] { pos }, 60f).Where(p => p != me.Handle && !ENTITY.IS_ENTITY_DEAD(p));
             return pool.OrderBy(p => Peds.Position(p).DistanceTo(pos)).FirstOrDefault();
         }
@@ -315,76 +284,40 @@ namespace RDR2Coop.Mod
         {
             string kind = q.Q("kind", "lawman");
             int count = Math.Max(1, Math.Min(q.QInt("count", 1), 8));
-            if (_devPeds.Count + _devVehicles.Count + count > MaxDevSpawns) return Bad($"at most {MaxDevSpawns} spawns at once: POST /world/clear first");
+            if (!CheatRules.CanSpawn(Cheats.Spawned, count)) return Bad($"at most {CheatRules.MaxSpawns} spawns at once: POST /world/clear first");
             float dist = Math.Max(2f, Math.Min(q.QFloat("dist", 15f), 150f));
             // Where: ?x&y[&z], else dist metres ahead of us (spread sideways when there are several).
             Vector3 centre;
             if (!TryPoint(q, out centre)) centre = me.Position + me.ForwardVector * dist;
             float heading = me.Heading + 180f;   // facing us
 
-            var j = new Json().Obj().Key("ok").Bool(true).Key("kind").Str(kind).Key("spawned").Arr();
-            if (VehicleKinds.TryGetValue(kind, out string vname) || q.Q("vehicle") != null)
+            var preset = CheatRules.Spawn(kind);
+            string vehicle = q.Q("vehicle"), modelArg = q.Q("model");
+            bool vehicles = vehicle != null || preset != null && preset.Vehicle;
+            uint model = HashOf(modelArg ?? preset?.Model);
+            if (vehicles)
             {
-                uint vm = HashOf(q.Q("vehicle", vname));
+                uint vm = HashOf(vehicle ?? preset?.Model);
                 if (!Peds.Load(vm) || !STREAMING.IS_MODEL_A_VEHICLE(vm)) return new DevBridge.Answer(503, DevHttp.Error("vehicle model not loaded (yet?): retry, or check the name"));
-                for (int i = 0; i < count; i++)
-                {
-                    var at = Ground(centre + me.RightVector * (i * 6f - (count - 1) * 3f));
-                    int v = VEHICLE.CREATE_VEHICLE(vm, at, me.Heading, false, false, false, false);
-                    if (v == 0) continue;
-                    _devVehicles.Add(v);
-                    j.Num(v);
-                }
-                STREAMING.SET_MODEL_AS_NO_LONGER_NEEDED(vm);
+                var madeVehicles = new List<int>();
+                Cheats.Spawn(kind, count, centre, heading, "0x" + vm.ToString("X8"), null, 0, 0, false, false, madeVehicles, vehicle: true);
+                var j = new Json().Obj().Key("ok").Bool(true).Key("kind").Str(kind).Key("spawned").Arr();
+                foreach (int v in madeVehicles) j.Num(v);
                 Log($"dev bridge: spawned {count} x {kind}");
                 return Ok(j.End().End());
             }
 
-            SpawnKinds.TryGetValue(kind, out var preset);
-            uint model = HashOf(q.Q("model", preset.model));
-            if (model == 0) return Bad("kind: " + string.Join(" | ", SpawnKinds.Keys.Concat(VehicleKinds.Keys)) + ", or model=<ped model>");
-            if (!STREAMING.IS_MODEL_A_PED(model)) return Bad("not a ped model: " + q.Q("model", preset.model));
-            bool hostile = q.Q("hostile") != null ? q.Q("hostile") == "1" : preset.hostile;
-            uint weapon = HashOf(q.Q("weapon", preset.weapon));
-            int health = q.QInt("health", 0);
-            if (hostile && _devGroup == 0)
-            {
-                uint g = 0;
-                PED.ADD_RELATIONSHIP_GROUP("COOP_DEVTEST", &g);
-                uint player = MISC.GET_HASH_KEY("PLAYER");
-                PED.SET_RELATIONSHIP_BETWEEN_GROUPS(5, g, player);   // hate, both ways
-                PED.SET_RELATIONSHIP_BETWEEN_GROUPS(5, player, g);
-                _devGroup = g;
-            }
-            int made = 0;
-            for (int i = 0; i < count; i++)
-            {
-                var at = Ground(centre + me.RightVector * (i * 2.5f - (count - 1) * 1.25f));
-                int ped = Peds.Spawn(model, at, heading);
-                if (ped == 0) continue;
-                made++;
-                _devPeds.Add(ped);
-                PED.SET_BLOCKING_OF_NON_TEMPORARY_EVENTS(ped, false);   // they react like anyone else
-                if (health > 0) { ENTITY.SET_ENTITY_MAX_HEALTH(ped, health); ENTITY.SET_ENTITY_HEALTH(ped, health, 0); }
-                if (weapon != 0 && WEAPON.IS_WEAPON_VALID(weapon))
-                    WEAPON.GIVE_WEAPON_TO_PED(ped, weapon, 200, true, false, 0, false, 0.5f, 1f, 0, true, 0f, false);
-                if (hostile)
-                {
-                    PED.SET_PED_RELATIONSHIP_GROUP_HASH(ped, _devGroup);
-                    PED.SET_PED_ACCURACY(ped, Math.Max(0, Math.Min(q.QInt("accuracy", 20), 100)));
-                    if (q.Q("attack", "1") == "1") TASK.TASK_COMBAT_PED(ped, me.Handle, 0, 16);
-                }
-                j.Num(ped);
-            }
-            if (made == 0) return new DevBridge.Answer(503, DevHttp.Error("model not loaded (yet?): retry once or twice"));
-            Log($"dev bridge: spawned {made} x {kind} ({model:X8})" + (hostile ? ", hostile" : ""));
-            return Ok(j.End().End());
-        }
-
-        static unsafe Vector3 Ground(Vector3 at)
-        {
-            float z = 0f;
-            return MISC.GET_GROUND_Z_FOR_3D_COORD(at.X, at.Y, at.Z + 5f, &z, false) ? new Vector3(at.X, at.Y, z + 0.2f) : at;
+            if (model == 0) return Bad("kind: " + string.Join(" | ", CheatRules.Spawns.Select(s => s.Key)) + ", or model=<ped model>");
+            if (!STREAMING.IS_MODEL_A_PED(model)) return Bad("not a ped model: " + (modelArg ?? preset?.Model ?? ""));
+            bool? hostile = q.Q("hostile") != null ? q.Q("hostile") == "1" : (bool?)null;
+            var made = new List<int>();
+            int n = Cheats.Spawn(kind, count, centre, heading, modelArg ?? preset?.Model, q.Q("weapon"),
+                                 q.QInt("health", 0), q.QInt("accuracy", 20), hostile, q.Q("attack", "1") == "1", made);
+            if (n == 0) return new DevBridge.Answer(503, DevHttp.Error("model not loaded (yet?): retry once or twice"));
+            Log($"dev bridge: spawned {n} x {kind} ({model:X8})" + (hostile == true || preset?.Hostile == true ? ", hostile" : ""));
+            var jp = new Json().Obj().Key("ok").Bool(true).Key("kind").Str(kind).Key("spawned").Arr();
+            foreach (int ped in made) jp.Num(ped);
+            return Ok(jp.End().End());
         }
 
         DevBridge.Answer WorldEnv(DevRequest q, Ped me)
@@ -397,16 +330,11 @@ namespace RDR2Coop.Mod
             string pilot = q.Q("autopilot");   // the mod's own mission autopilot (vehicles): gets on the marked wagon, drives to the marker
             if (pilot != null) { MissionObjectives.Autopilot = pilot == "1"; j.Key("autopilot").Bool(MissionObjectives.Autopilot); }
             string god = q.Q("godmode");
-            if (god != null) { _devGod = god == "1"; PLAYER.SET_PLAYER_INVINCIBLE(PLAYER.PLAYER_ID(), _devGod); j.Key("godmode").Bool(_devGod); }
+            if (god != null) { Cheats.SetGod(god == "1"); j.Key("godmode").Bool(Cheats.God); }
             float clear = q.QFloat("clear", 0f);
             if (clear > 0f) { MISC.CLEAR_AREA(me.Position, Math.Min(clear, 200f), 0); j.Key("cleared").Num(Math.Min(clear, 200f)); }
-            if (q.Q("clearWanted") == "1")
-            {
-                int pl = PLAYER.PLAYER_ID();
-                LAW.CLEAR_WANTED_SCORE(pl); LAW.CLEAR_BOUNTY(pl); LAW.CLEAR_PLAYER_PAST_CRIMES(pl);
-                j.Key("wantedCleared").Bool(true);
-            }
-            if (q.Q("heal") == "1") { TestBridge.RunCommand("heal", BridgeSnapshot, m => { }, (a, b) => { }); j.Key("healed").Bool(true); }
+            if (q.Q("clearWanted") == "1") { Cheats.ClearWanted(); j.Key("wantedCleared").Bool(true); }
+            if (q.Q("heal") == "1") { Cheats.Heal(); j.Key("healed").Bool(true); }
             Log("dev bridge: env " + string.Join(" ", q.Query.Select(kv => kv.Key + "=" + kv.Value)));
             return Ok(j.End());
         }
