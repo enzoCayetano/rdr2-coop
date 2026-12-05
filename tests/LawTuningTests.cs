@@ -150,6 +150,24 @@ static class LawTuningTests
               "uninstall removes the LoadOrder entry");
         check(doc.SelectNodes("//Mods/Mod").Count == 2 && doc.SelectNodes("//LoadOrder/Mod").Count == 2,
               "uninstall leaves the other entries");
+
+        string dupes = Path.Combine(Path.GetDirectoryName(path), "mods-dupes.xml");
+        File.WriteAllText(dupes, "<ModsManager><Mods>" +
+            "<Mod folder=\"crime_law\"><Name>C</Name><Enabled>true</Enabled></Mod>" +
+            "<Mod folder=\"rdr2coop_law\"><Name>A</Name><Enabled>true</Enabled></Mod>" +
+            "<Mod folder=\"other\"><Name>Other</Name><Enabled>true</Enabled></Mod>" +
+            "<Mod folder=\"rdr2coop_law\"><Name>B</Name><Enabled>true</Enabled></Mod>" +
+            "</Mods><LoadOrder><Mod>crime_law</Mod><Mod>rdr2coop_law</Mod><Mod>other</Mod><Mod>rdr2coop_law</Mod></LoadOrder></ModsManager>");
+        LawTuning.UnregisterFromModsXml(dupes);
+        var dupesDoc = new XmlDocument();
+        dupesDoc.Load(dupes);
+        check(dupesDoc.SelectNodes("//Mods/Mod[@folder='rdr2coop_law']").Count == 0
+              && dupesDoc.SelectNodes("//LoadOrder/Mod").Cast<XmlElement>().All(m => m.InnerText != "rdr2coop_law"),
+              "uninstall removes every duplicate rdr2coop_law entry");
+        check(dupesDoc.SelectNodes("//Mods/Mod").Count == 2 && dupesDoc.SelectNodes("//LoadOrder/Mod").Count == 2
+              && dupesDoc.SelectSingleNode("//Mods/Mod[@folder='crime_law']/Enabled")?.InnerText == "true"
+              && dupesDoc.SelectSingleNode("//Mods/Mod[@folder='other']/Enabled")?.InnerText == "true",
+              "uninstall leaves the other mods untouched");
     }
 
     static int IndexOf(XmlNodeList nodes, string text)

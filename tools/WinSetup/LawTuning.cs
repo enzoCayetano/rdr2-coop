@@ -173,8 +173,12 @@ namespace RDR2Coop.Net
         {
             if (!File.Exists(modsXmlPath)) return;
             var doc = Load(modsXmlPath);
-            foreach (XmlElement mod in doc.SelectNodes("//Mods/Mod[@folder='" + ModFolder + "']")) mod.ParentNode.RemoveChild(mod);
-            foreach (XmlElement entry in doc.SelectNodes("//LoadOrder/Mod[normalize-space()='" + ModFolder + "']")) entry.ParentNode.RemoveChild(entry);
+            var mods = new List<XmlElement>();
+            foreach (XmlElement mod in doc.SelectNodes("//Mods/Mod[@folder='" + ModFolder + "']")) mods.Add(mod);
+            foreach (var mod in mods) mod.ParentNode.RemoveChild(mod);
+            var entries = new List<XmlElement>();
+            foreach (XmlElement entry in doc.SelectNodes("//LoadOrder/Mod[normalize-space()='" + ModFolder + "']")) entries.Add(entry);
+            foreach (var entry in entries) entry.ParentNode.RemoveChild(entry);
             SaveAtomic(doc, modsXmlPath);
         }
 
