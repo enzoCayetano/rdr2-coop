@@ -14,7 +14,7 @@ static class LawFilesTests
         var changed = new List<KeyValuePair<string, byte[]>> { new KeyValuePair<string, byte[]>("B/x.meta", new byte[] { 1, 3 }) };
         check(LawFiles.Tag(a) == LawFiles.Tag(b), "same law files in another order and case give the same tag");
         check(LawFiles.Tag(a) != LawFiles.Tag(changed), "one changed byte changes the tag");
-        check(LawFiles.Tag(new List<KeyValuePair<string, byte[]>>()) == "law:none", "no law files give law:none");
+        check(LawFiles.None == "law:none" && LawFiles.Tag(new List<KeyValuePair<string, byte[]>>()) == LawFiles.None, "no law files give law:none");
         string tag = LawFiles.Tag(a);
         check(LawFiles.TagIn("0.10.0-beta.3 net9 " + tag) == tag && LawFiles.TagIn("0.10.0-beta.3 net9") == null, "the tag is found in the build string");
         check(LawFiles.TagIn(null) == null, "no build string has no tag");
@@ -82,6 +82,11 @@ static class LawFilesTests
 
             File.Delete(Path.Combine(lml, "mods.xml"));
             check(LawFiles.Read(lml).Count == 0, "no mods.xml reads empty");
+
+            string file = lml + ".file";
+            File.WriteAllText(file, "not a folder");
+            try { check(LawFiles.Read(file).Count == 0, "an lml path that is a regular file reads empty"); }
+            finally { File.Delete(file); }
         }
         finally { Directory.Delete(lml, true); }
 
@@ -96,10 +101,12 @@ static class LawFilesTests
             { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
             using (var p = Process.Start(psi))
             {
-                p.StandardOutput.ReadToEnd();
-                p.StandardError.ReadToEnd();
-                p.WaitForExit(10000);
-                return p.HasExited && p.ExitCode == 0 && Directory.Exists(link);
+                var stdout = p.StandardOutput.ReadToEndAsync();   // both streams drained while it runs: a hung mklink cannot block us
+                var stderr = p.StandardError.ReadToEndAsync();
+                if (!p.WaitForExit(10000)) return false;
+                stdout.Wait();
+                stderr.Wait();
+                return p.ExitCode == 0 && Directory.Exists(link);
             }
         }
         catch { return false; }

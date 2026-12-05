@@ -33,6 +33,7 @@ namespace RDR2Coop.Mod
         Appearance _lastLook;
         int _masked = -1;
         bool _unmasked;                 // the last look went from masked to unmasked; the tick handles it
+        bool _masksOff;                 // the tick has already forgotten everything for this masks-off stretch
         float _lawDist = float.PositiveInfinity;
         long _lastLookMs = -60000, _lastNullLogMs = -60000, _lastLawMs = -60000, _lastDescLogMs = -60000, _lastDescCheckMs = -60000;
 
@@ -73,16 +74,15 @@ namespace RDR2Coop.Mod
         {
             if (!Sync.Masks) return false;
             int ped = PLAYER.PLAYER_PED_ID();
-            var me = Game.Player.Character;
-            if (me == null || !me.Exists())
+            if (ped == 0)
             {
                 long now = Environment.TickCount;
                 if (now - _lastNullLogMs > 60000)
                 {
                     _lastNullLogMs = now;
-                    CoopScript.Log("law: no player to read the mask from: booking the crime as a known suspect");
+                    CoopScript.Log("law: no player ped to read the mask from: booking the crime as masked");
                 }
-                return false;
+                return true;   // fail closed: an unreadable mask must not put a bounty on us
             }
             return Masked(ped);
         }
@@ -122,9 +122,12 @@ namespace RDR2Coop.Mod
         {
             if (!Sync.Masks)
             {
+                if (_masksOff) return;
+                _masksOff = true;
                 Disable();
                 return;
             }
+            _masksOff = false;
             if (MissionProbe.StoryMission)
             {
                 Reset();
@@ -167,7 +170,8 @@ namespace RDR2Coop.Mod
             foreach (var b in Bookings(now))
             {
                 if (b.GivenAway || !b.Seen.Masked) continue;   // already known, or the bounty was ours from the start
-                if (!GivesAway(at.DistanceTo(CoopScript.ToGame(b.At)), now - b.AtMs, true)) continue;   // the booking itself is the witness
+                // The booking is a witness's report: unmasking within 50 m and 60 s at that scene is that witness seeing it.
+                if (!GivesAway(at.DistanceTo(CoopScript.ToGame(b.At)), now - b.AtMs, true)) continue;
                 b.GivenAway = true;
                 LAW._REPORT_CRIME(PLAYER.PLAYER_ID(), b.Crime, 0, 0, true);
                 CoopScript.Log($"law: the witness saw you take the mask off: {LawRules.Name(b.Crime)} is yours");
@@ -212,7 +216,11 @@ namespace RDR2Coop.Mod
             int masked = Masked(ped) ? 1 : 0;
             if (_masked >= 0 && masked != _masked)
             {
-                if (masked == 0) { _unmasked = true; _lastLawMs = -60000; }   // the tick reports the witnessed unmask
+                if (masked == 0)
+                {
+                    _unmasked = true;
+                    _lastLawMs = -60000;   // the tick reports the witnessed unmask
+                }
                 if (_lastLook.Tags != null && look.Tags != null)
                 {
                     _maskTags.Clear();
@@ -244,6 +252,9 @@ namespace RDR2Coop.Mod
             return h;
         }
 
-        static void Say(string text) { if (TableGames.Hold(text)) Feed.Say(text); }   // waits while we play at a card table
+        static void Say(string text)
+        {
+            if (TableGames.Hold(text)) Feed.Say(text);   // waits while we play at a card table
+        }
     }
 }

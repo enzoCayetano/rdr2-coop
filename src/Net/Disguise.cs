@@ -1,6 +1,6 @@
 // Masks in the law overhaul: whether the law can put a face to a crime, and how
 // close a lawman has to get before a mask makes him suspicious. Pure .NET so it
-// can be tested; the game side is Task 6 (bookings) and Task 7 (lawmen).
+// can be tested without the game.
 namespace RDR2Coop.Net
 {
     public static class Disguise
@@ -39,7 +39,7 @@ namespace RDR2Coop.Net
         int _stage = -1;   // -1 out of range, 0 in range, 1 warned, 2 confronted
         long _since;
 
-        // Reserved: Task 7 will pass a non-town ambience. Today only 0 is tested.
+        // Reserved: only the town ambience (0) starts suspicion today; a non-town value would need its own rule.
         public static bool ShouldStart(bool masked, bool wanted, float distToLawman, int ambience) =>
             masked && !wanted && distToLawman <= Range && ambience == 0;
 

@@ -307,8 +307,8 @@ static class Setup
             }
             catch (Exception e)
             {
-                log("Law overhaul tuning skipped: " + e.Message + " (co-op still works)");
-                return;
+                // Keep going: the download guidance below still applies.
+                log("Law overhaul: could not look for crime_law under lml\\: " + e.Message + " (co-op still works)");
             }
         }
 

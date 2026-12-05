@@ -207,7 +207,8 @@ namespace RDR2Coop.Mod
             // answer, /act/support through DeveloperQuery); TestBridge's own HttpListener isn't started so the two never fight for the port.
             _iniPath = iniPath;
             LoadHosting(ini);
-            _lawTag = LawFiles.Tag(LawFiles.Read(Path.Combine(ScriptMemory.GameDir(), "lml")));
+            try { _lawTag = LawFiles.Tag(LawFiles.Read(Path.Combine(ScriptMemory.GameDir(), "lml"))); }
+            catch (Exception e) { _lawTag = LawFiles.None; Log("law: file check skipped: " + e.Message); }
             DevInit(ini);   // testing: the dev bridge and watchdog (CoopScript.Dev.cs), off unless asked for
             string server = ini.Get("Coop", "Server", "127.0.0.1");
             int port = ini.Get("Coop", "Port", ServerLink.DefaultPort);

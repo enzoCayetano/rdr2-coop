@@ -12,7 +12,7 @@ namespace RDR2Coop.Net
 {
     public static class LawFiles
     {
-        const string None = "law:none";
+        public const string None = "law:none";
 
         static readonly string[] Folders = { "crime_law", "rdr2coop_law" };
         static readonly Regex EnabledTrue = new Regex(@"<\s*Enabled\s*>\s*true\s*<\s*/\s*Enabled\s*>", RegexOptions.IgnoreCase);

@@ -64,10 +64,48 @@ namespace RDR2Coop.Net
                 tuned.Add(doc);
             }
 
-            Directory.CreateDirectory(outDir);
-            for (int i = 0; i < written.Count; i++) Save(tuned[i], Path.Combine(outDir, written[i]));
-            Save(install, Path.Combine(outDir, "install.xml"));
+            // Write the whole folder into a sibling temp first: a failure halfway must not
+            // leave a mix of old and new .meta files in the folder mods.xml still enables.
+            string tmp = outDir + ".tmp";
+            TryDelete(tmp);
+            Directory.CreateDirectory(tmp);
+            try
+            {
+                for (int i = 0; i < written.Count; i++) Save(tuned[i], Path.Combine(tmp, written[i]));
+                Save(install, Path.Combine(tmp, "install.xml"));
+            }
+            catch
+            {
+                TryDelete(tmp);
+                throw;
+            }
+
+            // Swap the finished folder in whole: the old one is only moved aside, so a
+            // failed swap can put it back.
+            string old = outDir + ".old";
+            TryDelete(old);
+            try
+            {
+                if (Directory.Exists(outDir)) Directory.Move(outDir, old);
+                Directory.Move(tmp, outDir);
+            }
+            catch
+            {
+                try { if (!Directory.Exists(outDir) && Directory.Exists(old)) Directory.Move(old, outDir); }   // put the old folder back
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+                TryDelete(tmp);
+                throw;
+            }
+            TryDelete(old);
             return written.Count;
+        }
+
+        static void TryDelete(string dir)
+        {
+            try { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
         }
 
         static void Tune(XmlDocument doc, string file, string xpath, string value)
