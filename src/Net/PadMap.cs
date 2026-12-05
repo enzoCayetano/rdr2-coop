@@ -32,6 +32,9 @@ namespace RDR2Coop.Net
 
         public PadMap(PadButton menuCombo) { _menu = menuCombo == PadButton.None ? DefaultMenu : menuCombo; }
 
+        /// <summary>The buttons whose hold opens the menu.</summary>
+        public PadButton Menu => _menu;
+
         /// <summary>"RB+Y" to the buttons. Empty, unknown or a number is not the player's combo: DefaultMenu, ok false.</summary>
         public static PadButton ParseCombo(string text, out bool ok)
         {

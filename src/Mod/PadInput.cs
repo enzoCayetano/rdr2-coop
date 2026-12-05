@@ -30,7 +30,12 @@ namespace RDR2Coop.Mod
         {
             InUse = Enabled && !PAD.IS_USING_KEYBOARD_AND_MOUSE(0);
             if (!InUse) { _map.Step(PadButton.None, context, nowMs); return; }   // a pad put down mid-press never fires later
-            foreach (PadCommand command in _map.Step(Held(), context, nowMs))
+            PadButton held = Held();
+            // The hold's own buttons are ours while it lasts: Y would mount the horse on the way to the menu.
+            if ((held & _map.Menu) == _map.Menu) Quiet(eInputType.Enter);
+            // The D-pad moves our menu, it doesn't whistle for the horse underneath.
+            if (context == PadContext.Menu) { Quiet(eInputType.Whistle); Quiet(eInputType.WhistleHorseback); }
+            foreach (PadCommand command in _map.Step(held, context, nowMs))
             {
                 switch (command)
                 {
@@ -74,5 +79,8 @@ namespace RDR2Coop.Mod
 
         // As the mod reads the game's own buttons: pressing a player's control still works while we're minding the pad.
         static bool Down(eInputType input) => PAD.IS_DISABLED_CONTROL_PRESSED(0, (uint)input);
+
+        // A disabled control still reports its button to us, so this only stops the game acting on it.
+        static void Quiet(eInputType input) => PAD.DISABLE_CONTROL_ACTION(0, (uint)input, false);
     }
 }
