@@ -1,7 +1,7 @@
 // Every cheat, in one place, for the F10 Cheats tab and the dev bridge (Testing > DevBridge). The menu holds cheats
-// to the host's game (CheatRules.Allowed); the bridge is already gated by the ini. God mode re-asserts invincibility
-// every tick while it's on, so the features that toggle it themselves (DownState, HostMove, MissionParty) can't
-// switch it off by accident; off, it leaves their state alone.
+// to the host's game (CheatRules.Allowed); the bridge is already gated by the ini. God mode is the player's own
+// invincibility flag, re-asserted every tick so a respawn, a load or the game's own script can't leave damage on;
+// off, it hands back to the mod's down state, as a party move does.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -92,6 +92,7 @@ namespace RDR2Coop.Mod
             int n = 0;
             if (vehicle ?? (preset != null && preset.Vehicle))
             {
+                if (!Peds.Gate.Open || !Peds.Load(hash) || !STREAMING.IS_MODEL_A_VEHICLE(hash)) return 0;
                 for (int i = 0; i < count; i++)
                 {
                     var at = Ground(centre + RightVector() * (i * 6f - (count - 1) * 3f));

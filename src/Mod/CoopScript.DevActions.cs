@@ -130,6 +130,7 @@ namespace RDR2Coop.Mod
                     if (_missionProbe.Running == null) return new DevBridge.Answer(409, DevHttp.Error("no story mission running"));
                     if (MissionProbe.InMissionScene || Cutscenes.Active) return new DevBridge.Answer(409, DevHttp.Error("a cutscene is playing: a death is ignored there"));
                     Cheats.SetGod(false);
+                    PLAYER.SET_PLAYER_INVINCIBLE(PLAYER.PLAYER_ID(), false);   // a downed player's hold must not survive the kill
                     ENTITY.SET_ENTITY_HEALTH(me.Handle, 0, 0);
                     Log($"dev bridge: failing {_missionProbe.Running} (player killed)");
                     return Ok(new Json().Obj().Key("ok").Bool(true).Key("failing").Str(_missionProbe.Running).End());
@@ -314,7 +315,7 @@ namespace RDR2Coop.Mod
             int n = Cheats.Spawn(kind, count, centre, heading, modelArg ?? preset?.Model, q.Q("weapon"),
                                  q.QInt("health", 0), q.QInt("accuracy", 20), hostile, q.Q("attack", "1") == "1", made);
             if (n == 0) return new DevBridge.Answer(503, DevHttp.Error("model not loaded (yet?): retry once or twice"));
-            Log($"dev bridge: spawned {n} x {kind} ({model:X8})" + (hostile == true || preset?.Hostile == true ? ", hostile" : ""));
+            Log($"dev bridge: spawned {n} x {kind} ({model:X8})" + ((hostile ?? preset?.Hostile) == true ? ", hostile" : ""));
             var jp = new Json().Obj().Key("ok").Bool(true).Key("kind").Str(kind).Key("spawned").Arr();
             foreach (int ped in made) jp.Num(ped);
             return Ok(jp.End().End());

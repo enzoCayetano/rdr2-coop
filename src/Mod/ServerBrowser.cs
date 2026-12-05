@@ -107,7 +107,7 @@ namespace RDR2Coop.Mod
             if (SafeLabel(_partyLabel, "party", ref errors) != null) actions.Add(new Room { Name = "Mission party", Version = Protocol.Version, Max = 4, Party = true });
             try { if (_canHost()) actions.Add(new Room { Name = "Host your own game here", Version = Protocol.Version, Max = 4, HostHere = true }); }
             catch (Exception e) { errors++; CoopScript.Log($"menu row (host): {e.GetType().Name}: {e.Message}"); }
-            foreach (var section in new[] { MenuExtra.PlayTogether, MenuExtra.Settings, MenuExtra.More })   // grouped under their headings
+            foreach (var section in new[] { MenuExtra.PlayTogether, MenuExtra.Settings, MenuExtra.More, CheatRules.Tab })   // grouped under their headings
                 for (int i = 0; i < Extras.Count; i++)
                 {
                     if (Extras[i].Section != section) continue;
@@ -306,7 +306,7 @@ namespace RDR2Coop.Mod
         string[] TabsNow() => CheatTabShown != null && !CheatTabShown() ? Tabs.Where(t => t != CheatRules.Tab).ToArray() : Tabs;
 
         /// <summary>The tab on screen now; clamped, because Cheats can go away under the cursor.</summary>
-        string TabNow { get { var t = TabsNow(); return t[Math.Min(_tab, t.Length - 1)]; } }
+        string TabNow { get { var t = TabsNow(); return t[_tab < t.Length ? _tab : 0]; } }
 
         static string SectionOf(Room r) => r.Update || r.Party || r.HostHere ? Session
             : r.Extra >= 0 && r.Extra < Extras.Count ? (Extras[r.Extra].Section == MenuExtra.PlayTogether ? Session : Extras[r.Extra].Section) : Games;
