@@ -3620,7 +3620,7 @@ static partial class NetTests
         Check(t.Expired(1000 + Migration.GrantTtlMs - 1).Count == 0, "still within the wait");
         t.Taken(10, 2, 1200);
         Check(t.IsOut(10) && t.HolderOf(10) == 2 && t.Expired(1200 + 2 * Migration.GrantTtlMs).Count == 0, "taken: out of the stream, no lapse");
-        t.Returned(10, 2000);
+        t.Returned(10, 2, 2000);
         Check(!t.IsOut(10) && !t.Evaluate(ents, followers, new Vec3(120, 0, 0), 3000).HasValue, "handed back: the cooldown holds it");
         Check(t.Evaluate(ents, followers, new Vec3(120, 0, 0), 2000 + Migration.CooldownMs + 1).HasValue, "after the cooldown it can go out again");
         t.Taken(10, 2, 8000);
@@ -3650,6 +3650,21 @@ static partial class NetTests
             if (cap.Evaluate(many, near, new Vec3(-50, 0, 0), 1000).HasValue) granted++;
         }
         Check(granted == Migration.MaxOut && cap.BusyCount == Migration.MaxOut, "at most " + Migration.MaxOut + " out: " + granted);
+
+        // A loan belongs to the guest it was granted to: another guest can neither take it nor return it.
+        var mine = new MigrationTable();
+        Check(mine.Evaluate(ents, followers, new Vec3(120, 0, 0), 1000).HasValue, "a grant for the nearest follower");
+        Check(!mine.Taken(10, 3, 1100) && !mine.IsOut(10), "a different guest can't take it");
+        Check(mine.Taken(10, 2, 1100) && mine.IsOut(10) && mine.HolderOf(10) == 2, "the granted guest takes it");
+        Check(!mine.Returned(10, 3, 1200) && mine.IsOut(10) && mine.HolderOf(10) == 2, "a different guest can't return it");
+        Check(mine.Returned(10, 2, 1300) && !mine.IsOut(10), "the holder hands it back");
+
+        // A holder gone quiet (pause menu, alt-tab) loses its loans after 60 s.
+        var away = new MigrationTable();
+        away.Evaluate(ents, followers, new Vec3(120, 0, 0), 1000);
+        Check(away.Taken(10, 2, 1100) && away.IsOut(10), "out on loan");
+        Check(away.Abandoned(guest => 5000, 5000 + Migration.LoanAwayMs - 1).Count == 0, "still quiet for under 60 s: the loan holds");
+        Check(away.Abandoned(guest => 5000, 5000 + Migration.LoanAwayMs + 1).Count == 1 && !away.IsOut(10), "60 s of silence: the loan comes back");
     }
 
     static void CompanionRoleHandoff()

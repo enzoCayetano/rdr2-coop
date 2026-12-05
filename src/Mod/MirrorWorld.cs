@@ -387,7 +387,14 @@ namespace RDR2Coop.Mod
                 if (_mirrors.ContainsKey(e.Id)) Remove(e.Id);
                 return;
             }
-            if (_taken.Contains(e.Id) || _released.Contains(e.Id) || _sim.ContainsKey(e.Id)) return;
+            if (_taken.Contains(e.Id) || _released.Contains(e.Id)) return;
+            if (_sim.ContainsKey(e.Id))
+            {
+                // The owner streams it again (our loan was abandoned): our copy becomes plain ambient and the
+                // stream adopts it as its own, the same as when we walk off (SimTick).
+                _sim.Remove(e.Id);
+                CoopScript.Log($"migration: {e.Id} is streamed again: our copy becomes ambient");
+            }
             // The owner's shop clerk where we keep our own: ours stands for it (our shop sells only through ours).
             if (_clerks.Count > 0 && ClerkFor(e) != 0)
             {

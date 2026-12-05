@@ -1435,7 +1435,8 @@ namespace RDR2Coop.Mod
                     positions.Add(_remotes[kv.Key].Last.Position);
                 }
                 Trace("tick: owned area");
-                _owned.Tick(_link, followers, puppets.Values, positions, now, id => _remotes.TryGetValue(id, out var pr) && pr.HasLast ? pr.Last.Pose : PoseFlags.None);
+                _owned.Tick(_link, followers, puppets.Values, positions, now, id => _remotes.TryGetValue(id, out var pr) && pr.HasLast ? pr.Last.Pose : PoseFlags.None,
+                            id => _remotes.TryGetValue(id, out var lh) ? lh.HeardMs : 0);
                 _law.OwnerTick(_link, followers, now);
                 _doors.Tick(_link, owner, positions, now);
                 Trace("tick: posse combat");
@@ -1727,7 +1728,8 @@ namespace RDR2Coop.Mod
             foreach (var m in _bubbleMirrors.Values) OwnedWorld.Skip.UnionWith(m.MadeHandles());
             OwnedWorld.Skip.UnionWith(_doubles.Hidden);   // our people hidden as doubles: never sent either
             Trace("tick: owned (bubbles)");
-            _owned.Tick(_link, linkedPuppets, puppets.Values, positions, now, id => _remotes.TryGetValue(id, out var pr) && pr.HasLast ? pr.Last.Pose : PoseFlags.None);
+            _owned.Tick(_link, linkedPuppets, puppets.Values, positions, now, id => _remotes.TryGetValue(id, out var pr) && pr.HasLast ? pr.Last.Pose : PoseFlags.None,
+                        id => _remotes.TryGetValue(id, out var lh) ? lh.HeardMs : 0);
             if (_link.IAmHost) TickPosseCombat(linkedPuppets, myId, now);
             else _posse.Clear();
             foreach (var kv in linkedPuppets)
