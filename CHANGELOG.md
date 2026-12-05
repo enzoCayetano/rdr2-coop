@@ -5,6 +5,9 @@ the server's relay.py together with the mod.
 
 ## Unreleased
 
+## 0.10.0-beta.10.1 (beta, 5 Dec 2026) - protocol 14
+- No game changes: the offline tests run on PRs and nightly, a workflow checks VERSION/CHANGELOG/protocol, and a weekly one lists upstream commits missing from this fork.
+
 ## 0.10.0-beta.10 (beta, 5 Dec 2026) - protocol 14
 - Logs: the game closing by itself (a crash or a forced quit) is noticed on the next start. The log says the
   last session didn't close cleanly and an on-screen note points to Save logs. Each game start begins a fresh

@@ -1,0 +1,63 @@
+name: upstream watch
+
+# Weekly list of upstream commits missing from main, in one issue (create, then edit only when it changes).
+on:
+  schedule:
+    - cron: '0 9 * * 1'   # Monday 09:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Build the report
+        shell: bash
+        run: |
+          set -euo pipefail
+          git remote add bigcheese https://github.com/BigCheeseThe3st/rdr2-coop.git 2>/dev/null || true
+          git remote add erekle https://github.com/Erekle2909/rdr2-coop.git 2>/dev/null || true
+          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          git fetch --no-tags bigcheese +refs/heads/main:refs/remotes/bigcheese/main
+          git fetch --no-tags erekle +refs/heads/main:refs/remotes/erekle/main
+          behind=0
+          for remote in bigcheese erekle; do
+            behind=$((behind + $(git rev-list --count "origin/main..$remote/main")))
+          done
+          if [ "$behind" -eq 0 ]; then exit 0; fi
+          {
+            echo "Commits in the upstream repositories that are not in this fork's \`main\`."
+            echo
+            for remote in bigcheese erekle; do
+              n=$(git rev-list --count "origin/main..$remote/main")
+              echo "### $remote ($n)"
+              echo '```'
+              git log --oneline --no-decorate "origin/main..$remote/main" | head -50
+              echo '```'
+              if [ "$n" -gt 50 ]; then echo; echo "…and $((n - 50)) more."; fi
+              echo
+            done
+          } > report.md
+
+      - name: Create or update the issue
+        if: hashFiles('report.md') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          number=$(gh issue list --state open --search 'Upstream watch in:title' --json number,title --jq '.[] | select(.title == "Upstream watch") | .number' | head -1)
+          if [ -n "$number" ]; then
+            if [ "$(gh issue view "$number" --json body --jq .body)" != "$(cat report.md)" ]; then
+              gh issue edit "$number" --body-file report.md
+            fi
+          else
+            gh issue create --title "Upstream watch" --body-file report.md
+          fi
