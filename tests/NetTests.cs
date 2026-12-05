@@ -63,6 +63,7 @@ static partial class NetTests
         Run("install check: missing or misplaced settings, empty password", InstallCheckTests);
         Run("log bundle: scrubbed logs zipped, settings never", LogBundleTests);
         Run("log files: one log per game start, the marker tells a crash from a clean stop", LogFilesTests);
+        Run("step trail: the tick's last steps, repeats once with a count", StepTrailTests);
         Run("join address: Playit, Tailscale and IP addresses split, room names left alone", JoinAddressTests);
         Run("mission dialogue: notice round trip, table, cast and states", ConversationTests);
         Run("mission objectives: table, picking, notice and GPS route", ObjectiveTests);
@@ -2883,6 +2884,18 @@ static partial class NetTests
             }
         }
         finally { System.IO.Directory.Delete(game, true); }
+    }
+
+    static void StepTrailTests()
+    {
+        Check(new StepTrail(4).Last(3) == "", "no steps yet");
+        var trail = new StepTrail(4);
+        trail.Add("a"); trail.Add("b"); trail.Add("b"); trail.Add("c"); trail.Add("d"); trail.Add("d");
+        Check(trail.Last(10) == "b > c > d x2", "ring keeps the newest 4 (b c d d): " + trail.Last(10));
+        Check(trail.Last(2) == "d x2", "newest 2: " + trail.Last(2));
+        var same = new StepTrail(3);
+        for (int i = 0; i < 5; i++) same.Add("x");
+        Check(same.Last(5) == "x x3", "only the 3 kept are counted: " + same.Last(5));
     }
 
     static void LogFilesTests()

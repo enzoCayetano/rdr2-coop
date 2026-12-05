@@ -172,6 +172,7 @@ namespace RDR2Coop.Mod
             Tick += OnTick;
             KeyDown += OnKeyDown;
             Aborted += OnAborted;
+            AppDomain.CurrentDomain.FirstChanceException += OnFirstChance;
             _party.Paid += _cards.Paid;   // a guest's share of the mission money is the card's money, per guest
 
             // A game start rotates the log and notices a crash; a reload (updater, Insert) only re-marks, so one
@@ -2073,6 +2074,7 @@ namespace RDR2Coop.Mod
 
         void OnAborted(object sender, EventArgs e)
         {
+            AppDomain.CurrentDomain.FirstChanceException -= OnFirstChance;   // Insert loads a new copy of the mod: one trail each
             // The marker goes even when a cleanup step throws: the game isn't crashing just because we are.
             try { Cleanup(); }
             finally { LogFiles.CleanStop("scripts"); }
@@ -2293,10 +2295,29 @@ namespace RDR2Coop.Mod
         static int _traceUntil;
         internal static void Trace(string step)
         {
+            Steps.Add(step);
             if (TraceOn && Environment.TickCount - _traceUntil < 0) Log("trace " + step);
         }
 
         internal static void StartTrace() => _traceUntil = Environment.TickCount + 20000;
+
+        // Always on (from BigCheeseThe3st/rdr2-coop 0.9.1-beta.7): the tick's last steps, written when a native call
+        // faults. The loader's "Caught fatal unhandled exception: SEHException ... NativeCall ... DoTick" names no step
+        // of ours. Says "native fault", not "crash": a fault we catch safely fires the same hook.
+        internal static readonly StepTrail Steps = new StepTrail(48);
+        static int _faultLoggedAt = int.MinValue;
+        static void OnFirstChance(object sender, System.Runtime.ExceptionServices.FirstChanceExceptionEventArgs e)
+        {
+            try
+            {
+                var ex = e.Exception;
+                if (!(ex is System.Runtime.InteropServices.SEHException || ex is AccessViolationException)) return;
+                if (Environment.TickCount - _faultLoggedAt < 60000) return;   // once a minute
+                _faultLoggedAt = Environment.TickCount;
+                LogError($"native fault: {ex.GetType().Name} ({ex.Message}); the tick's last steps: {Steps.Last(24)}");
+            }
+            catch (Exception) { }   // a log that throws must not fault the game again
+        }
 
         static readonly object LogLock = new object();   // the server and UPnP threads log too
 
