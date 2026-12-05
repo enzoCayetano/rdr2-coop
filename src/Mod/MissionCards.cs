@@ -50,6 +50,7 @@ namespace RDR2Coop.Mod
             if (!link.IAmHost || !party.IsHosting || !MissionProbe.GlobalsOk)   // no globals: no honor baseline, so no card
             {
                 if (_run.Active) _run.Clear();
+                _outbox = null; _resends = 0; _nextResend = 0;   // a resend must not reach the next party
                 Tracking = false;
                 return;
             }
