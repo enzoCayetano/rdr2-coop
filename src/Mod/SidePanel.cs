@@ -105,8 +105,8 @@ namespace RDR2Coop.Mod
         {
             if (current != _lastTab) { _lastTab = current; FrameY.Snap(); }   // a new tab's rows are a new page, not a move
             float y = _y;
-            Cap("Q", X0 + Pad, y - 2f);
-            Cap("E", X0 + W - Pad - 24f, y - 2f);
+            Cap(PadInput.Label("Q", "LB"), X0 + Pad, y - 2f);
+            Cap(PadInput.Label("E", "RB"), X0 + W - Pad - 24f, y - 2f);
             string open = names[Math.Max(0, Math.Min(current, names.Length - 1))];
             Ui.TextAt(open, X0 + W / 2f, y, 0.40f, Cream, Ui.TitleFont, TextSide.Centre);
             float total = names.Length * 13f, dx = X0 + (W - total) / 2f + 3f;
