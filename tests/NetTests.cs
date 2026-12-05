@@ -23,6 +23,7 @@ static partial class NetTests
         Run("timed revive, interruption and supplies", () => TeamSupportTests.Run(Check));
         Run("local companion appearance, handoff and restoration", () => CompanionAppearanceTests.Run(Check));
         Run("posse travel quorum, consent and the host route", () => PosseTravelTests.Run(Check));
+        Run("pad map: buttons to co-op commands", () => PadMapTests.Run(Check));
         Run("posse job stages, scoped payouts and seat changes", () => PosseJobTests.Run(Check));
         Run("posse job routes and bounty custody messages", () => BountyCarryTests.Run(Check));
         Run("posse HUD: partner health, role, direction and revive state", () => PosseHudTests.Run(Check));
