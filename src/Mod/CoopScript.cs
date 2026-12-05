@@ -101,7 +101,7 @@ namespace RDR2Coop.Mod
         readonly RideDouble _ride = new RideDouble();   // sitting behind a partner on their horse
         readonly PadInput _pad = new PadInput();   // controller buttons as the keys the rest of the mod reads
         // The game's own prompts for a pad (only shown while PadInput.InUse; see TickBody).
-        readonly NativePrompt _revivePrompt = new NativePrompt((uint)eInputType.Revive, 1000);
+        readonly NativePrompt _revivePrompt = new NativePrompt((uint)eInputType.FrontendAccept, 1000);   // A: INPUT_REVIVE has no pad binding in story mode
         readonly NativePrompt _yesPrompt = new NativePrompt((uint)eInputType.FrontendUp, PadMap.HoldAnswerMs);
         readonly NativePrompt _noPrompt = new NativePrompt((uint)eInputType.FrontendDown, PadMap.HoldAnswerMs);
         bool QuestionPromptsShowing;   // the yes/no prompts answer this frame: PadMap stays out
