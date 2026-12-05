@@ -236,7 +236,7 @@ namespace RDR2Coop.Mod
             if (Sync.Masks)
             {
                 if (masked) CoopScript.Log("law: crime booked as an unknown suspect (masked)");
-                _disguise.Booked(now, _disguise.Describe(PLAYER.PLAYER_PED_ID()), at);
+                _disguise.Booked(now, _disguise.Describe(PLAYER.PLAYER_PED_ID()), crime, at);
             }
             Say(masked
                 ? $"Co-op: you were seen {LawRules.Name(crime)} in {who}'s world: they don't know it was you."

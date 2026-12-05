@@ -16,19 +16,25 @@ namespace RDR2Coop.Mod
         {
             public Suspect Seen;
             public Vec3 At;
+            public uint Crime;
             public long AtMs;
+            public bool GivenAway;
         }
 
         static readonly uint Bandana = LawRules.Joaat("BANDANA");
         const int LookMs = 2000;        // the look is read this often, so a mask toggle has a recent one to diff against
+        const int LawReadMs = 250;      // the nearest lawman is measured this often; suspicion runs every tick on that
         const int KeepMs = 600000;      // a booked crime's description lives 10 minutes
         const int MaxBooked = 4;        // the last four, all regions together
 
         readonly List<Booking> _booked = new List<Booking>();
         readonly HashSet<int> _maskTags = new HashSet<int>();   // tag positions the mask itself changes
+        readonly MaskSuspicion _suspicion = new MaskSuspicion();
         Appearance _lastLook;
         int _masked = -1;
-        long _lastLookMs = -60000, _lastNullLogMs = -60000;
+        bool _unmasked;                 // the last look went from masked to unmasked; the tick handles it
+        float _lawDist = float.PositiveInfinity;
+        long _lastLookMs = -60000, _lastNullLogMs = -60000, _lastLawMs = -60000, _lastDescLogMs = -60000;
 
         // Task 7 reads the current descriptions; expired ones are dropped first.
         internal IReadOnlyList<Booking> Bookings(long now)
@@ -81,9 +87,9 @@ namespace RDR2Coop.Mod
             return Masked(ped);
         }
 
-        public void Booked(long now, Suspect seen, Vec3 at)
+        public void Booked(long now, Suspect seen, uint crime, Vec3 at)
         {
-            _booked.Add(new Booking { Seen = seen, At = at, AtMs = now });
+            _booked.Add(new Booking { Seen = seen, Crime = crime, At = at, AtMs = now });
             for (int i = _booked.Count - 1; i >= 0; i--)
                 if (now - _booked[i].AtMs > KeepMs) _booked.RemoveAt(i);
             while (_booked.Count > MaxBooked) _booked.RemoveAt(0);
@@ -96,17 +102,92 @@ namespace RDR2Coop.Mod
             _maskTags.Clear();
             _lastLook = default;
             _masked = -1;
-            _lastLookMs = _lastNullLogMs = -60000;
+            _unmasked = false;
+            _lawDist = float.PositiveInfinity;
+            _suspicion.Step(0, float.NaN);
+            _lastLookMs = _lastNullLogMs = _lastLawMs = _lastDescLogMs = -60000;
         }
 
-        // Task 7 adds suspicion here; this only keeps a recent look so a mask toggle can
-        // be diffed (R10) and the outfit hash stays the same with or without the mask.
+        // Every tick with masks on: keep a recent look for the mask-toggle diff, turn a
+        // witnessed unmask into the crime, warn a masked player near a lawman, and note
+        // when a wanted player no longer looks like the booked suspect.
         public void Tick(long now)
         {
-            if (!Sync.Masks || now - _lastLookMs < LookMs) return;
-            _lastLookMs = now;
+            if (!Sync.Masks || MissionProbe.StoryMission)
+            {
+                Disable();
+                return;
+            }
             int ped = PLAYER.PLAYER_PED_ID();
-            if (ped != 0 && ENTITY.DOES_ENTITY_EXIST(ped)) Observe(ped);
+            if (ped == 0 || !ENTITY.DOES_ENTITY_EXIST(ped)) return;
+            if (now - _lastLookMs >= LookMs)
+            {
+                _lastLookMs = now;
+                Observe(ped);
+            }
+            if (_unmasked)
+            {
+                _unmasked = false;
+                Witnessed(ped, now);
+            }
+            bool masked = Masked(ped);
+            if (masked && now - _lastLawMs >= LawReadMs)
+            {
+                _lastLawMs = now;
+                _lawDist = NearestLawman(ped);
+            }
+            int player = PLAYER.PLAYER_ID();
+            bool wanted = LAW.GET_BOUNTY(player) > 0;   // a bounty is what makes the law hunt you
+            if (MaskSuspicion.ShouldStart(masked, wanted, _lawDist, 0))
+            {
+                if (_suspicion.Step(now, _lawDist) && _suspicion.Line != null) Say(_suspicion.Line);
+            }
+            else _suspicion.Step(now, float.NaN);
+            if (wanted) DescriptionCheck(now, ped);
+        }
+
+        // A witness at the scene saw the mask come off: the booked crime is ours after all.
+        // The booking itself is the witness; the scene and the minute are the guards.
+        void Witnessed(int ped, long now)
+        {
+            var at = Peds.Position(ped);
+            bool said = false;
+            foreach (var b in Bookings(now))
+            {
+                if (b.GivenAway || !b.Seen.Masked) continue;   // already known, or the bounty was ours from the start
+                if (!GivesAway(at.DistanceTo(CoopScript.ToGame(b.At)), now - b.AtMs, true)) continue;
+                b.GivenAway = true;
+                LAW._REPORT_CRIME(PLAYER.PLAYER_ID(), b.Crime, 0, 0, true);
+                CoopScript.Log($"law: the witness saw you take the mask off: {LawRules.Name(b.Crime)} is yours");
+                said = true;
+            }
+            if (said) Say("Co-op: a witness saw you without the mask: the bounty is yours");
+        }
+
+        // The nearest living lawman within the suspicion range; further (or none) is out of range.
+        float NearestLawman(int me)
+        {
+            var at = Peds.Position(me);
+            float best = float.PositiveInfinity;
+            foreach (int h in EntityScan.Peds(new[] { at }, MaskSuspicion.Range))
+            {
+                if (h == me || !Peds.Exists(h) || ENTITY.IS_ENTITY_DEAD(h) || !LawSync.IsLawman(h)) continue;
+                float d = at.DistanceTo(Peds.Position(h));
+                if (d < best) best = d;
+            }
+            return best;
+        }
+
+        // No native controls a lawman's challenge, so a changed description is only observable.
+        void DescriptionCheck(long now, int ped)
+        {
+            if (now - _lastDescLogMs < 10000) return;
+            var bookings = Bookings(now);
+            if (bookings.Count == 0) return;
+            var look = Describe(ped);
+            foreach (var b in bookings) if (Matches(b.Seen, look)) return;
+            _lastDescLogMs = now;
+            CoopScript.Log("law: you no longer match the description");
         }
 
         // Capture the look; on a mask toggle, remember which tag positions the mask
@@ -115,12 +196,16 @@ namespace RDR2Coop.Mod
         {
             var look = Looks.Capture(ped);
             int masked = Masked(ped) ? 1 : 0;
-            if (_masked >= 0 && masked != _masked && _lastLook.Tags != null && look.Tags != null)
+            if (_masked >= 0 && masked != _masked)
             {
-                _maskTags.Clear();
-                int n = Math.Min(_lastLook.Tags.Count, look.Tags.Count);
-                for (int i = 0; i < n; i++)
-                    if (_lastLook.Tags[i].Drawable != look.Tags[i].Drawable) _maskTags.Add(i);
+                if (masked == 0) _unmasked = true;   // the tick reports the witnessed unmask
+                if (_lastLook.Tags != null && look.Tags != null)
+                {
+                    _maskTags.Clear();
+                    int n = Math.Min(_lastLook.Tags.Count, look.Tags.Count);
+                    for (int i = 0; i < n; i++)
+                        if (_lastLook.Tags[i].Drawable != look.Tags[i].Drawable) _maskTags.Add(i);
+                }
             }
             _masked = masked;
             _lastLook = look;
@@ -144,5 +229,7 @@ namespace RDR2Coop.Mod
             }
             return h;
         }
+
+        static void Say(string text) { if (TableGames.Hold(text)) Feed.Say(text); }   // waits while we play at a card table
     }
 }

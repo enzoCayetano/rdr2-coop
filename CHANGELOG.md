@@ -6,6 +6,7 @@ the server's relay.py together with the mod.
 ## Unreleased
 - Law overhaul: the installer checks for Lenny's Mod Loader and Crime and Law Rebalance, adds tuned law values, and warns when a partner's law files differ ([Gameplay] LawFilesCheck).
 - Masks hide who you are: a masked crime leaves no bounty in your name, unless a witness sees you take the mask off at the scene ([Gameplay] Masks).
+- A mask in town draws a lawman's warning; a witness who sees you take the mask off gives the crime to you.
 - Reviving: moving now cancels it at once, even mid kneel-in, instead of leaving you locked in the
   crouch for the rest of the scenario.
 - Reviving a partner takes 1.8 s instead of 2.8 s.
