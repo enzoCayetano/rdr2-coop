@@ -2327,6 +2327,9 @@ static partial class NetTests
         Check(r.Pose == (PoseFlags.Crouching | PoseFlags.Aiming) && r.Shots == 7 && r.Scenario == 0xAABBCCDD && r.Carrying == 0x11223344
               && r.CarryKind == 1 && r.Wet == 200 && r.Dirt == 50 && r.Health == 180 && r.RidingWith == 3, "pose block");
         Check(r.VehicleOwner == 2, "vehicle owner (bubbles)");
+        s.Pose = PoseFlags.Cover | PoseFlags.CoverLeft | PoseFlags.Aiming;   // #44
+        var coverBytes = Protocol.State(s);
+        Check(Protocol.Read(coverBytes, coverBytes.Length).State.Pose == (PoseFlags.Cover | PoseFlags.CoverLeft | PoseFlags.Aiming), "in cover, facing left, aiming from it");
         Check(r.Honor == HonorTag.Pack(-5), "honor on the end");
         var v080 = Protocol.Read(bytes, bytes.Length - 2);   // a 0.8.0 - 0.9.0-beta.8 state: no vehicle owner or honor on the end
         Check(v080 != null && v080.State.RidingWith == 3 && v080.State.VehicleOwner == 0 && v080.State.Honor == 0, "a state without the new bytes reads them as 0");
@@ -5696,6 +5699,7 @@ static partial class NetTests
         var flags = Enum.GetValues(typeof(PoseFlags)).Cast<PoseFlags>().Select(f => (int)f).Where(f => f != 0).ToArray();
         Check(flags.Distinct().Count() == flags.Length && flags.All(f => (f & (f - 1)) == 0), "pose flags: one bit each, none twice");
         Check((int)PoseFlags.FriendlyFire == 512, "friendly fire flag stays 512");
+        Check((int)PoseFlags.Cover == 16384 && (int)PoseFlags.CoverLeft == 8192, "cover flags are the fork's own, from the top (upstream's 512 is our friendly fire)");
         Check((int)PoseFlags.Reloading == 32768, "reloading is the fork's own flag, from the top");
         Check(Protocol.Version == 14, "protocol stays 14");
     }
