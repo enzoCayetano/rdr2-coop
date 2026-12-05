@@ -4,6 +4,21 @@ Servers and players must run the same protocol version; when it changes, update
 the server's relay.py together with the mod.
 
 ## Unreleased
+- Stability fixes from Erekle's fork (0.9.0-beta.25, beta.26 and beta.27):
+  - Story scenes no longer stop the mod. The mod made a new search area every scan, and in a busy
+    mission scene the game ran out and stopped the mod (or closed). It now moves one area, and if the
+    game still refuses it, carries on without one.
+  - Shared pause and shared slow motion stay out of story cutscenes, screen fades and loading screens,
+    and a game standing still in a load no longer tells partners it paused. A host's game had hung
+    and closed on the fade after a hunting mission's last cutscene. `NoSlowMotion` (the default here)
+    waits too: with Erekle's defaults it never ran during a fade, so his version leaves it out.
+  - A partner who went out of sight after a cutscene comes back by themselves: shown again within a
+    second, rebuilt if something keeps hiding it. Before, only a restart of their game helped.
+  - Nothing is spawned while a story is being swapped or a loading screen is up: a guest who rejoined
+    at that moment crashed their script in `CREATE_PED`. Not yet seen with two real players, only the
+    unit test.
+  - The test tools that came with them (`tools/scene_check.py`, `tools/playtest.py`, and whether a
+    stand-in is visible on the dev bridge). Thanks, Erekle.
 - Partner visuals from zzyrrup's fork (`zzyrrup/rdr2-coop`), rebuilt here: a partner who was behind
   still climbs once they catch up (it used to skip that climb and stop walking); a reloading gun shows
   on their stand-in (once per reload, at most 5 s, in the saddle too); and their drunkenness shows on
