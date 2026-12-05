@@ -950,6 +950,17 @@ static class FakePlayer
                         if (!revived) s.Flags |= StateFlags.Downed;
                         s.Velocity = new Vec3(0, 0, 0);
                     }
+                    if (mode == "cover")   // 12 s in cover facing left, 6 s facing right, 6 s standing (#44)
+                    {
+                        if (downAt == null) downAt = new Vec3(centre.X + 4f, centre.Y, centre.Z);
+                        s.Position = downAt.Value;
+                        s.Velocity = new Vec3(0, 0, 0);
+                        s.Heading = 90;
+                        long t = now % 24000;
+                        if (t < 18000) s.Pose |= PoseFlags.Cover | (t < 12000 ? PoseFlags.CoverLeft : PoseFlags.None);
+                        string phase = t < 12000 ? "in cover, facing left" : t < 18000 ? "in cover, facing right" : "standing";
+                        if (phase != stancePhase) { stancePhase = phase; Console.WriteLine($"{DateTime.Now:HH:mm:ss} cover: {phase}"); }
+                    }
                     if (mode == "partylist")
                     {
                         long t = now % 40000;
