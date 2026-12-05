@@ -23,6 +23,7 @@ namespace RDR2Coop.Mod
         readonly int _holdMs;
         int _prompt;
         string _text;
+        bool _waitRelease;   // a hold fired: no prompt again until its button is let go
 
         public NativePrompt(uint control, int holdMs) { _control = control; _holdMs = holdMs; }
 
@@ -30,19 +31,24 @@ namespace RDR2Coop.Mod
         public bool Show(string text)
         {
             if (Broken) return false;
+            if (_waitRelease)
+            {
+                if (Down(_control)) return false;
+                _waitRelease = false;
+            }
             try
             {
                 if (_prompt == 0)
                 {
                     int p = Function.Call<int>(RegisterBegin);
                     if (p == 0) { Broken = true; CoopScript.Log("prompts: the game refused one; text hints stay"); return false; }
+                    All.Add(p);   // DeleteAll sees it even if a call below throws
+                    _prompt = p;
+                    _text = text;
                     Function.Call(SetControlAction, p, _control);
                     Function.Call(SetHoldMode, p, _holdMs);
                     Function.Call(SetText, p, new InputArgument(Ui.GameString(text)));
                     Function.Call(RegisterEnd, p);
-                    All.Add(p);
-                    _prompt = p;
-                    _text = text;
                 }
                 else if (text != _text)
                 {
@@ -52,13 +58,15 @@ namespace RDR2Coop.Mod
                 Function.Call(SetEnabled, _prompt, true);
                 Function.Call(SetVisible, _prompt, true);
                 if (!Function.Call<bool>(HoldCompleted, _prompt)) return false;
-                // A completed hold stays completed: register a fresh prompt for the next press.
+                // A completed hold stays completed: the next press gets a fresh prompt.
                 Remove();
+                _waitRelease = true;
                 return true;
             }
             catch (Exception e)
             {
                 Broken = true;
+                Remove();   // a half-made prompt must not be shown or deleted twice
                 CoopScript.Log("prompts: " + e.GetType().Name + "; text hints stay");
                 return false;
             }
@@ -68,8 +76,17 @@ namespace RDR2Coop.Mod
         public void Hide()
         {
             if (_prompt == 0) return;
-            Function.Call(SetEnabled, _prompt, false);
-            Function.Call(SetVisible, _prompt, false);
+            try
+            {
+                Function.Call(SetEnabled, _prompt, false);
+                Function.Call(SetVisible, _prompt, false);
+            }
+            catch (Exception e)
+            {
+                Broken = true;
+                Remove();
+                CoopScript.Log("prompts: " + e.GetType().Name + "; text hints stay");
+            }
         }
 
         public static void DeleteAll()
@@ -87,5 +104,8 @@ namespace RDR2Coop.Mod
             _prompt = 0;
             _text = null;
         }
+
+        // The same read PadInput uses: a disabled control still reports the button under it.
+        static bool Down(uint control) => PAD.IS_DISABLED_CONTROL_PRESSED(0, control);
     }
 }

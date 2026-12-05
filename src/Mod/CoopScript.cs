@@ -883,6 +883,15 @@ namespace RDR2Coop.Mod
             || _browser.IsOpen || PickList.IsOpen || Chat.Typing || TableGames.Busy || Activities.Busy
             || HostWorld.Swapping || _spectate.Watching;
 
+        // A tick that stops before the prompt code (dropped link, closed gate, no character) starts with a clean screen.
+        void HidePadPrompts()
+        {
+            _revivePrompt.Hide();
+            _yesPrompt.Hide();
+            _noPrompt.Hide();
+            QuestionPromptsShowing = false;
+        }
+
         string _lastError = "";
         long _lastErrorMs;
 
@@ -907,6 +916,7 @@ namespace RDR2Coop.Mod
                 // Start failed: nothing of the session runs, but the bodyguard is for exactly this kind of game.
                 Peds.Gate.Update(_clock.ElapsedMilliseconds, HostWorld.Swapping || DLC.GET_IS_LOADING_SCREEN_ACTIVE());
                 _bodyguard.Tick(true, Peds.Gate.Open, _clock.ElapsedMilliseconds);
+                HidePadPrompts();
                 return;
             }
             if (_travelPending) { _travelPending = false; TravelTo(_travelTo, _travelName); }
@@ -915,7 +925,7 @@ namespace RDR2Coop.Mod
             long gap = _lastTickMs == 0 ? 0 : now - _lastTickMs;
             _lastTickMs = now;
             // The game's own prompts answer a question while a pad is in use; PadMap's Up/Down holds stay out of the way.
-            QuestionPromptsShowing = PadInput.InUse && !NativePrompt.Broken && QuestionUp && !Chat.Typing && !_browser.IsOpen && !PickList.IsOpen;
+            QuestionPromptsShowing = PadInput.InUse && !NativePrompt.Broken && QuestionUp && !HudHidden();
             // A pad press becomes the key it stands for, so the menu, its lists and the Y/N questions need no mapping.
             // A throwing handler is one frame's error, not the rest of the tick's.
             try
@@ -1025,11 +1035,11 @@ namespace RDR2Coop.Mod
             // Before the Connected gate: the bodyguard exists for a game with nobody else in it, which is often a
             // dropped or never-finished connection. The gate only stops it spawning into a world being rebuilt.
             _bodyguard.Tick(Bodyguard.AloneNow(_link), Peds.Gate.Open, now);
-            if (_link.State != LinkState.Connected) return;
-            if (!Peds.Gate.Open) return;   // see the gate above: a CREATE_PED mid-restore aborted the script (4 Dec)
+            if (_link.State != LinkState.Connected) { HidePadPrompts(); return; }
+            if (!Peds.Gate.Open) { HidePadPrompts(); return; }   // see the gate above: a CREATE_PED mid-restore aborted the script (4 Dec)
 
             var me = Game.Player.Character;
-            if (me == null || !me.Exists()) return;
+            if (me == null || !me.Exists()) { HidePadPrompts(); return; }
             byte myId = _link.MyId;
             var myPos = ToNet(me.Position);
 
@@ -1503,7 +1513,7 @@ namespace RDR2Coop.Mod
             _spectate.Tick(_down.IsDown || me.IsDead, _link, id => _remotes.TryGetValue(id, out var sr) && sr.Puppet != null && sr.Puppet.Exists ? sr.Puppet.Handle : 0, now);
             var downed = DownedNear();
             bool revivePrompt = PadInput.InUse && !NativePrompt.Broken && downed != 0 && !_down.IsDown && !me.IsDead
-                                && !Chat.Typing && !_browser.IsOpen && !PickList.IsOpen;
+                                && !HudHidden();
             if (revivePrompt)
             {
                 if (_revivePrompt.Show($"Revive {_link.NameOf(downed)}")) HandleSupportInteraction();

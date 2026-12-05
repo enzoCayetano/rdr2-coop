@@ -1,6 +1,7 @@
 // Controller buttons to co-op commands, without the game: PadInput reads the pad, this decides what a press means.
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace RDR2Coop.Net
 {
@@ -18,6 +19,7 @@ namespace RDR2Coop.Net
     {
         // Play and Question: holding a combo opens the menu (D-pad Up whistles for the horse in the game). Question: Up and Down answer.
         public const PadButton DefaultMenu = PadButton.RB | PadButton.Y;
+        public const string DefaultMenuName = "RB+Y";
         public const int MenuHoldMs = 500, HoldAnswerMs = 600, RepeatDelayMs = 400, RepeatEveryMs = 120;
 
         static readonly PadButton[] Buttons = { PadButton.Up, PadButton.Down, PadButton.Left, PadButton.Right, PadButton.A, PadButton.B, PadButton.X, PadButton.Y, PadButton.LB, PadButton.RB, PadButton.LS, PadButton.RS };
@@ -38,13 +40,23 @@ namespace RDR2Coop.Net
             if (string.IsNullOrWhiteSpace(text)) return DefaultMenu;
             foreach (string part in text.Split('+'))
             {
-                if (!Enum.TryParse(part.Trim(), true, out PadButton b) || b == PadButton.None || !Enum.IsDefined(typeof(PadButton), b))
+                string name = part.Trim();
+                if (name.Length == 0 || char.IsDigit(name[0])) return DefaultMenu;
+                if (!Enum.TryParse(name, true, out PadButton b) || b == PadButton.None || !Enum.IsDefined(typeof(PadButton), b))
                     return DefaultMenu;
                 combo |= b;
             }
             if (combo == PadButton.None) return DefaultMenu;
             ok = true;
             return combo;
+        }
+
+        /// <summary>The hint's text: the player's own order and names, or the default when the combo is not understood.</summary>
+        public static string ComboLabel(string text, out bool ok)
+        {
+            ParseCombo(text, out ok);
+            if (!ok) return DefaultMenuName;
+            return string.Join("+", text.Split('+').Select(p => p.Trim().ToUpperInvariant()));
         }
 
         PadButton _held;

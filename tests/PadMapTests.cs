@@ -74,6 +74,11 @@ static class PadMapTests
         check(PadMap.ParseCombo(" lb + a ", out ok) == (PadButton.LB | PadButton.A) && ok, "parse: spaces and case");
         check(PadMap.ParseCombo("RB+Banana", out ok) == Combo && !ok, "parse: unknown name falls back");
         check(PadMap.ParseCombo("", out ok) == Combo && !ok, "parse: empty falls back");
+        check(PadMap.ParseCombo("1", out ok) == Combo && !ok, "parse: a number is not a button");
+        check(PadMap.ComboLabel("RB+Y", out ok) == "RB+Y" && ok, "label: the ini text, upper case");
+        check(PadMap.ComboLabel(" y + rb ", out ok) == "Y+RB" && ok, "label: keeps the player's order");
+        check(PadMap.ComboLabel("", out ok) == "RB+Y" && !ok, "label: the default for a bad combo");
+        check(PadMap.ComboLabel("RB+Banana", out ok) == "RB+Y" && !ok, "label: the default for an unknown button");
         m = new PadMap(PadButton.LB | PadButton.A);
         check(At(m, PadButton.LB | PadButton.A, Play, 0) == "" && At(m, PadButton.LB | PadButton.A, Play, 500) == "OpenMenu", "combo: a custom combo works");
 
