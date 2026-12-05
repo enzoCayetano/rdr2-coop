@@ -42,12 +42,17 @@ namespace RDR2Coop.Mod
             BodyguardRules.Alone(link != null, link != null && link.State == LinkState.Connected, link != null && link.IAmHost, link != null ? link.Roster.Count : 0);
 
         public string MenuLabel(bool alone, bool playerDown) =>
-            !Sync.Bodyguard || !alone ? null : playerDown ? null : Exists || _hiring ? "Bodyguard" : "Hire a bodyguard";
+            !Sync.Bodyguard || !alone ? null : playerDown ? null
+                : _hiring ? "Bodyguard: hiring..."
+                : _leaving ? "Bodyguard: walking off"   // the row reads "Bodyguard" for the 15 s he takes to leave
+                : Exists ? "Bodyguard" : "Hire a bodyguard";
 
         public void MenuAct(bool alone, bool playerDown, long now)
         {
             if (MenuLabel(alone, playerDown) == null) return;   // not offered here
-            if (Exists || _hiring) { Open(); return; }
+            if (_leaving) { CoopScript.Say("Your bodyguard is walking off. Hire another once he's gone."); return; }
+            if (_hiring) { CoopScript.Say("Your bodyguard is on his way."); return; }
+            if (Exists) { Open(); return; }
             if (!BodyguardRules.CanHire(Sync.Bodyguard, alone, Exists || _hiring, playerDown, now, _cooldownUntil))
             {
                 if (now < _cooldownUntil) CoopScript.Say("Your last bodyguard is still dead.");
@@ -59,8 +64,7 @@ namespace RDR2Coop.Mod
         public bool OnKey(Keys key, bool alone, bool playerDown, long now)
         {
             if (Key == Keys.None || key != Key || !Sync.Bodyguard || !alone || playerDown) return false;
-            if (Exists) Open();
-            else MenuAct(alone, playerDown, now);
+            MenuAct(alone, playerDown, now);   // the menu row and the key say the same thing, including "walking off"
             return true;
         }
 
@@ -161,14 +165,13 @@ namespace RDR2Coop.Mod
             int horse = Peds.TrySpawn(MISC.GET_HASH_KEY(HorseModel), at, ENTITY.GET_ENTITY_HEADING(myPed));
             if (horse == 0) return;
             _horse = horse;
-            // Saddle and reins: the outfit copy did nothing (bare horse, rope bridle). The game dresses the horse
-            // when it becomes the player's saddle horse, so lend it the pointer for one variation update, then give
-            // the pointer back to the horse that had it.
-            int theirs = PLAYER._GET_SADDLE_HORSE_FOR_PLAYER(PLAYER.PLAYER_ID());
-            PLAYER._SET_PED_AS_SADDLE_HORSE_FOR_PLAYER(PLAYER.PLAYER_ID(), horse);
+            // Tack is a shop item, not an outfit: dress the horse directly. The player's saddle pointers stay untouched.
+            // Hashes are single-player items from rdr3_discoveries clothes/cloth_hash_names.lua (saddle, blanket,
+            // stirrups, saddlebag, bedroll).
+            uint[] tack = { 0x20359E53, 0x508B80B9, 0x67AF7302, 0xF0C30271, 0x12F0DF9F };
+            foreach (uint item in tack) PED._APPLY_SHOP_ITEM_TO_PED(horse, item, true, false, false);
             PED._UPDATE_PED_VARIATION(horse, true, true, true, true, true);
-            if (theirs != 0 && Peds.Exists(theirs)) PLAYER._SET_PED_AS_SADDLE_HORSE_FOR_PLAYER(PLAYER.PLAYER_ID(), theirs);
-            CoopScript.Log($"bodyguard: horse {horse}: dressed as saddle horse, pointer returned to {theirs}");
+            CoopScript.Log($"bodyguard: horse {horse}: tack applied");
         }
 
         void DeleteHorse()
