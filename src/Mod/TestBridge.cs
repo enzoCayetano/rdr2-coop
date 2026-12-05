@@ -21,6 +21,7 @@ namespace RDR2Coop.Mod
         static readonly string StatusPath = Path.Combine("scripts", "RDR2Coop.status.json");
 
         long _nextPollMs;
+        static string _postfx;   // the screen effect the postfx command started
         DevHttpBridge _http;
 
         public void Configure(bool enable)
@@ -150,6 +151,20 @@ namespace RDR2Coop.Mod
                 case "down":   // down: our player goes down (a partner can revive; up when no fight is near for 10 s)
                     CoopScript.Log("test bridge: down");
                     GoDown?.Invoke("test bridge");
+                    break;
+                case "postfx":   // postfx <effect|off> [strength]: one of the game's screen effects, for trying them by hand
+                    {
+                        if (_postfx != null) { GRAPHICS.ANIMPOSTFX_STOP(_postfx); _postfx = null; }
+                        if (parts.Length >= 2 && !parts[1].Equals("off", StringComparison.OrdinalIgnoreCase))
+                        {
+                            float strength = 1f;
+                            if (parts.Length >= 3) float.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out strength);
+                            _postfx = parts[1];
+                            GRAPHICS.ANIMPOSTFX_PLAY(_postfx);
+                            GRAPHICS._ANIMPOSTFX_SET_STRENGTH(_postfx, strength);
+                        }
+                        CoopScript.Log($"test bridge: postfx {_postfx ?? "off"} (strength {(parts.Length >= 3 ? parts[2] : "1")}, running {_postfx != null && GRAPHICS.ANIMPOSTFX_IS_RUNNING(_postfx)})");
+                    }
                     break;
                 case "fakemission":   // fakemission <script name|done|off>: running here, or finished
                     if (parts.Length >= 2 && parts[1].Equals("done", StringComparison.OrdinalIgnoreCase)) { FakeDone = FakeMission; FakeMission = null; }

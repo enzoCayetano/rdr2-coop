@@ -4,6 +4,9 @@ Servers and players must run the same protocol version; when it changes, update
 the server's relay.py together with the mod.
 
 ## Unreleased
+- Downed screen: going down shows a panel low on screen with the time left, how far the nearest partner is and
+  the revive's progress, in place of a note that was cut off at 90 characters. You can look around while you're
+  down, and the picture loses colour as you bleed out ([Visuals] DownedEffect=No keeps it normal).
 - Stability fixes from Erekle's fork (0.9.0-beta.25, beta.26 and beta.27):
   - Story scenes no longer stop the mod. The mod made a new search area every scan, and in a busy
     mission scene the game ran out and stopped the mod (or closed). It now moves one area, and if the

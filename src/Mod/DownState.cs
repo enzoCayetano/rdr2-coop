@@ -32,6 +32,7 @@ namespace RDR2Coop.Mod
         long _calmSince = -1, _lastRagdoll, _deadSince = -1, _clearScreenUntil = -1, _downSince = -1;
         const int ClearScreenMs = 30000;   // after bringing us back from the game's death: its respawn screen is lifted for this long
         bool _wasDead, _returnAfterDeath, _held, _guarding, _clearLogged, _bledOut, _letGo, _gaveUp;
+        readonly DownedEffect _effect = new DownedEffect();
         static readonly uint[] KeepWhileDown = { 0xA987235F, 0xD2047988, 0xD82E0BD2, 0x4A903C11 };   // INPUT_LOOK_LR, INPUT_LOOK_UD, INPUT_FRONTEND_PAUSE(_ALTERNATE): down we can still look around and pause
 
         static Ped Me => Game.Player.Character;
@@ -59,6 +60,7 @@ namespace RDR2Coop.Mod
         {
             if (!IsDown) return;
             IsDown = false;
+            _effect.Stop();
             _downSince = -1;
             var me = Me;
             if (at.HasValue)
@@ -132,6 +134,7 @@ namespace RDR2Coop.Mod
             {
                 // Everyone's down, or nobody came: the game's own death (a story mission fails; the game respawns us).
                 IsDown = false;
+                _effect.Stop();
                 _downSince = -1;
                 _bledOut = bleedOut;
                 ENTITY.SET_ENTITY_INVINCIBLE(me.Handle, false);
@@ -156,6 +159,8 @@ namespace RDR2Coop.Mod
             ENTITY.SET_ENTITY_INVINCIBLE(me.Handle, true);
             PAD.DISABLE_ALL_CONTROL_ACTIONS(0);
             foreach (uint input in KeepWhileDown) PAD.ENABLE_CONTROL_ACTION(0, input, false);
+            _effect.Tick(Visuals.DownedEffect && !MissionProbe.InMissionScene && !Cutscenes.Playing,
+                         DownedPanel.Mood(BleedLeftMs(now), BleedOutMs), now);
             if (combat || Held(hold, ownerName)) _calmSince = -1;
             else if (_calmSince < 0) _calmSince = now;
             if (_calmSince >= 0 && now - _calmSince > CalmMs)

@@ -24,5 +24,8 @@ static class DownedPanelTests
         check(P(key: null).Hint == "", "no hint when there's nobody to watch");
         check(P(near: "~r~<b>" + new string('W', 40)).Status.IndexOfAny(new[] { '~', '<', '>' }) < 0
               && P(near: new string('W', 40)).Status.Length <= 20 + " is 6 m away".Length, "names are cleaned and cut");
+        check(Math.Abs(DownedPanel.Mood(180000, 180000) - 0.25f) < 0.001f && Math.Abs(DownedPanel.Mood(90000, 180000) - 0.475f) < 0.001f
+              && Math.Abs(DownedPanel.Mood(0, 180000) - 0.7f) < 0.001f && Math.Abs(DownedPanel.Mood(-5, 180000) - 0.7f) < 0.001f,
+              "the picture fades as time runs out, never past 0.7");
     }
 }

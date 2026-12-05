@@ -39,6 +39,11 @@ namespace RDR2Coop.Net
             return p;
         }
 
+        /// <summary>How strong the screen effect is: 0.25 on going down, rising evenly to 0.7 as the bleed-out nears
+        /// (0.9 blurred the picture too much at night).</summary>
+        public static float Mood(long bleedLeftMs, int bleedOutMs) =>
+            Clamp(0.25f + 0.45f * (1f - bleedLeftMs / (float)Math.Max(1, bleedOutMs)));
+
         // mm:ss, rounded up so it never reads 0:00 while time is left.
         static string Seconds(long ms)
         {
