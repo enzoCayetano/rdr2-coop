@@ -952,7 +952,9 @@ static class FakePlayer
                     }
                     if (mode == "cover")   // 12 s in cover facing left, 6 s facing right, 6 s standing (#44)
                     {
-                        if (downAt == null) downAt = new Vec3(centre.X + 4f, centre.Y, centre.Z);
+                        // Beside the player, not 4 m off: cover is at their spot (the stand-in is put in cover at its own
+                        // coordinates, so a bot standing in the open finds none).
+                        if (downAt == null) downAt = new Vec3(centre.X + 1f, centre.Y, centre.Z);
                         s.Position = downAt.Value;
                         s.Velocity = new Vec3(0, 0, 0);
                         s.Heading = 90;
