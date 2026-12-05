@@ -6,8 +6,12 @@ the server's relay.py together with the mod.
 ## Unreleased
 - Name tags: the overhead marker is round instead of a stretched dot, a name near a screen edge shows only
   the marker instead of breaking up letter by letter, and the tag no longer shivers while the camera is still.
-- Controller support: holding D-pad Up (about a second) opens the co-op menu; the D-pad moves, A picks, B
-  goes back and LB/RB switch tabs. Holding D-pad Up or Down answers a yes/no question, and
+- Reviving: moving now cancels it at once, even mid kneel-in, instead of leaving you locked in the
+  crouch for the rest of the scenario.
+- Reviving a partner takes 1.8 s instead of 2.8 s.
+- Controller support: holding RB+Y (about half a second, or [Convenience] ControllerMenu) opens the co-op
+  menu; the D-pad moves, A picks, B goes back and LB/RB switch tabs. The game's own prompts show
+  "Revive <name>" next to a downed partner and Yes/No on D-pad Up/Down for a question, and
   revive, teleport and chat are rows in the menu. The hints show button names while a pad is
   in use ([Convenience] Controller=No turns it off).
 - Fixes ported from IceMunkz's community fork (github.com/IceMunkz/rdr2-coop), two of them also in

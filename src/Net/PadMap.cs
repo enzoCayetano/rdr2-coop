@@ -1,6 +1,7 @@
 // Controller buttons to co-op commands, without the game: PadInput reads the pad, this decides what a press means.
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace RDR2Coop.Net
 {
@@ -16,10 +17,50 @@ namespace RDR2Coop.Net
 
     public sealed class PadMap
     {
-        // Play: holding Up opens the menu (two sticks is Eagle Eye in the game). Question: Up and Down answer.
-        public const int OpenHoldMs = 800, HoldAnswerMs = 600, RepeatDelayMs = 400, RepeatEveryMs = 120;
+        // Play and Question: holding a combo opens the menu (D-pad Up whistles for the horse in the game). Question: Up and Down answer.
+        public const PadButton DefaultMenu = PadButton.RB | PadButton.Y;
+        public const string DefaultMenuName = "RB+Y";
+        public const int MenuHoldMs = 500, HoldAnswerMs = 600, RepeatDelayMs = 400, RepeatEveryMs = 120;
 
         static readonly PadButton[] Buttons = { PadButton.Up, PadButton.Down, PadButton.Left, PadButton.Right, PadButton.A, PadButton.B, PadButton.X, PadButton.Y, PadButton.LB, PadButton.RB, PadButton.LS, PadButton.RS };
+
+        readonly PadButton _menu;
+        bool _comboHeld, _comboOpened;
+        long _comboAt;
+
+        public PadMap() : this(DefaultMenu) { }
+
+        public PadMap(PadButton menuCombo) { _menu = menuCombo == PadButton.None ? DefaultMenu : menuCombo; }
+
+        /// <summary>The buttons whose hold opens the menu.</summary>
+        public PadButton Menu => _menu;
+
+        /// <summary>"RB+Y" to the buttons. Empty, unknown or a number is not the player's combo: DefaultMenu, ok false.</summary>
+        public static PadButton ParseCombo(string text, out bool ok)
+        {
+            ok = false;
+            PadButton combo = PadButton.None;
+            if (string.IsNullOrWhiteSpace(text)) return DefaultMenu;
+            foreach (string part in text.Split('+'))
+            {
+                string name = part.Trim();
+                if (name.Length == 0 || char.IsDigit(name[0])) return DefaultMenu;
+                if (!Enum.TryParse(name, true, out PadButton b) || b == PadButton.None || !Enum.IsDefined(typeof(PadButton), b))
+                    return DefaultMenu;
+                combo |= b;
+            }
+            if (combo == PadButton.None) return DefaultMenu;
+            ok = true;
+            return combo;
+        }
+
+        /// <summary>The hint's text: the player's own order and names, or the default when the combo is not understood.</summary>
+        public static string ComboLabel(string text, out bool ok)
+        {
+            ParseCombo(text, out ok);
+            if (!ok) return DefaultMenuName;
+            return string.Join("+", text.Split('+').Select(p => p.Trim().ToUpperInvariant()));
+        }
 
         PadButton _held;
         PadContext _context = PadContext.Play;
@@ -58,12 +99,10 @@ namespace RDR2Coop.Net
 
             if (context == PadContext.Play || context == PadContext.Question)
             {
-                if (context == PadContext.Play) Hold(PadButton.Up, PadCommand.OpenMenu, held, nowMs, output, OpenHoldMs);
-                else
-                {
-                    Hold(PadButton.Up, PadCommand.Yes, held, nowMs, output, HoldAnswerMs);
-                    Hold(PadButton.Down, PadCommand.No, held, nowMs, output, HoldAnswerMs);
-                }
+                HoldCombo(held, nowMs, output);
+                if (context == PadContext.Play) return output;
+                Hold(PadButton.Up, PadCommand.Yes, held, nowMs, output, HoldAnswerMs);
+                Hold(PadButton.Down, PadCommand.No, held, nowMs, output, HoldAnswerMs);
                 return output;
             }
 
@@ -91,6 +130,16 @@ namespace RDR2Coop.Net
             if ((fresh & PadButton.LB) != 0) output.Add(PadCommand.TabLeft);
             if ((fresh & PadButton.RB) != 0) output.Add(PadCommand.TabRight);
             return output;
+        }
+
+        // The menu combo: every button of it down together for MenuHoldMs, once per hold. Letting go of one starts over.
+        void HoldCombo(PadButton held, long nowMs, List<PadCommand> output)
+        {
+            if ((held & _menu) != _menu || (_blocked & _menu) != 0) { _comboHeld = false; return; }
+            if (!_comboHeld) { _comboHeld = true; _comboOpened = false; _comboAt = nowMs; return; }
+            if (_comboOpened || nowMs - _comboAt < MenuHoldMs) return;
+            _comboOpened = true;
+            output.Add(PadCommand.OpenMenu);
         }
 
         // A hold long enough, once per press: the menu in play, a Y/N answer to a question.

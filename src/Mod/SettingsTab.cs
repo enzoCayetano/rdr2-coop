@@ -61,7 +61,7 @@ namespace RDR2Coop.Mod
             T("Visuals", "Feed", "Keep co-op notes off the subtitles", "Notes show on the right, so the subtitle line stays free for the story. Off: every note uses the subtitle line.", true, false),
             T("Visuals", "Emotes", "Partners sitting and leaning", "Benches, chairs, rails, campfires and bedrolls.", true, false),
             T("Convenience", "Chat", "Text chat", "In-game text chat.", true, false),
-            T("Convenience", "Controller", "Controller buttons", "Use the co-op menu, its lists and the Y/N questions with a controller: holding D-pad Up (about a second) opens the menu, and while a question is up, holding D-pad Up or Down answers it.", true, false),
+            T("Convenience", "Controller", "Controller buttons", "Use the co-op menu, its lists and the Y/N questions with a controller: hold RB+Y (half a second, or [Convenience] ControllerMenu) to open the menu; the game's own prompts answer questions and revive partners.", true, false),
             T("Convenience", "Waypoint", "Partners' waypoints", "Your partners' map waypoints show on your map.", true, false),
             T("Convenience", "MissionObjectives", "Host's mission objectives on my map", "In a mission party, where the host's story mission sends you shows on your map too, with a GPS route (needs Waypoint on).", true, false),
             T("Convenience", "PartyList", "Party list", "Who's in the session, their health, who's down, how far away.", true, false),

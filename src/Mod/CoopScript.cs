@@ -100,6 +100,11 @@ namespace RDR2Coop.Mod
         readonly CalmHold _calmHold = new CalmHold();   // the panel's get-up line, held briefly through bursts of gunfire
         readonly RideDouble _ride = new RideDouble();   // sitting behind a partner on their horse
         readonly PadInput _pad = new PadInput();   // controller buttons as the keys the rest of the mod reads
+        // The game's own prompts for a pad (only shown while PadInput.InUse; see TickBody).
+        readonly NativePrompt _revivePrompt = new NativePrompt((uint)eInputType.FrontendAccept, 1000);   // A: INPUT_REVIVE has no pad binding in story mode
+        readonly NativePrompt _yesPrompt = new NativePrompt((uint)eInputType.FrontendUp, PadMap.HoldAnswerMs);
+        readonly NativePrompt _noPrompt = new NativePrompt((uint)eInputType.FrontendDown, PadMap.HoldAnswerMs);
+        bool QuestionPromptsShowing;   // the yes/no prompts answer this frame: PadMap stays out
         readonly TableGames _tables = new TableGames();   // poker, blackjack...: co-op stands back while we play
         Keys _reviveKey, _travelKey, _nemesisKey, _followWaypointKey;
         readonly CutsceneTest _cutsceneTest = new CutsceneTest();
@@ -337,6 +342,7 @@ namespace RDR2Coop.Mod
                 Sync.Load(fresh);
                 Extras.Load(fresh);
                 PadInput.Enabled = SettingsTab.IsOn(fresh.Get("Convenience", "Controller", ""), true);
+                _pad.SetMenuCombo(fresh.Get("Convenience", "ControllerMenu", "RB+Y"));
                 Games.Load(fresh);
                 PosseHudSettings.Load(fresh);
                 Punch.Enabled = !fresh.Get("Coop", "HolePunch", "Yes").StartsWith("n", StringComparison.OrdinalIgnoreCase);
@@ -367,6 +373,7 @@ namespace RDR2Coop.Mod
             Sync.Load(ini);
             Extras.Load(ini);
             PadInput.Enabled = SettingsTab.IsOn(ini.Get("Convenience", "Controller", ""), true);
+            _pad.SetMenuCombo(ini.Get("Convenience", "ControllerMenu", "RB+Y"));
             Games.Load(ini);
             TraceOn = ini.Get("Testing", "TraceJoins", "No").StartsWith("y", StringComparison.OrdinalIgnoreCase);
 
@@ -876,6 +883,15 @@ namespace RDR2Coop.Mod
             || _browser.IsOpen || PickList.IsOpen || Chat.Typing || TableGames.Busy || Activities.Busy
             || HostWorld.Swapping || _spectate.Watching;
 
+        // A tick that stops before the prompt code (dropped link, closed gate, no character) starts with a clean screen.
+        void HidePadPrompts()
+        {
+            _revivePrompt.Hide();
+            _yesPrompt.Hide();
+            _noPrompt.Hide();
+            QuestionPromptsShowing = false;
+        }
+
         string _lastError = "";
         long _lastErrorMs;
 
@@ -901,6 +917,7 @@ namespace RDR2Coop.Mod
                 Peds.Gate.Update(_clock.ElapsedMilliseconds, HostWorld.Swapping || DLC.GET_IS_LOADING_SCREEN_ACTIVE());
                 _bodyguard.Tick(true, Peds.Gate.Open, _clock.ElapsedMilliseconds);
                 _bodyguard.Draw(_browser.IsOpen || PickList.IsOpen);
+                HidePadPrompts();
                 return;
             }
             if (_travelPending) { _travelPending = false; TravelTo(_travelTo, _travelName); }
@@ -908,9 +925,23 @@ namespace RDR2Coop.Mod
             long now = _clock.ElapsedMilliseconds;
             long gap = _lastTickMs == 0 ? 0 : now - _lastTickMs;
             _lastTickMs = now;
+            // The game's own prompts answer a question while a pad is in use; PadMap's Up/Down holds stay out of the way.
+            QuestionPromptsShowing = PadInput.InUse && !NativePrompt.Broken && QuestionUp && !HudHidden();
             // A pad press becomes the key it stands for, so the menu, its lists and the Y/N questions need no mapping.
             // A throwing handler is one frame's error, not the rest of the tick's.
-            try { _pad.Tick(CurrentPadContext(), now, k => OnKeyDown(this, new KeyEventArgs(k)), () => { if (!_browser.IsOpen) _browser.Toggle(); }); }
+            try
+            {
+                if (QuestionPromptsShowing)
+                {
+                    // D-pad Up is the game's whistle: the prompt owns it until the question closes.
+                    PAD.DISABLE_CONTROL_ACTION(0, (uint)eInputType.Whistle, false);
+                    PAD.DISABLE_CONTROL_ACTION(0, (uint)eInputType.WhistleHorseback, false);
+                    if (_yesPrompt.Show("Yes")) OnKeyDown(this, new KeyEventArgs(Keys.Y));
+                    if (_noPrompt.Show("No")) OnKeyDown(this, new KeyEventArgs(Keys.N));
+                }
+                else { _yesPrompt.Hide(); _noPrompt.Hide(); }
+                _pad.Tick(CurrentPadContext(), now, k => OnKeyDown(this, new KeyEventArgs(k)), () => { if (!_browser.IsOpen) _browser.Toggle(); });
+            }
             catch (Exception ex) when (ex.GetType().Name != "ScriptAbortedException") { TickFailed(ex); }
             if (gap > 2000)
             {
@@ -1006,11 +1037,11 @@ namespace RDR2Coop.Mod
             // dropped or never-finished connection. The gate only stops it spawning into a world being rebuilt.
             _bodyguard.Tick(Bodyguard.AloneNow(_link), Peds.Gate.Open, now);
             if (!_party.Blacked) _bodyguard.Draw(_browser.IsOpen || PickList.IsOpen);
-            if (_link.State != LinkState.Connected) return;
-            if (!Peds.Gate.Open) return;   // see the gate above: a CREATE_PED mid-restore aborted the script (4 Dec)
+            if (_link.State != LinkState.Connected) { HidePadPrompts(); return; }
+            if (!Peds.Gate.Open) { HidePadPrompts(); return; }   // see the gate above: a CREATE_PED mid-restore aborted the script (4 Dec)
 
             var me = Game.Player.Character;
-            if (me == null || !me.Exists()) return;
+            if (me == null || !me.Exists()) { HidePadPrompts(); return; }
             byte myId = _link.MyId;
             var myPos = ToNet(me.Position);
 
@@ -1483,7 +1514,27 @@ namespace RDR2Coop.Mod
             _jobs.Tick(_link, _owned, JobPeer, id => _remotes.TryGetValue(id, out var peer) ? peer.Puppet : null, _down.IsDown, now, HostCopyId);
             _spectate.Tick(_down.IsDown || me.IsDead, _link, id => _remotes.TryGetValue(id, out var sr) && sr.Puppet != null && sr.Puppet.Exists ? sr.Puppet.Handle : 0, now);
             var downed = DownedNear();
-            if (downed != 0 && now - _lastRevivePrompt > 2000)
+            bool revivePrompt = PadInput.InUse && !NativePrompt.Broken && downed != 0 && !_down.IsDown && !me.IsDead
+                                && _support.Phase == "idle" && !HudHidden();   // hidden while our own revive plays out
+            if (revivePrompt)
+            {
+                // Holding A for the prompt must not also jump or sprint into the revive...
+                PadInput.Quiet(eInputType.Sprint);
+                PadInput.Quiet(eInputType.Jump);
+                PadInput.Quiet(eInputType.Enter);
+                if (_revivePrompt.Show($"Revive {_link.NameOf(downed)}")) HandleSupportInteraction();
+            }
+            else _revivePrompt.Hide();
+            // ...and A still held after the hold lands must not break the crouch. Once A is released, movement cancels it.
+            if (_support.Phase != "idle" && PadInput.Down(eInputType.FrontendAccept))
+            {
+                PadInput.Quiet(eInputType.Sprint);
+                PadInput.Quiet(eInputType.Jump);
+                PadInput.Quiet(eInputType.Enter);
+            }
+            // Walking away cancels a revive that is already playing, the way any other task is broken by movement.
+            if (_support.Phase == "helping" && _support.ElapsedMs > 300 && PadInput.Moving()) _support.Interrupt();
+            if (downed != 0 && !revivePrompt && _support.Phase == "idle" && now - _lastRevivePrompt > 2000)
             {
                 _lastRevivePrompt = now;
                 Say("Co-op: " + PadInput.Label($"press {_reviveKey} to revive {_link.NameOf(downed)}", $"open the co-op menu and pick Revive to help {_link.NameOf(downed)}"), true);
@@ -1923,9 +1974,9 @@ namespace RDR2Coop.Mod
                 // The panel shows who's here and how friends join; the note stays short so nothing on screen is cut.
                 Log((_byNameNote != null ? _byNameNote + " | " : "") + $"Co-op {BuildInfo.Version}: {_link.State} | players: {players} | this area: {area} | NPC copies: {_mirror.Count} | {_party.Status}" +
                     (_builtIn != null ? " | " + _builtIn.Status + (join is string fj ? " | " + fj : "") : "") + (_updater?.StatusNote is string us ? " | " + us : "") +
-                    (_browserKey == Keys.None ? PadInput.Label($" | {_statusKey} again: server browser", " | hold D-pad Up again: server browser") : "") + (_logs?.Status(_clock.ElapsedMilliseconds) is string ls ? " | " + ls : ""));
+                    (_browserKey == Keys.None ? PadInput.Label($" | {_statusKey} again: server browser", $" | hold {PadInput.MenuCombo} again: server browser") : "") + (_logs?.Status(_clock.ElapsedMilliseconds) is string ls ? " | " + ls : ""));
                 if (_byNameNote != null) Say(_byNameNote);
-                Say($"Co-op {BuildInfo.Version}: {_link.State}" + (_browserKey == Keys.None ? PadInput.Label($" | {_statusKey} again: co-op menu", " | hold D-pad Up again: co-op menu") : ""));
+                Say($"Co-op {BuildInfo.Version}: {_link.State}" + (_browserKey == Keys.None ? PadInput.Label($" | {_statusKey} again: co-op menu", $" | hold {PadInput.MenuCombo} again: co-op menu") : ""));
                 // The panel can't show the address when it's off or the link is down: each becomes its own note instead.
                 if (join != null && (!Extras.PartyList || _link.State != LinkState.Connected))
                     foreach (var part in join.Split(new[] { " or " }, StringSplitOptions.None)) Say(part);
@@ -2006,6 +2057,7 @@ namespace RDR2Coop.Mod
 
         void OnAborted(object sender, EventArgs e)
         {
+            NativePrompt.DeleteAll();   // a reload never leaves a button prompt on screen
             if (_down != null && _down.IsDown) _down.GetUp(null, "co-op stopped");   // first, so a failure later can't leave the picture faded
             PauseAll.Stop();         // a reload during a partner's pause must not keep the game slow
             SlowMo.Stop();           // nor during shared slow motion
@@ -2205,7 +2257,7 @@ namespace RDR2Coop.Mod
         {
             if (Chat.Typing || PickList.Typing || _browser.Typing) return PadContext.Typing;   // the game's keyboard answers
             if (_browser.IsOpen || PickList.IsOpen) return PadContext.Menu;
-            return QuestionUp ? PadContext.Question : PadContext.Play;
+            return QuestionUp && !QuestionPromptsShowing ? PadContext.Question : PadContext.Play;
         }
 
         internal static void Note(string text) { if (!TableGames.Hold(text, routine: true)) Feed.Note(text); }

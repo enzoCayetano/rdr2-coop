@@ -16,10 +16,11 @@ to hand over.
 
 !["Partners see me as" as a pick-list in the same side panel](art/screenshots/pick-list.jpg)
 
-**Controllers**: holding D-pad Up (about a second) opens the menu; the D-pad moves, A picks, B goes
-back, LB/RB switch tabs. Holding D-pad Up or Down answers a yes/no question, and revive,
-teleport and chat have rows in the menu. The hints show button names while a pad is in use
-(`[Convenience] Controller=No` turns it off).
+**Controllers**: holding RB+Y (about half a second) opens the menu; the D-pad moves, A picks, B goes
+back, LB/RB switch tabs. The game's own prompts ask yes/no (hold D-pad Up or Down) and revive a
+downed partner ("Revive <name>"), and revive, teleport and chat have rows in the menu. The hints
+show button names while a pad is in use (`[Convenience] Controller=No` turns it off, and
+`ControllerMenu` changes the combo).
 
 Partners' names use the game's overhead markers, so they read like the game's own.
 
