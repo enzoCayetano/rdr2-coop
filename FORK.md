@@ -29,6 +29,11 @@ it, so the parts below are where this fork goes its own way.
 - **Four BigCheese 0.9.1-beta.4 fixes, ported by hand** (not merged): the short script read that
   threw every tick, partners stuck walking on the spot, story saves found outside Documents, and
   the mudtown3b recording that crashed the game.
+- **Erekle's beta.25 to beta.27 stability fixes, picked by hand** (not merged): one search volume
+  instead of one per scan, pause and slow motion kept out of scenes and fades, a hidden stand-in
+  shown again, and no spawning while the world is rebuilt. His beta.23 and beta.24 invite card was
+  not taken: the join address works as before, and if it ever needs showing up front it should be
+  drawn with `SidePanel`.
 
 ## What differs from upstream (inherited from Erekle's fork)
 
@@ -64,6 +69,10 @@ it, so the parts below are where this fork goes its own way.
   players have it on.
 - The protocol is still 14. Upstream 0.9.0-beta.8.7 players can join, and the newer features
   simply don't show for them.
+- Nothing of ours sets the time scale while `SceneQuiet.Now` is true (story scene, fade, loading, our
+  black screen): that includes `NoSlowMo`, which Erekle's fork leaves out because its defaults never
+  run it in a fade. A future merge of beta.25 that drops `SceneQuiet.Now` from `NoSlowMo.cs` brings
+  back the host hang it fixed.
 - `NoticeKind.Leash = 201` and `NoticeKind.Ready = 202` are this fork's own, numbered from 200 up
   (200 was this fork's old slow motion and is never reused). The mission leash holds a guest by
   `PED.SET_PED_MAX_MOVE_BLEND_RATIO` 0 on them (or their horse) and by blocking the forward controls
@@ -123,6 +132,14 @@ thresholds, which we rejected (x0.7 for 20 frames, not x0.8 for 6).
 BigCheese's fixes are ported by hand, not merged: read `git log` there, take each fix's test and
 code into `src/Net` + `src/Mod`, and credit BigCheese in `CHANGELOG.md`. Don't merge
 `bigcheese/main`: it shares our old base and would undo the UI work.
+
+The next `erekle/main` merge brings the beta.23 and beta.24 invite card (`InviteBanner.cs`,
+`ClipboardText.cs`, `JoinAddress.InviteNote`/`InviteLabel`/`InviteHelp` and the card drawn in
+`ServerBrowser`). That card uses the old menu's `Frame`/`Width`/`Cap` helpers, which this fork's
+`SidePanel` menu replaced, so it has to be redrawn on `SidePanel` or dropped. `ClipboardText.cs` and
+the `JoinAddress` helpers are independent of the menu and can be kept as they are. Also keep ours
+for `CHANGELOG.md`, `VERSION` and the F10 footer; take `BUILDING.md`'s test-tool section, and drop
+`.github/FUNDING.yml` (not used here).
 
 Then run all the tests and `python tools/ingame.py ff`. The net48 build needs ScriptHookRDRNetAPI
 installed (Linux releases build it with `build.sh`).

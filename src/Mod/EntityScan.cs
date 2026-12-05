@@ -3,7 +3,6 @@
 // nothing for long stretches, so this asks the game itself: a sphere volume
 // around each point and the entities inside it, merged with the pool list
 // whenever that does work.
-using System;
 using System.Collections.Generic;
 using RDR2;
 using RDR2.Math;
@@ -13,7 +12,6 @@ namespace RDR2Coop.Mod
 {
     static class EntityScan
     {
-        static bool _noVolumeSaid;
         // _GET_ENTITIES_IN_VOLUME entity types.
         public const int PedType = 1, VehicleType = 2, ObjectType = 3;
 
@@ -38,24 +36,59 @@ namespace RDR2Coop.Mod
             return new List<int>(found);
         }
 
+        // One sphere for every scan, moved and resized each time. Creating and deleting a volume per scan (hundreds a
+        // second across the mod) ran the game's volume pool dry in busy mission cutscenes: CREATE_VOLUME_SPHERE then
+        // threw inside the game and ScriptHook stopped the mod (hunting1, RCHNT1_MCS1B), or the game closed.
+        static int _volume;
+        static long _volumeOffUntilMs;
+        static bool _threwSaid;
+        static readonly System.Diagnostics.Stopwatch Clock = System.Diagnostics.Stopwatch.StartNew();
+
+        static int Volume(Vector3 centre, float d)
+        {
+            if (Clock.ElapsedMilliseconds < _volumeOffUntilMs) return 0;
+            try
+            {
+                if (_volume != 0 && VOLUME.DOES_VOLUME_EXIST(_volume))
+                {
+                    VOLUME.SET_VOLUME_COORDS(_volume, centre);
+                    VOLUME.SET_VOLUME_SCALE(_volume, new Vector3(d, d, d));
+                    return _volume;
+                }
+                _volume = VOLUME.CREATE_VOLUME_SPHERE(centre, new Vector3(0f, 0f, 0f), new Vector3(d, d, d));
+                if (_volume == 0) VolumeOff("the game gave no volume");
+                return _volume;
+            }
+            catch (System.Exception e) when (e.GetType().Name != "ScriptAbortedException")   // the mod closing isn't the volume's fault
+            {
+                _volume = 0;
+                // Our 4 Dec crash came out of this native with an unknown type, so anything but the mod's own abort is
+                // caught: the pool lists in Scan still cover the scan.
+                if (!_threwSaid) { _threwSaid = true; CoopScript.Log($"entity scan: the volume threw {e.GetType().Name}; using the pool lists"); }
+                VolumeOff("the game refused a volume");
+                return 0;
+            }
+        }
+
+        static void VolumeOff(string why)
+        {
+            _volumeOffUntilMs = Clock.ElapsedMilliseconds + 5000;   // the pool lists alone for a while
+            CoopScript.Log($"entity scan: {why}; using the pool lists for 5 s");
+        }
+
+        /// <summary>Drop the shared volume (script stop / reload).</summary>
+        public static void Release()
+        {
+            try { if (_volume != 0 && VOLUME.DOES_VOLUME_EXIST(_volume)) VOLUME.DELETE_VOLUME(_volume); }
+            catch (System.Runtime.InteropServices.SEHException) { }
+            _volume = 0;
+        }
+
         static void InVolume(Vector3 centre, float radius, int type, HashSet<int> into)
         {
             float d = radius * 2f;   // volume scale is the full size, not the radius
-            int volume;
-            try { volume = VOLUME.CREATE_VOLUME_SPHERE(centre, new Vector3(0f, 0f, 0f), new Vector3(d, d, d)); }
-            catch (Exception e)
-            {
-                // One crash (4 Dec, a mission intro with the pause menu up) came out of this native: keep the
-                // caller and the point, so the next one can be placed. The pool list in Scan still covers it.
-                CoopScript.Log($"entity scan: volume r {radius:0.#} type {type} at {centre.X:0.0}, {centre.Y:0.0}, {centre.Z:0.0} threw {e.GetType().Name}: " +
-                    (e.StackTrace ?? "no managed stack").Replace("\r", " ").Replace("\n", " | "));
-                return;
-            }
-            if (volume == 0)
-            {
-                if (!_noVolumeSaid) { _noVolumeSaid = true; CoopScript.Log($"entity scan: no volume for r {radius:0.#} type {type} at {centre.X:0.0}, {centre.Y:0.0}, {centre.Z:0.0}"); }
-                return;
-            }
+            int volume = Volume(centre, d);
+            if (volume == 0) return;
             int set = ItemSets.Get(ItemSets.Scan);
             try
             {
@@ -66,7 +99,6 @@ namespace RDR2Coop.Mod
             finally
             {
                 ItemSets.Done(set);
-                VOLUME.DELETE_VOLUME(volume);
             }
         }
     }
