@@ -4328,6 +4328,7 @@ static partial class NetTests
               && merged[12106 - WorldLayout.First] == host[12106 - WorldLayout.First] && merged[4324 - WorldLayout.First] == host[4324 - WorldLayout.First],
               "merge: honor and outfits are the guest's, mission data and camp the host's");
         Check(WorldShare.Unpack(WorldShare.Pack(new ulong[10])) == null, "a blob of the wrong size is refused");
+        Check(WorldShare.Unpack(WorldShare.Pack(new ulong[WorldLayout.Total * 64])) == null, "a blob that inflates far past the size is refused (stops reading)");
     }
 
     static void WorldShareDiffs()
