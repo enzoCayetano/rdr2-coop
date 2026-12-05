@@ -4,6 +4,7 @@ Servers and players must run the same protocol version; when it changes, update
 the server's relay.py together with the mod.
 
 ## Unreleased
+- Law overhaul: the installer checks for Lenny's Mod Loader and Crime and Law Rebalance, adds tuned law values, and warns when a partner's law files differ ([Gameplay] LawFilesCheck).
 - Reviving: moving now cancels it at once, even mid kneel-in, instead of leaving you locked in the
   crouch for the rest of the scenario.
 - Reviving a partner takes 1.8 s instead of 2.8 s.

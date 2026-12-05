@@ -88,6 +88,13 @@ When you click **Install / Update**, `RDR2CoopSetup.exe`:
 
 > If the installer ever says downloading ScriptHookRDR2 failed, download it manually from https://www.dev-c.com/rdr2/scripthookrdr2/ and copy `dinput8.dll` and `ScriptHookRDR2.dll` from its `bin` folder into your `Red Dead Redemption 2` folder (next to `RDR2.exe`).
 
+### Law overhaul requirements (optional, for the tuned law system)
+The tuned law system needs two other mods, installed before you run `RDR2CoopSetup.exe`:
+- **Lenny's Mod Loader (LML)**: https://www.rdr2mods.com/downloads/rdr2/tools/76-lennys-mod-loader-rdr/ Its contents (`vfs.asi`, `lml.ini`, the `lml\` folder) go next to `RDR2.exe`.
+- **Crime and Law Rebalance**: https://www.nexusmods.com/reddeadredemption2/mods/569 Its `crime_law` folder goes inside `lml\`, then open LML's Mod Manager once and make sure `crime_law` is listed and enabled.
+
+`RDR2CoopSetup.exe` checks for both, adds the tuned values as `lml\rdr2coop_law` right after `crime_law`, and enables it. Co-op still works without them; the game shows a one-time note that the law overhaul is off. Everyone in the group needs both so crimes play out the same way.
+
 ---
 
 ## Part 1B: Manual Install (Windows) & Linux (Steam + Proton)

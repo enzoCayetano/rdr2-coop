@@ -35,6 +35,10 @@ You need ScriptHookRDR2 (https://www.dev-c.com/rdr2/scripthookrdr2/), nothing el
 its own .NET and script host. Don't install ScriptHookRDR2DotNet (`ScriptHookRDRDotNet.asi`): it
 runs enRage and the co-op link is off.
 
+For the tuned law system, also install Lenny's Mod Loader and Crime and Law Rebalance first: the
+links and where each folder goes are in [INSTALL-GUIDE.md](INSTALL-GUIDE.md#law-overhaul-requirements-optional-for-the-tuned-law-system).
+Co-op works without them, but the game says the law overhaul is off.
+
 1. Build the mod ([BUILDING.md](BUILDING.md)) or, once a release exists, download
    `RDR2-Coop-<version>.zip` from this repository's Releases (not `Source code`).
 2. Install it, following [INSTALL-GUIDE.md](INSTALL-GUIDE.md). Every player installs; the one whose

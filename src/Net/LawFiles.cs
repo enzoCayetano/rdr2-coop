@@ -3,14 +3,59 @@
 // can be warned. Pure .NET; the game side appends the tag to ServerLink.Build.
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace RDR2Coop.Net
 {
     public static class LawFiles
     {
         const string None = "law:none";
+
+        static readonly string[] Folders = { "crime_law", "rdr2coop_law" };
+        static readonly Regex EnabledTrue = new Regex(@"<\s*Enabled\s*>\s*true\s*<\s*/\s*Enabled\s*>", RegexOptions.IgnoreCase);
+
+        // The files of the law mods mods.xml has enabled, under '<folder>/<path>' keys, sorted.
+        // Read as text: the game side has no System.Xml.
+        public static List<KeyValuePair<string, byte[]>> Read(string lmlDir)
+        {
+            var files = new List<KeyValuePair<string, byte[]>>();
+            if (lmlDir == null) return files;
+            string modsXml;
+            try { modsXml = File.Exists(Path.Combine(lmlDir, "mods.xml")) ? File.ReadAllText(Path.Combine(lmlDir, "mods.xml")) : null; }
+            catch (IOException) { modsXml = null; }
+            catch (UnauthorizedAccessException) { modsXml = null; }
+            if (modsXml == null) return files;
+
+            foreach (var folder in Folders)
+            {
+                if (!Enabled(modsXml, folder)) continue;
+                string dir = Path.Combine(lmlDir, folder);
+                if (Directory.Exists(dir)) Add(files, dir, folder);
+            }
+            files.Sort((x, y) => string.CompareOrdinal(x.Key, y.Key));
+            return files;
+        }
+
+        static bool Enabled(string modsXml, string folder)
+        {
+            int at = modsXml.IndexOf("<Mod folder=\"" + folder + "\"", StringComparison.OrdinalIgnoreCase);
+            if (at < 0) return false;
+            int end = modsXml.IndexOf("</Mod>", at, StringComparison.OrdinalIgnoreCase);
+            return end >= 0 && EnabledTrue.IsMatch(modsXml.Substring(at, end - at));
+        }
+
+        static void Add(List<KeyValuePair<string, byte[]>> files, string dir, string key)
+        {
+            foreach (string sub in Directory.GetDirectories(dir))
+                Add(files, sub, key + "/" + Path.GetFileName(sub));
+            foreach (string file in Directory.GetFiles(dir))
+                try { files.Add(new KeyValuePair<string, byte[]>(key + "/" + Path.GetFileName(file), File.ReadAllBytes(file))); }
+                catch (IOException) { }   // a half-written file: leave it out rather than fail the start
+                catch (UnauthorizedAccessException) { }
+        }
 
         public static string Tag(IEnumerable<KeyValuePair<string, byte[]>> files)
         {
