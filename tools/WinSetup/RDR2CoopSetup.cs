@@ -218,7 +218,7 @@ static class Setup
             log("Warning: could not delete lml\\rdr2coop_law (" + e.Message + ").");
         }
 
-        foreach (var f in new[] { "RDR2Coop.dll", "RDR2Coop.ini", "RDR2Coop.log", "RDR2Coop.Host.log", "RDR2Coop.Core.log" })
+        foreach (var f in new[] { "RDR2Coop.dll", "RDR2Coop.ini", "RDR2Coop.log", "RDR2Coop.prev.log", "RDR2Coop.running", "RDR2Coop.Host.log", "RDR2Coop.Core.log" })
             if (File.Exists(Path.Combine(scripts, f))) File.Delete(Path.Combine(scripts, f));
 
         Netsh("advfirewall firewall delete rule name=\"" + FirewallRule + "\"");

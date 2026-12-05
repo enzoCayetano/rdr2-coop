@@ -9,6 +9,16 @@ namespace RDR2Coop.Net
         // Where people put the settings by mistake: the game folder itself, or the unpacked download's own folder.
         static readonly string[] Misplaced = { "RDR2Coop.ini", Path.Combine("RDR2-Coop", "scripts", "RDR2Coop.ini"), Path.Combine("RDR2-Coop", "RDR2Coop.ini") };
 
+        /// <summary>
+        /// The runtime file a FileNotFoundException names, "System.Foo.dll", or null when it isn't one of the mod's
+        /// own .NET runtime files. From BigCheeseThe3st/rdr2-coop 0.9.1-beta.7: six players had one go missing.
+        /// </summary>
+        public static string MissingRuntimeDll(string exceptionFileName)
+        {
+            if (exceptionFileName == null || !exceptionFileName.StartsWith("System.", System.StringComparison.Ordinal)) return null;
+            return exceptionFileName.Split(',')[0] + ".dll";
+        }
+
         /// <summary>What the player should fix, or null when the install looks right.</summary>
         public static string Problem(string gameDir, bool iniFound, string password, bool runServer, string key = "F10")
         {
