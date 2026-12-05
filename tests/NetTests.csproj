@@ -12,5 +12,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../src/Net/*.cs;*.cs" />
+    <Compile Include="../tools/WinSetup/LawTuning.cs" />
   </ItemGroup>
 </Project>
