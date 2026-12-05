@@ -354,6 +354,7 @@ namespace RDR2Coop.Mod
             return said.Count == 0 ? "no live copies" : string.Join(", ", said);
         }
 
+        // Whether we caused this copy's death: the game names us as its source, or names no ped and we damaged it.
         static bool KilledByUs(int ped)
         {
             int me = PLAYER.PLAYER_PED_ID();
