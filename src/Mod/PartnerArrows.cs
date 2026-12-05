@@ -40,7 +40,6 @@ namespace RDR2Coop.Mod
                     var s = state.Value;
                     float distance = Vec3.Distance(here, s.Position);
                     float angle = EdgeArrow.Angle(cam, heading, s.Position);
-                    var (x, y) = EdgeArrow.Place(angle);
 
                     // Just over their head, as the posse HUD projects it; false: behind the camera.
                     var head = CoopScript.ToGame(s.Position) + new Vector3(0f, 0f, 0.8f);
@@ -54,6 +53,7 @@ namespace RDR2Coop.Mod
                     float fade = m.fade.Update(show, now, Visuals.Animations);
                     if (!m.fade.Visible) continue;
                     angle = m.angle.Update(angle, now, Visuals.Animations);   // the arrow turns rather than jumping
+                    var (x, y) = EdgeArrow.Place(angle);
 
                     var box = EdgeArrow.Clear(Ui.Bounds(x - BoxW / 2f, y - 12f, BoxW, BoxH), taken);
                     taken.Add(box);
