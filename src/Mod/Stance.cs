@@ -100,7 +100,9 @@ namespace RDR2Coop.Mod
             {
                 // They stood up: it stands up too, even if it was left behind in cover (more than 3 m away when their
                 // flag dropped), once a second at most so the exit isn't re-sent while the game lets go of it.
-                if (!want && there && now - _coverExitMs > 1000) { _coverExitMs = now; AICOVERPOINT.TASK_EXIT_COVER(ped); }
+                // TASK_EXIT_COVER crashed the game here (two bots, both at the stand-up, offset 0x2e5102 in coreclr):
+                // clearing its tasks is the call the rest of the mod makes on a puppet.
+                if (!want && there && now - _coverExitMs > 1000) { _coverExitMs = now; TASK.CLEAR_PED_TASKS(ped, false, false); }
                 return false;
             }
             if (!there && (_coverMs < 0 || now - _coverMs > 1000))   // not (or no longer) in it: once a second at most
