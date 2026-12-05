@@ -228,6 +228,7 @@ namespace RDR2Coop.Mod
             if (_pendingMove)
             {
                 if (!CAM.IS_SCREEN_FADED_OUT() && now < _fadeUntilMs) return;
+                if (HostMove.Held) { CancelMove(); return; }   // our own mission started ending during the fade
                 _pendingMove = false;
                 HostMove.Start(host, link.MyId, now, $"Co-op: brought you back to {link.NameOf(_host)}");
                 return;
@@ -240,7 +241,6 @@ namespace RDR2Coop.Mod
             // not even a fade out: the move that ran while it was live is the one that failed them (5 Dec).
             if (HostMove.Held)
             {
-                if (_pendingMove) CancelMove();
                 if (hostHidden)
                 {
                     Hide();
@@ -284,9 +284,10 @@ namespace RDR2Coop.Mod
             }
             if (_hidden)
             {
-                // The cutscene or transition is over: join the host, then show (Show first: it unfreezes us).
+                // The cutscene or transition is over: join the host, then show. No fade in when a move follows:
+                // Start fades out again the same frame (a flash of the scene otherwise).
                 bool moved = me.Position.DistanceTo(CoopScript.ToGame(host.Position)) > 20f;
-                Show();
+                Show(!moved);
                 if (moved) HostMove.Start(host, link.MyId, now);
                 return;
             }
@@ -309,7 +310,7 @@ namespace RDR2Coop.Mod
             PLAYER.SET_PLAYER_CONTROL(Game.Player.Handle, false, 0, false);
         }
 
-        void Show()
+        void Show(bool fadeIn = true)
         {
             if (!_hidden) return;
             _hidden = false;
@@ -317,7 +318,7 @@ namespace RDR2Coop.Mod
             ENTITY.FREEZE_ENTITY_POSITION(me.Handle, false);
             ENTITY.SET_ENTITY_INVINCIBLE(me.Handle, false);
             PLAYER.SET_PLAYER_CONTROL(Game.Player.Handle, true, 0, false);
-            CAM.DO_SCREEN_FADE_IN(800);   // only does anything if the game itself faded us meanwhile
+            if (fadeIn) CAM.DO_SCREEN_FADE_IN(800);   // only does anything if the game itself faded us meanwhile
             CoopScript.Log("mission party: the host's cutscene or loading is over: screen back, us free");
         }
 
