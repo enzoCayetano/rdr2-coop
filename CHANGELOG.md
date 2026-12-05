@@ -5,6 +5,10 @@ the server's relay.py together with the mod.
 
 ## Unreleased
 
+## 0.10.0-beta.12.1 (beta, 5 Dec 2026) - protocol 14
+- Enemies (enRage's nemeses and fist fighters too) stop shooting a downed player and turn on whoever is still
+  standing; with nobody standing they hold their fire, and a nemesis gang that beat a guest stops attacking.
+
 ## 0.10.0-beta.12 (beta, 5 Dec 2026) - protocol 14
 - enRage: the unofficial co-op patch now works with enRage 0.9.7.1 and ships with the mod
   (`RDR2Coop\enrage-coop-patch\`, patch 0.6.0): install the official enRage 0.9.7.1 from Nexus and the

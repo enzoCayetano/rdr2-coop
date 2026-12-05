@@ -39,7 +39,7 @@ namespace RDR2Coop.Mod
             var me = Game.Player.Character;
             int meH = me.Handle;
             var byHandle = new Dictionary<int, byte> { [meH] = myId };
-            var players = new List<AggroPlayer> { new AggroPlayer { Id = myId, Position = CoopScript.ToNet(me.Position), CanFight = !meDown && !me.IsDead } };
+            var players = new List<AggroPlayer> { new AggroPlayer { Id = myId, Position = CoopScript.ToNet(me.Position), CanFight = !meDown && !me.IsDead, Downed = meDown } };
             int living = players[0].CanFight ? 1 : 0;
             foreach (var kv in followers.OrderBy(p => p.Key))
             {
@@ -49,7 +49,8 @@ namespace RDR2Coop.Mod
                 bool participating = PosseDifficultyRules.Participating(s, players[0].Position);
                 if (participating) living++;
                 bool can = participating && !MissionCompanion.Playing.Contains(kv.Key);
-                players.Add(new AggroPlayer { Id = kv.Key, Position = s.HasValue ? s.Value.Position : CoopScript.ToNet(kv.Value.Position), CanFight = can });
+                bool partnerDown = s.HasValue && (s.Value.Flags & StateFlags.Downed) != 0;
+                players.Add(new AggroPlayer { Id = kv.Key, Position = s.HasValue ? s.Value.Position : CoopScript.ToNet(kv.Value.Position), CanFight = can, Downed = partnerDown });
             }
 
             var enemies = new List<AggroEnemy>();
