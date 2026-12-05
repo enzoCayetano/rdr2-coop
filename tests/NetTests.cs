@@ -129,6 +129,7 @@ static partial class NetTests
         Run("authority: chains end on the real owner, never loop", AuthorityChains);
         Run("authority: a paused (silent) player never owns; a chain ending on one gives you your own area", AuthorityAway);
         Run("stalled tick: positions, snapshots, challenges and hits on us dropped; NPC hits, actions and session packets kept", StalledFilter);
+        Run("link: the receive queue drops its oldest past 2048 and one poll handles at most 512", BoundedInboxCap);
         Run("relay: a repeated Hello gets the same challenge, a later login a new one", RelayRepeatHello);
         Run("relay: Hello-only traffic (a paused game) keeps a player, 11 s of silence drops it", RelayHelloOnly);
         Run("relay: the join log names each player's mod version and build", RelayJoinLogsBuild);
@@ -4014,6 +4015,21 @@ static partial class NetTests
         foreach (var t in new[] { PacketType.Welcome, PacketType.Roster, PacketType.Reject, PacketType.Appearance, PacketType.EntityLook, PacketType.Objectives })
             Check(ServerLink.KeepWhileStalled(Header(t)), t + " kept");
         Check(ServerLink.KeepWhileStalled(new byte[3]), "too short to have a type: left for Handle to reject");
+    }
+
+    static void BoundedInboxCap()
+    {
+        var box = new BoundedInbox<int>(3);
+        for (int i = 0; i < 5; i++) box.Push(i);
+        Check(box.Count == 3 && box.Dropped == 2, "a full inbox drops its oldest: count " + box.Count + ", dropped " + box.Dropped);
+        Check(box.TryPop(out var first) && first == 2, "the oldest kept item comes out first: " + first);
+        var many = new BoundedInbox<int>(2048);
+        for (int i = 0; i < 10000; i++) many.Push(i);
+        Check(many.Count == 2048 && many.Dropped == 7952, "10000 pushed: 2048 kept, 7952 dropped: count " + many.Count + ", dropped " + many.Dropped);
+        bool popped = many.TryPop(out var head);
+        Check(popped && head == 7952, "the oldest kept item comes out first: " + head);
+        int seen = 0;
+        Check(many.Drain(_ => seen++, 512) == 512 && seen == 512, "one poll handles at most 512: " + seen);
     }
 
     // ---- the relay's logic, no sockets ----
