@@ -5,6 +5,9 @@ the server's relay.py together with the mod.
 
 ## Unreleased
 
+## 0.10.0-beta.10.3 (beta, 5 Dec 2026) - protocol 14
+- Shared slow motion: the detector now measures real frame time from Windows, because the game's two time natives return the same value on this loader, so slow motion was never noticed.
+
 ## 0.10.0-beta.10.2 (beta, 5 Dec 2026) - protocol 14
 - Relays: a forged-source Hello flood can no longer use up memory or turn every join into a long scan; the built-in server and `relay.py` both cap how many sources they remember.
 - Bubbles: a borrowed NPC stays with the partner it was lent to, and comes back by itself when that partner pauses or leaves the game sitting for a minute.
