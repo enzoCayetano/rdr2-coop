@@ -5,6 +5,8 @@ the server's relay.py together with the mod.
 
 ## Unreleased
 - Controller support: holding RB+Y (about half a second, or [Convenience] ControllerMenu) opens the co-op
+- Reviving: moving now cancels it at once, even mid kneel-in, instead of leaving you locked in the
+  crouch for the rest of the scenario.
   menu; the D-pad moves, A picks, B goes back and LB/RB switch tabs. The game's own prompts show
   "Revive <name>" next to a downed partner and Yes/No on D-pad Up/Down for a question, and
   revive, teleport and chat are rows in the menu. The hints show button names while a pad is

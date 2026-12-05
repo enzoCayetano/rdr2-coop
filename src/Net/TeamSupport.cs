@@ -10,6 +10,9 @@ namespace RDR2Coop.Net
         public const float Reach = 2.5f;
         public const int ReviveMs = 2800, ContactMs = 900;
         const StateFlags Away = StateFlags.Dead | StateFlags.ScreenFaded | StateFlags.InCutscene;
+        /// <summary>The revive scenario runs for its length plus a beat; the task is ours only inside that window.</summary>
+        public static bool Mine(int actor, int me, bool animated, long started, long now) =>
+            actor != 0 && actor == me && animated && now - started < ReviveMs + 1400;
         public static bool Nearby(PlayerState helper, PlayerState patient, bool revive) =>
             (helper.Flags & (Away | StateFlags.Downed | StateFlags.Mounted)) == 0 && (patient.Flags & (Away | StateFlags.Mounted)) == 0
             && helper.VehicleId == 0 && patient.VehicleId == 0 && ((patient.Flags & StateFlags.Downed) != 0) == revive

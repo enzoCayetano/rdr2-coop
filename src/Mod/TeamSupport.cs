@@ -96,16 +96,21 @@ namespace RDR2Coop.Mod
             return o.HasValue;
         }
 
-        void EndAnimation()
+        // The scenario is ours until its own length runs out. Mid kneel-in it is queued but not yet
+        // "in use", so this window, not Animating, decides whether clearing the task interrupts.
+        bool OwnsScenario => SupportRules.Mine(_actor, PLAYER.PLAYER_PED_ID(), _scenario != 0, _started, _now);
+        void EndAnimation(bool immediately)
         {
-            if (Animating) TASK.CLEAR_PED_TASKS(_actor, false, false);
+            if (immediately ? OwnsScenario : Animating)
+                if (immediately) TASK.CLEAR_PED_TASKS_IMMEDIATELY(_actor, false, true);
+                else TASK.CLEAR_PED_TASKS(_actor, false, false);
             _actor = 0;
         }
         void Cancel(bool notify)
         {
             if (_target == 0) return;
             if (notify && _link != null) { Signal(_target, 'X', _token); CoopScript.Note("Revive interrupted"); }
-            EndAnimation(); _target = 0; _token = 0;
+            EndAnimation(true); _target = 0; _token = 0;
         }
 
         /// <summary>The helper moved: stop reviving and tell the partner (movement cancels mid-animation).</summary>
@@ -113,7 +118,7 @@ namespace RDR2Coop.Mod
         void Succeeded(byte peer)
         {
             LastCompletedMs = _now - _started;
-            EndAnimation(); _target = 0; _token = 0;
+            EndAnimation(false); _target = 0; _token = 0;
             Stats.Add("revives"); CoopScript.Note("You revived " + Name(peer));
         }
         public void Clear()
