@@ -309,6 +309,22 @@ class RelayTest(unittest.TestCase):
         self.join("Host", h)
         self.assertTrue(any(p.name == "Host" for p in self.r.players.values()), "real players still get in")
 
+    def test_each_player_is_rate_limited(self):
+        a, b = ("1.1.1.1", 1), ("2.2.2.2", 2)
+        self.join("A", a); self.join("B", b)
+        state = R.header(R.STATE, 1, R.BROADCAST) + bytes(20)
+        sent = 0
+        for _ in range(3000):
+            self.clock.t += 1.0 / 600
+            sent += 1 if self.r.handle(state, a) else 0
+        self.assertEqual(sent, 3000, "600 packets a second all go through")
+        self.clock.t += 10
+        sent = 0
+        for _ in range(20000):
+            self.clock.t += 1.0 / 20000
+            sent += 1 if self.r.handle(state, a) else 0
+        self.assertLessEqual(sent, 3100, "a 20000/s flood is cut to about the burst plus a second's rate")
+
     def test_hello_flood_keeps_one_list_and_the_table_bounded(self):
         flood = ("10.1.1.1", 5001)
         for _ in range(10000):

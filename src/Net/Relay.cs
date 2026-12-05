@@ -18,6 +18,8 @@ namespace RDR2Coop.Net
         const int MaxPlayers = 4, MaxPending = 256, MaxPacket = 1400, MaxName = 32;
         // Sources remembered for the Hello limit: a forged-source flood can't grow the table without bound.
         public const int MaxHelloIps = 4096;
+        // An authenticated player's packets: more than this is dropped before the fan-out.
+        public const double RatePerS = 1000, RateBurst = 2000;
         const double TimeoutS = 15.0, ChallengeTtlS = 10.0, StaleRebindS = 2.0;   // longer than a guest waits for us (ServerLink.TimeoutMs): the guest's own view decides
         // A player whose address changed (a NAT rebind: CGNAT, mobile data) joins again from a new port while its old seat
         // was heard under StaleRebindS ago: held off this long (it retries every second) so the old seat goes stale and is
@@ -35,6 +37,9 @@ namespace RDR2Coop.Net
             public bool PreferHost;
             public double LastHeard, Joined;
             public int Packets;
+            public readonly TokenBucket Bucket = new TokenBucket(RatePerS, RateBurst);
+            public int Dropped;
+            public double LastDropLog;
         }
 
         // Server browser, home network: a game broadcasts a query ("RDCQ", padded
@@ -161,6 +166,17 @@ namespace RDR2Coop.Net
                     break;
                 default:
                     return None;
+            }
+            if (!player.Bucket.Take(now))
+            {
+                player.Dropped++;
+                if (now - player.LastDropLog >= 60)
+                {
+                    _log($"{player.Name} (id {player.Id}) is sending too fast: {player.Dropped} packets dropped");
+                    player.LastDropLog = now;
+                    player.Dropped = 0;
+                }
+                return None;
             }
             var output = (byte[])data.Clone();
             output[5] = player.Id;   // the server stamps the sender

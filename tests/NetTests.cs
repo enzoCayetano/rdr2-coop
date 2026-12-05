@@ -115,6 +115,7 @@ static partial class NetTests
         Run("selector: hostiles win ties, far dead bodies dropped", SelectorPriorities);
         Run("world buffer blends positions per entity", WorldBufferBlends);
         Run("world buffer drops entities gone from the newest snapshot", WorldBufferDrops);
+        Run("world buffer accepts a sender restarted with the same id", WorldBufferRestart);
         Run("shot counter: new shots across wrap, capped burst", ShotCounter);
         Run("aim: a point along the camera, re-aim only when it moves", AimPoints);
         Run("stance: one jump per jump, near them, one move at a time, then a level check", StanceJumps);
@@ -157,6 +158,7 @@ static partial class NetTests
         Run("relay: 4-player stale-slot rebind, lost-host name check, and keepalive roster self-heal", RelayFourPlayerStaleRebind);
         Run("relay: a NAT rebind replaces the old seat (same id and role, no ghost); same-name players on one network still get in", RelayNatRebind);
         Run("relay: a Hello flood keeps one source's times and the whole rate table bounded", RelayHelloFlood);
+        Run("relay: each player's packets are capped at 1000/s, burst 2000", RelayRateLimit);
         Run("connect help: refusals and drops say what to do", ConnectHelpTexts);
         Run("hidden people: gone ones forgotten, far ones let go, near ones kept", HiddenPeopleFates);
         Run("tables: our game goes out at the start, every 5 s, and as \"\" once at the end", TableNotices);
@@ -3764,6 +3766,15 @@ static partial class NetTests
         Check(!b.Push(Snap(2, Ent(1, 99)), 1100), "stale snapshot refused");
     }
 
+    static void WorldBufferRestart()
+    {
+        var b = new WorldBuffer(delayMs: 0);
+        Check(b.Push(Snap(500, Ent(1, 0)), 1000), "500 accepted");
+        Check(!b.Push(Snap(450, Ent(1, 1)), 1050), "a small step back is reordering: refused");
+        Check(b.Push(Snap(1, Ent(1, 2)), 1100), "a restarted sender (1 after 500) is accepted");
+        Check(b.Sample(1100).Find(e => e.Id == 1).Position.X == 2, "the restarted snapshot is what shows");
+    }
+
     static void WorldBufferDrops()
     {
         var b = new WorldBuffer(delayMs: 0);
@@ -4649,6 +4660,26 @@ static partial class NetTests
         for (int i = 0; i < 5000; i++)
             r.Handle(Protocol.Hello("y", false), new System.Net.IPEndPoint(System.Net.IPAddress.Parse($"10.2.{i / 250}.{i % 250 + 1}"), 6000));
         Check(r.HelloSenders <= Relay.MaxHelloIps, "the rate table never passes its cap: " + r.HelloSenders);
+    }
+
+    static void RelayRateLimit()
+    {
+        double t = 0;
+        var r = new Relay("pw", () => t, m => { });
+        var a = Addr("10.1.1.1", 5000);
+        var b = Addr("10.1.1.2", 5000);
+        var nonce = First(r.Handle(Protocol.Hello("A", true), a), PacketType.Challenge, a).Nonce;
+        r.Handle(Protocol.Auth(nonce, "pw"), a);
+        nonce = First(r.Handle(Protocol.Hello("B", false), b), PacketType.Challenge, b).Nonce;
+        r.Handle(Protocol.Auth(nonce, "pw"), b);
+        var state = Protocol.State(At(1, 0));
+        int sent = 0;
+        for (int i = 0; i < 3000; i++) { t += 1.0 / 600; if (r.Handle(state, a).Count > 0) sent++; }
+        Check(sent == 3000, "600 packets a second all go through: " + sent);
+        t += 10;
+        sent = 0;
+        for (int i = 0; i < 20000; i++) { t += 1.0 / 20000; if (r.Handle(state, a).Count > 0) sent++; }
+        Check(sent <= 3100, "a 20000/s flood is cut to about the burst plus a second's rate: " + sent);
     }
 
     static void RelayJoinLogsBuild()

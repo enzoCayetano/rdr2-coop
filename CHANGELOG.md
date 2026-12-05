@@ -11,6 +11,7 @@ the server's relay.py together with the mod.
   leaves a working install. It refuses to run while the game is open, writes the version marker itself (an older setup
   can no longer downgrade a newer install), keeps your checkpoint on uninstall and never copies the developer's own
   `backup\` into it.
+- Relays: a player who floods after joining is cut to 1,000 packets a second, so one bad client can't make the room unplayable for the others.
 
 ## 0.10.0-beta.10.1 (beta, 5 Dec 2026) - protocol 14
 - No game changes: the offline tests run on PRs and nightly, a workflow checks VERSION/CHANGELOG/protocol, and a weekly one lists upstream commits missing from this fork.
