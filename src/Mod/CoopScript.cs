@@ -1169,7 +1169,7 @@ namespace RDR2Coop.Mod
                 }
                 Blips.Remove(ref r.FarBlip);   // close enough: the puppet carries their marker
                 var st = r.Interp.Sample(now);
-                if (r.Puppet == null || r.Puppet.PedModel != st.PedModel)
+                if (StandInRules.NeedsRebuild(r.Puppet != null, r.Puppet != null && r.Puppet.Exists, r.Puppet == null ? 0u : r.Puppet.PedModel, st.PedModel))
                 {
                     Trace($"puppet {kv.Key}: spawn");
                     r.Puppet?.Delete();

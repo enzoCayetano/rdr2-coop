@@ -41,6 +41,7 @@ namespace RDR2Coop.Mod
         // threw inside the game and ScriptHook stopped the mod (hunting1, RCHNT1_MCS1B), or the game closed.
         static int _volume;
         static long _volumeOffUntilMs;
+        static bool _threwSaid;
         static readonly System.Diagnostics.Stopwatch Clock = System.Diagnostics.Stopwatch.StartNew();
 
         static int Volume(Vector3 centre, float d)
@@ -58,9 +59,12 @@ namespace RDR2Coop.Mod
                 if (_volume == 0) VolumeOff("the game gave no volume");
                 return _volume;
             }
-            catch (System.Runtime.InteropServices.SEHException)
+            catch (System.Exception e) when (e.GetType().Name != "ScriptAbortedException")   // the mod closing isn't the volume's fault
             {
                 _volume = 0;
+                // Our 4 Dec crash came out of this native with an unknown type, so anything but the mod's own abort is
+                // caught: the pool lists in Scan still cover the scan.
+                if (!_threwSaid) { _threwSaid = true; CoopScript.Log($"entity scan: the volume threw {e.GetType().Name}; using the pool lists"); }
                 VolumeOff("the game refused a volume");
                 return 0;
             }
