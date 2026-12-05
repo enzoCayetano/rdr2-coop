@@ -28,7 +28,8 @@ namespace RDR2Coop.Mod
         uint _model;
         bool _hiring, _leaving, _dead, _combatOn = true;
         long _hireAt = -1, _leftAt, _diedAt, _lastTask, _lastGuard, _lastSeat, _lastFight, _lastHealth = -1;
-        long _engagedUntil, _loggedFightAt = -10000, _lastRide;
+        long _engagedUntil, _loggedFightAt = -10000;
+        bool _wasMounted;
         int _loggedFightTarget;
         long _cooldownUntil, _now, _lastAimMs = -1;
         int _lastAim, _myTarget;
@@ -80,7 +81,7 @@ namespace RDR2Coop.Mod
             int aimed = AimedAt();
             if (aimed != 0) { _lastAim = aimed; _lastAimMs = now; }
             if (!Peds.Exists(_horse)) TryHorse();
-            TickRide(PLAYER.PLAYER_PED_ID(), now);
+            TickRide(PLAYER.PLAYER_PED_ID());
             TickSeats(now);
             TickMission(now);
             TickOrder(now);
@@ -92,7 +93,7 @@ namespace RDR2Coop.Mod
             DeleteHorse();
             Blips.Remove(ref _blip);
             _ped = 0; _hiring = false; _leaving = false; _dead = false; _target = 0; _myTarget = 0;
-            _order = BodyguardOrder.Follow; _lastHealth = -1; _combatOn = true; _hold = new HoldFire();
+            _order = BodyguardOrder.Follow; _lastHealth = -1; _combatOn = true; _hold = new HoldFire(); _wasMounted = false;
         }
 
         void Hire(long now)
@@ -160,9 +161,12 @@ namespace RDR2Coop.Mod
             int horse = Peds.TrySpawn(MISC.GET_HASH_KEY(HorseModel), at, ENTITY.GET_ENTITY_HEADING(myPed));
             if (horse == 0) return;
             _horse = horse;
-            // A temporary player horse: the game saddles it and puts reins on, and it follows us like a spare horse.
-            bool temp = PLAYER.SET_PED_AS_TEMP_PLAYER_HORSE(PLAYER.PLAYER_ID(), horse);
-            CoopScript.Log($"bodyguard: horse {horse} made a temporary player horse: {temp}");
+            // The saddle horse is the game's own "this one wears a saddle" pointer (the temp one returned false and
+            // left him bare). The log records what the pointer was, so a stolen saddle is visible in the log.
+            int before = PLAYER._GET_SADDLE_HORSE_FOR_PLAYER(PLAYER.PLAYER_ID());
+            PLAYER._SET_PED_AS_SADDLE_HORSE_FOR_PLAYER(PLAYER.PLAYER_ID(), horse);
+            int after = PLAYER._GET_SADDLE_HORSE_FOR_PLAYER(PLAYER.PLAYER_ID());
+            CoopScript.Log($"bodyguard: horse {horse}: saddle horse {before} -> {after}");
         }
 
         void DeleteHorse()
@@ -221,7 +225,7 @@ namespace RDR2Coop.Mod
             {
                 case BodyguardOrder.Mount:
                     if (!Peds.Exists(_horse)) { CoopScript.Say("Your bodyguard has no horse."); Order(BodyguardOrder.Follow); return; }
-                    if (!PED.IS_PED_ON_MOUNT(_ped)) PED.SET_PED_ONTO_MOUNT(_ped, _horse, -1, true);
+                    if (!PED.IS_PED_ON_MOUNT(_ped)) TASK.TASK_MOUNT_ANIMAL(_ped, _horse, -1, -1, 2f, 0, 0, 0);
                     if (!fighting) Follow(3f, now);
                     break;
                 case BodyguardOrder.Hold:
@@ -241,16 +245,21 @@ namespace RDR2Coop.Mod
             }
         }
 
-        // He rides when we ride, and steps down when we do (asked for by the author, 4 Dec).
-        void TickRide(int myPed, long now)
+        // He rides when we ride, and steps down when we do (asked for by the author, 4 Dec). A task walks him onto
+        // the horse, so he doesn't blink into the saddle; the horse is brought to him first if it wandered.
+        void TickRide(int myPed)
         {
-            if (now - _lastRide < 1000) return;
-            _lastRide = now;
             bool meOn = PED.IS_PED_ON_MOUNT(myPed);
-            bool himOn = PED.IS_PED_ON_MOUNT(_ped);
-            if (meOn && !himOn && _order != BodyguardOrder.Hold && Peds.Exists(_horse))
-                PED.SET_PED_ONTO_MOUNT(_ped, _horse, -1, true);
-            else if (!meOn && himOn)
+            if (meOn == _wasMounted) return;
+            _wasMounted = meOn;
+            if (meOn)
+            {
+                if (!Peds.Exists(_horse) || _order == BodyguardOrder.Hold) return;
+                if (Peds.Position(_horse).DistanceTo(Peds.Position(_ped)) > 6f)
+                    ENTITY.SET_ENTITY_COORDS(_horse, ENTITY.GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS(_ped, 1.8f, -1.8f, 0f), false, false, false, true);
+                TASK.TASK_MOUNT_ANIMAL(_ped, _horse, -1, -1, 2f, 0, 0, 0);
+            }
+            else if (PED.IS_PED_ON_MOUNT(_ped))
                 TASK.TASK_DISMOUNT_ANIMAL(_ped, 0, 0, 0, 0, 0);
         }
 
