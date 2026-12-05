@@ -7,6 +7,7 @@ the server's relay.py together with the mod.
 - Relays: a forged-source Hello flood can no longer use up memory or turn every join into a long scan; the built-in server and `relay.py` both cap how many sources they remember.
 - Bubbles: a borrowed NPC stays with the partner it was lent to, and comes back by itself when that partner pauses or leaves the game sitting for a minute.
 - Bubbles: a partner whose game restarted no longer stays frozen on everyone's screen until they leave.
+- Travel: fast travel and joining a partner at a mission marker no longer stop the mod for seconds; partners keep moving on your screen while the fade plays.
 - Money: a mission payout shared just before a pause menu no longer pays the partner twice.
 - Installer: an update copies the new files beside the old ones and swaps only when they are all there, so a failed copy
   leaves a working install. It refuses to run while the game is open, writes the version marker itself (an older setup

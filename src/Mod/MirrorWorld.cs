@@ -1695,9 +1695,17 @@ namespace RDR2Coop.Mod
         // An enemy near `p` that fights (shoots or targets a player) right now: the down state's "fight's not over".
         // A fist fight doesn't count: a brawler goes on swinging at whoever's down, so a downed guest never got up and
         // nobody came (3 Dec test: ragdolled again and again until a revive).
-        public bool CombatNear(Vector3 p, float radius) => _lastStates.Any(e =>
+        long _combatNearMs = long.MinValue / 2;
+        bool _combatNear;
+        public bool CombatNear(Vector3 p, float radius, long now)
+        {
+            if (now - _combatNearMs < 250) return _combatNear;   // the down state asks every frame for the same snapshot
+            _combatNearMs = now;
+            _combatNear = _lastStates.Any(e =>
             !e.Dead && (e.Flags & EntityFlags.Hostile) != 0 && ((e.Flags & EntityFlags.Shooting) != 0 || e.Aim != 0)
             && e.Action != EntityAction.Fighting
             && CoopScript.ToGame(e.Position).DistanceTo(p) < radius);
+            return _combatNear;
+        }
     }
 }

@@ -74,8 +74,6 @@ namespace RDR2Coop.Mod
                         || _migratedTo.ContainsKey(rope.Value.id) || !_tracked.Contains(rope.Value.ped) || _ids.HandleFor(rope.Value.id) != rope.Value.ped)
                         EndGuestRope(rope.Key);
             ReconcileLethalHits(followers, now);
-            CoopScript.Trace("owned: shots");
-            CountShots(now);
             CoopScript.Trace("owned: stealth");
             if (MissionProbe.StoryMission) WatchForGuests(followers, poseOf, now);
             CoopScript.Trace("owned: scan");
@@ -83,6 +81,8 @@ namespace RDR2Coop.Mod
             _forceNext = false;
             _lastSendMs = now;
             _impactBurst.Prune(now);
+            CoopScript.Trace("owned: shots");
+            CountShots(now);   // only the snapshot uses it: no need to read a native per ped every frame
 
             var me = Game.Player.Character;
             int meH = me.Handle;
