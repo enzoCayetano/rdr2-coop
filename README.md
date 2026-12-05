@@ -63,6 +63,12 @@ Full list: [CHANGELOG.md](CHANGELOG.md). How this fork differs from upstream and
 
 ![A downed partner with the revive marker over them and the note "Press F7 to revive Bot1"](art/screenshots/revive-note.jpg)
 
+**Going down yourself** shows a panel with the time left, how far the nearest partner is and a revive's progress, in place of the old note that was cut off, and you can still look around while you wait. The picture loses colour as the bleed-out closes in (`[Visuals] DownedEffect=No` keeps it normal).
+
+![The downed panel: DOWNED, 2:58, Getting up in 8, "B4 is 2 m away" and "[F9] Watch partner"](art/screenshots/downed-panel.jpg)
+
+![The same panel in its last 30 seconds: red clock at 0:18 and a red bar, with lawmen still shooting](art/screenshots/downed-bleed-out.jpg)
+
 ## Quick start
 > **New here or stuck on CGNAT / blocked port forwarding?** Read **[INSTALL-GUIDE.md](INSTALL-GUIDE.md)**.
 
