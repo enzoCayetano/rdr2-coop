@@ -48,11 +48,13 @@ namespace RDR2Coop.Mod
         }
 
         // A raised bandana or mask: the game's own component flags.
+        // Called by hash: SHDN 2.2.0's PED wrapper has no _IS_META_PED_USING_COMPONENT (the net9 API port does).
+        const ulong IsMetaPedUsingComponent = 0xFB4891BD7578CDC1;
         public static bool Masked(int ped)
         {
-            if (PED._IS_META_PED_USING_COMPONENT(ped, Masks)) return true;
+            if (Function.Call<bool>(IsMetaPedUsingComponent, ped, Masks)) return true;
             foreach (uint c in MaskComponents)
-                if (PED._IS_META_PED_USING_COMPONENT(ped, c)) return true;
+                if (Function.Call<bool>(IsMetaPedUsingComponent, ped, c)) return true;
             return false;
         }
 

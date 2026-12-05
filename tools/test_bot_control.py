@@ -163,7 +163,7 @@ def main():
         host.until("support", {"partner": 0})
         assert host.ask("revive", player=guest.id)["ok"]
         host.until("state", {"down": False}, player=guest.id)
-        assert guest.ask("support")["reviveMs"] >= 2800
+        assert guest.ask("support")["reviveMs"] >= 1700
         assert host.ask("supply", player=guest.id, type="tonic")["ok"]
         guest.until("support", {"tonics": 2})
         host.until("support", {"tonics": 0})

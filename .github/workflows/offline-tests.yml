@@ -1,0 +1,41 @@
+name: offline tests
+
+# Build + unit/relay/sim tests for the mod, no game needed (tools/autotest.py --tier offline).
+# Scheduled runs use the repo's default branch.
+on:
+  schedule:
+    - cron: '0 3 * * *'   # 03:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: offline-tests
+  cancel-in-progress: false
+
+jobs:
+  offline:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # Same download build.sh does: autotest builds net48 when this file exists and prints SKIP when it does not.
+      - name: Fetch ScriptHookRDRNetAPI.dll
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force build, lib | Out-Null
+          curl.exe -sL -o build/shdn.rar https://github.com/Halen84/ScriptHookRDR2DotNet-V2/releases/download/2.2.0/ScriptHookRDR2DotNet-V2.rar
+          tar.exe -xf build/shdn.rar -C lib ScriptHookRDRNetAPI.dll
+
+      - name: Offline tier
+        run: python tools/autotest.py --tier offline
