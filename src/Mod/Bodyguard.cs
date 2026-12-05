@@ -344,14 +344,16 @@ namespace RDR2Coop.Mod
                 ("Stay close", () => Order(BodyguardOrder.Close)),
                 (PED.IS_PED_ON_MOUNT(_ped) ? "Get down" : "Mount up", () => Order(BodyguardOrder.Mount)),
                 ("Dismiss", () => Leave("dismissed")),
-            });
+            }, null, "Aim at someone, then pick Attack my target (up to 20 s after you aim).");
         }
 
         void Attack()
         {
             int target = AimedAt();
-            if (target == 0 && _now - _lastAimMs <= 5000 && Peds.Exists(_lastAim)) target = _lastAim;   // just stopped aiming
-            if (target == 0 || !Peds.Exists(target) || ENTITY.IS_ENTITY_DEAD(target)) { CoopScript.Say("Aim at someone first."); return; }
+            if (target == 0 && _now - _lastAimMs <= 20000 && Peds.Exists(_lastAim)
+                && Peds.Position(_lastAim).DistanceTo(Peds.Position(PLAYER.PLAYER_PED_ID())) <= 80f)
+                target = _lastAim;   // aimed at before the menu opened
+            if (target == 0 || !Peds.Exists(target) || ENTITY.IS_ENTITY_DEAD(target)) { CoopScript.Say("Aim at someone first, then pick this."); return; }
             if (!MayTarget(target)) { CoopScript.Say("Your bodyguard won't shoot them."); return; }
             Order(BodyguardOrder.Attack);
             _target = target;
