@@ -180,6 +180,7 @@ static partial class NetTests
         Run("law: at most 8 crimes a minute taken in", LawGateCaps);
         Run("law files: stable tag, differs across partners, none when missing", () => LawFilesTests.Run(Check));
         Run("law tuning: meta values, call-outs and the mods.xml entry", () => LawTuningTests.Run(Check));
+        Run("installer: the checkpoint survives, the developer's backup doesn't ship in, a failed copy rolls back, uninstall keeps it", () => ModInstallTests.Run(Check));
         Run("law: masks hide who you are until the law is watching", () => DisguiseTests.Run(Check));
         Run("door list: the doors the game's scripts lock, all on the map", DoorList);
         Run("door notices: round trip, fit one notice, hostile lines dropped", DoorNotices);

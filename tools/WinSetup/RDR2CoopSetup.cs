@@ -137,10 +137,9 @@ static class Setup
             log("Co-op " + installed + " is already installed, newer than this setup's " + bundled + ": kept it (only your settings change).");
         else
         {
-            ClearKeepingBackup(folder);   // keep backup\ (player saves/checkpoint) and any existing enrage-coop-patch\
-            CopyDir(Path.Combine(Here, "RDR2Coop"), folder);
-            File.Copy(Path.Combine(Here, "RDR2Coop.asi"), asi, true);
-            log("Copied RDR2Coop.asi and RDR2Coop\\.");
+            CheckGameClosed();
+            RDR2Coop.Net.ModInstall.Install(Path.Combine(Here, "RDR2Coop"), Path.Combine(Here, "RDR2Coop.asi"), game, bundled);
+            log("Copied RDR2Coop.asi and RDR2Coop\\." + (Directory.Exists(Path.Combine(folder, "backup")) ? " Your checkpoint in RDR2Coop\\backup is kept." : ""));
         }
 
         if (File.Exists(old))   // old ScriptHookRDR2DotNet copy: two copies would fight
@@ -196,8 +195,8 @@ static class Setup
     internal static void UninstallCore(string game, Action<string> log)
     {
         string scripts = Path.Combine(game, "scripts");
-        if (File.Exists(Path.Combine(game, "RDR2Coop.asi"))) File.Delete(Path.Combine(game, "RDR2Coop.asi"));
-        if (Directory.Exists(Path.Combine(game, "RDR2Coop"))) Directory.Delete(Path.Combine(game, "RDR2Coop"), true);
+        CheckGameClosed();
+        RDR2Coop.Net.ModInstall.Uninstall(game);
 
         string lml = Path.Combine(game, "lml");
         try
@@ -360,18 +359,10 @@ static class Setup
         log("Installed ScriptHookRDR2 1.0.1491.17.");
     }
 
-    static void ClearKeepingBackup(string folder)
+    static void CheckGameClosed()
     {
-        if (!Directory.Exists(folder)) return;
-        foreach (var d in Directory.GetDirectories(folder))
-        {
-            string name = Path.GetFileName(d);
-            if (!string.Equals(name, "backup", StringComparison.OrdinalIgnoreCase)
-                && !string.Equals(name, "enrage-coop-patch", StringComparison.OrdinalIgnoreCase))
-                Directory.Delete(d, true);
-        }
-        foreach (var f in Directory.GetFiles(folder))
-            File.Delete(f);
+        if (Process.GetProcessesByName("RDR2").Length > 0)
+            throw new InvalidOperationException("Close Red Dead Redemption 2 first: the mod's files are in use.");
     }
 
     // ------------------------------------------------------------ enRage
@@ -594,13 +585,6 @@ static class Setup
     {
         if (File.Exists(to)) File.Delete(to);
         File.Move(from, to);
-    }
-
-    static void CopyDir(string from, string to)
-    {
-        Directory.CreateDirectory(to);
-        foreach (var f in Directory.GetFiles(from)) File.Copy(f, Path.Combine(to, Path.GetFileName(f)), true);
-        foreach (var d in Directory.GetDirectories(from)) CopyDir(d, Path.Combine(to, Path.GetFileName(d)));
     }
 
     static string Sha256(string path)
@@ -1243,7 +1227,7 @@ static class Setup
             if (!IsInstalledIn(game)) return;
             var confirm = MessageBox.Show(
                 this,
-                "Remove RDR2 Co-op from:\n" + game + "\n\n(ScriptHookRDR2 will be kept for your other mods.)",
+                "Remove RDR2 Co-op from:\n" + game + "\n\n(ScriptHookRDR2 will be kept for your other mods. Your co-op checkpoint in RDR2Coop\\backup is kept too.)",
                 "Confirm Uninstall",
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Question);

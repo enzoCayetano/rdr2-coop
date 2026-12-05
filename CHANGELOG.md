@@ -7,6 +7,10 @@ the server's relay.py together with the mod.
 - Relays: a forged-source Hello flood can no longer use up memory or turn every join into a long scan; the built-in server and `relay.py` both cap how many sources they remember.
 - Bubbles: a borrowed NPC stays with the partner it was lent to, and comes back by itself when that partner pauses or leaves the game sitting for a minute.
 - Money: a mission payout shared just before a pause menu no longer pays the partner twice.
+- Installer: an update copies the new files beside the old ones and swaps only when they are all there, so a failed copy
+  leaves a working install. It refuses to run while the game is open, writes the version marker itself (an older setup
+  can no longer downgrade a newer install), keeps your checkpoint on uninstall and never copies the developer's own
+  `backup\` into it.
 
 ## 0.10.0-beta.10.1 (beta, 5 Dec 2026) - protocol 14
 - No game changes: the offline tests run on PRs and nightly, a workflow checks VERSION/CHANGELOG/protocol, and a weekly one lists upstream commits missing from this fork.
