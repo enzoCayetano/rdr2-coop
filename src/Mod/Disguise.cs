@@ -34,9 +34,9 @@ namespace RDR2Coop.Mod
         int _masked = -1;
         bool _unmasked;                 // the last look went from masked to unmasked; the tick handles it
         float _lawDist = float.PositiveInfinity;
-        long _lastLookMs = -60000, _lastNullLogMs = -60000, _lastLawMs = -60000, _lastDescLogMs = -60000;
+        long _lastLookMs = -60000, _lastNullLogMs = -60000, _lastLawMs = -60000, _lastDescLogMs = -60000, _lastDescCheckMs = -60000;
 
-        // Task 7 reads the current descriptions; expired ones are dropped first.
+        // The tick and the notice read the live descriptions; expired ones are dropped first.
         internal IReadOnlyList<Booking> Bookings(long now)
         {
             for (int i = _booked.Count - 1; i >= 0; i--)
@@ -98,14 +98,21 @@ namespace RDR2Coop.Mod
         // The mod turned off: forget every booking and the learnt mask positions.
         public void Disable()
         {
-            _booked.Clear();
             _maskTags.Clear();
             _lastLook = default;
+            Reset();
+        }
+
+        // A story mission runs its own law: forget the bookings and clocks, but keep the
+        // learnt mask positions and the last look so the outfit hash stays mask-free.
+        void Reset()
+        {
+            _booked.Clear();
             _masked = -1;
             _unmasked = false;
             _lawDist = float.PositiveInfinity;
             _suspicion.Step(0, float.NaN);
-            _lastLookMs = _lastNullLogMs = _lastLawMs = _lastDescLogMs = -60000;
+            _lastLookMs = _lastNullLogMs = _lastLawMs = _lastDescLogMs = _lastDescCheckMs = -60000;
         }
 
         // Every tick with masks on: keep a recent look for the mask-toggle diff, turn a
@@ -113,9 +120,14 @@ namespace RDR2Coop.Mod
         // when a wanted player no longer looks like the booked suspect.
         public void Tick(long now)
         {
-            if (!Sync.Masks || MissionProbe.StoryMission)
+            if (!Sync.Masks)
             {
                 Disable();
+                return;
+            }
+            if (MissionProbe.StoryMission)
+            {
+                Reset();
                 return;
             }
             int ped = PLAYER.PLAYER_PED_ID();
@@ -155,7 +167,7 @@ namespace RDR2Coop.Mod
             foreach (var b in Bookings(now))
             {
                 if (b.GivenAway || !b.Seen.Masked) continue;   // already known, or the bounty was ours from the start
-                if (!GivesAway(at.DistanceTo(CoopScript.ToGame(b.At)), now - b.AtMs, true)) continue;
+                if (!GivesAway(at.DistanceTo(CoopScript.ToGame(b.At)), now - b.AtMs, true)) continue;   // the booking itself is the witness
                 b.GivenAway = true;
                 LAW._REPORT_CRIME(PLAYER.PLAYER_ID(), b.Crime, 0, 0, true);
                 CoopScript.Log($"law: the witness saw you take the mask off: {LawRules.Name(b.Crime)} is yours");
@@ -181,6 +193,8 @@ namespace RDR2Coop.Mod
         // No native controls a lawman's challenge, so a changed description is only observable.
         void DescriptionCheck(long now, int ped)
         {
+            if (now - _lastDescCheckMs < LookMs) return;
+            _lastDescCheckMs = now;
             if (now - _lastDescLogMs < 10000) return;
             var bookings = Bookings(now);
             if (bookings.Count == 0) return;
@@ -198,7 +212,7 @@ namespace RDR2Coop.Mod
             int masked = Masked(ped) ? 1 : 0;
             if (_masked >= 0 && masked != _masked)
             {
-                if (masked == 0) _unmasked = true;   // the tick reports the witnessed unmask
+                if (masked == 0) { _unmasked = true; _lastLawMs = -60000; }   // the tick reports the witnessed unmask
                 if (_lastLook.Tags != null && look.Tags != null)
                 {
                     _maskTags.Clear();
