@@ -164,7 +164,7 @@ before releasing.
 No release has been published yet. When you make one:
 
 1. Bump `VERSION`, then turn `## Unreleased` in CHANGELOG.md into `## <version> (beta, <date>) -
-   protocol <n>`.
+   protocol <n>`. The fork has its own version line, not upstream's: see `AGENTS.md` › Versions.
 2. Run the tests: `dotnet run --project tests/NetTests.csproj -c Release`,
    `dotnet api/CoreTests/bin/Release/net9.0/CoreTests.dll`, and in `server/`,
    `python -m unittest test_relay`.
