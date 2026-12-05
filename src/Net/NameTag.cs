@@ -50,16 +50,27 @@ namespace RDR2Coop.Net
         // (the game's box runs to the screen's right edge), and it breaks up per word or letter there.
         public static bool Fits(HudRect label) => label.Left >= 0f && label.Left + label.Width <= 1f;
 
-        // The tag's anchor: the ped's animation and a partner's interpolation nudge it every frame, which a still
-        // camera turns into a shiver. Close most of the gap over Lag seconds; a real move (spawn, teleport,
-        // remount) is not sway and snaps.
-        public const float Lag = 0.08f;
+        // The tag's anchor over time. A ped's idle animation sways it a centimetre or two every frame, which a
+        // still camera turns into a name that shivers. While the ped only sways, the anchor holds; once it really
+        // moves, it follows within Follow seconds. A real move (spawn, teleport, remount) snaps.
+        public const float SpeedWindow = 0.2f;   // seconds over which "how fast is the ped moving" is averaged
+        public const float Move = 0.45f;         // m/s: slower than this is sway, faster is walking
+        public const float Follow = 0.05f;       // seconds to close the gap once moving
         public const float Snap = 1.5f;
-        public static Vec3 Smooth(Vec3 shown, Vec3 target, float dt)
+        public struct Anchor
         {
-            if (dt <= 0f) return shown;
-            if (Vec3.Distance(shown, target) > Snap) return target;
-            return Vec3.Lerp(shown, target, 1f - (float)Math.Exp(-dt / Lag));
+            public Vec3 Shown;
+            Vec3 _last, _velocity;
+            public Anchor(Vec3 at) { Shown = at; _last = at; _velocity = new Vec3(0f, 0f, 0f); }
+            public void Step(Vec3 target, float dt)
+            {
+                if (dt <= 0f) { _last = target; return; }
+                var speed = new Vec3((target.X - _last.X) / dt, (target.Y - _last.Y) / dt, (target.Z - _last.Z) / dt);
+                _velocity = Vec3.Lerp(_velocity, speed, 1f - (float)Math.Exp(-dt / SpeedWindow));
+                if (Vec3.Distance(Shown, target) > Snap) { Shown = target; _velocity = new Vec3(0f, 0f, 0f); }
+                else if (_velocity.Length > Move) Shown = Vec3.Lerp(Shown, target, 1f - (float)Math.Exp(-dt / Follow));
+                _last = target;
+            }
         }
     }
 }

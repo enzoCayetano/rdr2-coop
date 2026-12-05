@@ -45,8 +45,8 @@ namespace RDR2Coop.Mod
             menusOpen || HUD.IS_PAUSE_MENU_ACTIVE() || MissionProbe.InMissionScene
             || CAM.IS_SCREEN_FADED_OUT() || CAM.IS_SCREEN_FADING_OUT();
 
-        // The smoothed anchor per ped, so a still camera gives a still tag without delaying the camera itself.
-        static readonly Dictionary<int, Vec3> Anchors = new Dictionary<int, Vec3>();
+        // The tag's anchor per ped: held while it only sways, following once it really moves.
+        static readonly Dictionary<int, NameTag.Anchor> Anchors = new Dictionary<int, NameTag.Anchor>();
 
         static unsafe void DrawOne(int handle, string rawName, bool down, byte honor, Vector3 me)
         {
@@ -54,12 +54,11 @@ namespace RDR2Coop.Mod
             float d = spot.DistanceTo(me);
             var level = NameTag.Level(d, down);
             if (level == TagLevel.Hidden || !ENTITY.IS_ENTITY_ON_SCREEN(handle)) return;
-            var target = new Vec3(spot.X, spot.Y, spot.Z);
-            if (!Anchors.TryGetValue(handle, out var shown)) shown = target;
-            else shown = NameTag.Smooth(shown, target, MISC.GET_FRAME_TIME());
+            if (!Anchors.TryGetValue(handle, out var anchor)) anchor = new NameTag.Anchor(new Vec3(spot.X, spot.Y, spot.Z));
+            anchor.Step(new Vec3(spot.X, spot.Y, spot.Z), MISC.GET_FRAME_TIME());
             if (Anchors.Count > 64) Anchors.Clear();   // handles come and go: bounded, one frame's worth of snaps
-            Anchors[handle] = shown;
-            var at = new Vector3(shown.X, shown.Y, shown.Z);
+            Anchors[handle] = anchor;
+            var at = new Vector3(anchor.Shown.X, anchor.Shown.Y, anchor.Shown.Z);
             float x = 0f, y = 0f;
             if (!GRAPHICS.GET_SCREEN_COORD_FROM_WORLD_COORD(at, &x, &y)) return;
             string name = NameTag.Clean(rawName);
