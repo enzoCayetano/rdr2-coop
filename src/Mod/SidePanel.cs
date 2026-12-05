@@ -57,13 +57,16 @@ namespace RDR2Coop.Mod
 
         public static void Begin()
         {
+            _motion = Ui.Motion("menu", SlideFrom.Left);
             Ui.LeftSide(true);
             Backdrop(X0, Y0, W, H);
             _y = Y0 + HeaderH;
             _noteLines = 0;
         }
 
-        public static void End() => Ui.LeftSide(false);
+        public static void End() { _motion.Dispose(); Ui.LeftSide(false); }
+
+        static Ui.UiMotion _motion;
 
         /// <summary>The panel's own materials behind a box: the game's ink brush edge, its dark glass inside. Shared
         /// with the F10 party panel so both look the same; the brush stays a plain dark box until it loads.</summary>

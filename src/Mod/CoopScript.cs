@@ -844,11 +844,19 @@ namespace RDR2Coop.Mod
                 PartyList.BeginFrame();
                 HitMarker.Draw();
                 try { TickBody(); }
-                finally { Feed.Tick(); }
+                finally { Feed.Tick(); Ui.EndFrame(HudHidden()); }
             }
             // The loader's abort (the mod closing) goes on to the loader, which stops the script: not an error (30 Oct).
             catch (Exception ex) when (ex.GetType().Name != "ScriptAbortedException") { TickFailed(ex); }
         }
+
+        // Nothing of ours shows over a cutscene, the pause menu, our own menus or a black screen (and a panel
+        // closing does not slide out over one).
+        bool HudHidden() =>
+            _party.Blacked || MissionProbe.InMissionScene || Cutscenes.Playing || HUD.IS_PAUSE_MENU_ACTIVE() || PauseAll.Paused
+            || CAM.IS_SCREEN_FADED_OUT() || CAM.IS_SCREEN_FADING_OUT() || CAM.IS_SCREEN_FADING_IN()
+            || _browser.IsOpen || PickList.IsOpen || Chat.Typing || TableGames.Busy || Activities.Busy
+            || HostWorld.Swapping || _spectate.Watching;
 
         string _lastError = "";
         long _lastErrorMs;
@@ -1461,10 +1469,7 @@ namespace RDR2Coop.Mod
                     _partyList.Tick(_link, id => _remotes.TryGetValue(id, out var pl) && pl.HasLast ? pl.Last : (PlayerState?)null, me, _down.IsDown, now);
             }
             // The arrows for partners out of view: after the party list, so it can keep clear of both panels.
-            bool arrowsHidden = _party.Blacked || MissionProbe.InMissionScene || Cutscenes.Playing
-                || HUD.IS_PAUSE_MENU_ACTIVE() || PauseAll.Paused || CAM.IS_SCREEN_FADED_OUT() || CAM.IS_SCREEN_FADING_OUT()
-                || CAM.IS_SCREEN_FADING_IN() || _browser.IsOpen || PickList.IsOpen || Chat.Typing
-                || TableGames.Busy || Activities.Busy || HostWorld.Swapping || _spectate.Watching;
+            bool arrowsHidden = HudHidden();
             if (Visuals.PartnerArrows && !arrowsHidden)
                 _arrows.Draw(_link, id => _remotes.TryGetValue(id, out var pl) && pl.HasLast
                     && now - pl.HeardMs <= Authority.AwayMs ? pl.Last : (PlayerState?)null, myPos);

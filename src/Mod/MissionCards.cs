@@ -107,6 +107,8 @@ namespace RDR2Coop.Mod
             if (!card.HasValue) return;
             var lines = card.Value.Lines();
             float height = 40f + lines.Count * 22f;
+            using (Ui.Motion("missioncard", SlideFrom.Top))
+            {
             Ui.Centered(true);
             try
             {
@@ -116,6 +118,7 @@ namespace RDR2Coop.Mod
                     Ui.TextAt(lines[i], Left + Width / 2f, Top + 32f + i * 22f, 0.3f, Paper, Ui.TitleFont, TextSide.Centre);
             }
             finally { Ui.Centered(false); }
+            }
         }
 
         public void Clear()

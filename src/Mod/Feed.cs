@@ -101,9 +101,12 @@ namespace RDR2Coop.Mod
             float width = 28f + _rows.Max(r => FeedLines.Width(r.text)) / horizontal;
             float x = Right - width + 12f;   // the text's left edge: the box starts 12 px further left
             float h = Line * _rows.Count + 14f;
-            GRAPHICS.DRAW_RECT((x - 12f + width / 2f) / 1280f, (Top - 7f + h / 2f) / 720f, width / 1280f, h / 720f, 0, 0, 0, 160, true, false);
-            for (int i = 0; i < _rows.Count; i++)
-                Ui.Text(_rows[i].text, x / 1280f, (Top + i * Line) / 720f, 0.34f, _rows[i].color);
+            using (Ui.Motion("feed", SlideFrom.Right))
+            {
+                Ui.Rect((x - 12f + width / 2f) / 1280f, (Top - 7f + h / 2f) / 720f, width / 1280f, h / 720f, Color.FromArgb(160, 0, 0, 0));
+                for (int i = 0; i < _rows.Count; i++)
+                    Ui.Text(_rows[i].text, x / 1280f, (Top + i * Line) / 720f, 0.34f, _rows[i].color);
+            }
         }
     }
 }

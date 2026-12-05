@@ -69,7 +69,7 @@ namespace RDR2Coop.Mod
                 (_typing ? "Chat to everyone: type, then Enter (Esc cancels)" : $"Chat   ({Key} to talk)", Color.FromArgb(255, 200, 40, 40))
             };
             panel.AddRange(lines.Select(l => (l, Color.White)));
-            Ui.Panel(panel, 640f, y: _typing ? TypingTop : Top);
+            using (Ui.Motion("chat", SlideFrom.Left)) Ui.Panel(panel, 640f, y: _typing ? TypingTop : Top);
         }
 
         void Send(ServerLink link, string typed, long now)
