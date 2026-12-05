@@ -4,6 +4,8 @@ Servers and players must run the same protocol version; when it changes, update
 the server's relay.py together with the mod.
 
 ## Unreleased
+
+## 0.10.0-beta.9 (beta, 5 Dec 2026) - protocol 14
 - Logs: the game closing by itself (a crash or a forced quit) is noticed on the next start. The log says the
   last session didn't close cleanly and an on-screen note points to Save logs. Each game start begins a fresh
   `RDR2Coop.log` and keeps the last one as `RDR2Coop.prev.log`, which Save logs now zips too. Real errors are
