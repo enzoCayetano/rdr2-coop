@@ -4,6 +4,7 @@
 // browser. Router and list talk happen on a background thread; the game picks
 // up what to tell the player with TakeNote() from its tick.
 using System;
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
 using System.Threading;
@@ -22,7 +23,7 @@ namespace RDR2Coop.Mod
         readonly string _password;
         readonly ManualResetEvent _stop = new ManualResetEvent(false);
         volatile Upnp _upnp;
-        volatile string _note;
+        readonly ConcurrentQueue<string> _notes = new ConcurrentQueue<string>();   // a queue, not one slot: a second note must not erase an unread first one
         string _unreachable;   // the router can't be reached from outside: Playit/Tailscale advice
 
         public string Status { get; private set; }
@@ -72,12 +73,12 @@ namespace RDR2Coop.Mod
             }
         }
 
-        public string TakeNote() => Interlocked.Exchange(ref _note, null);
+        public string TakeNote() => _notes.TryDequeue(out string note) ? note : null;
 
         void Note(string text)
         {
             CoopScript.Log(text);
-            _note = text;
+            _notes.Enqueue(text);
         }
 
         void Background(bool upnp)
@@ -90,11 +91,11 @@ namespace RDR2Coop.Mod
                 if (_host.Public == null && _unreachable != null) Note(_unreachable);
                 else if (_host.Public != null) CoopScript.Log("hole punching: our port is " + _host.Public + " on the internet");
                 string friends = FriendsJoin();
-                if (friends != null && (_upnp == null || Shared(_upnp.PublicIp) || _share.Length > 0)) Note("Co-op server running: " + friends);
+                if (friends != null && (_upnp == null || _upnp.PublicIp == null || Shared(_upnp.PublicIp) || _share.Length > 0)) Note("Co-op server running: " + friends);
                 if (JoinAddress.SharePortNote(_share, _port) is string shareNote) Note(shareNote);   // the wrong port matters more than the list
                 var clock = System.Diagnostics.Stopwatch.StartNew();
                 long nextRenew = clock.ElapsedMilliseconds + RenewMs, nextAnnounce = 0;
-                string lastError = "";
+                string lastError = "", lastRenewError = null, lastIp = _upnp?.PublicIp;
                 do
                 {
                     if (Punch.Enabled) _host.AskPublic();
@@ -107,11 +108,23 @@ namespace RDR2Coop.Mod
                         lastError = err;
                         nextAnnounce = clock.ElapsedMilliseconds + AnnounceMs;
                     }
-                    if (_upnp != null && clock.ElapsedMilliseconds >= nextRenew) { _upnp.Open(_port); nextRenew = clock.ElapsedMilliseconds + RenewMs; }   // keep the lease alive
+                    if (_upnp != null && clock.ElapsedMilliseconds >= nextRenew)   // keep the lease alive
+                    {
+                        string err = _upnp.Open(_port);
+                        nextRenew = clock.ElapsedMilliseconds + RenewMs;
+                        if (err != null && err != lastRenewError) Note("Co-op: the router stopped opening UDP " + _port + " (" + err + "): friends can't join until it's open again or forwarded by hand.");
+                        lastRenewError = err;
+                        if (err == null && _upnp.PublicIp != lastIp)   // the provider gave a new address: the old join address is wrong now
+                        {
+                            lastIp = _upnp.PublicIp;
+                            if (Shared(lastIp)) { Status = $"server '{_roomName}' on UDP {_port}, port open but {lastIp} is shared"; _unreachable = JoinAddress.UnreachableNote(lastIp); Note("Co-op: your internet address changed to " + lastIp + ", and your provider shares it (CGNAT), so friends can't join it directly."); }
+                            else { Status = $"server '{_roomName}' on UDP {_port}, friends join {lastIp}:{_port}"; Note($"Co-op server open to the internet: friends join {lastIp} port {_port}"); }
+                        }
+                    }
                 }
                 while (!_stop.WaitOne(StunMs));
             }
-            catch (Exception e) { CoopScript.Log("server network: " + e.Message); }
+            catch (Exception e) { Status += ", server network stopped"; Note("Co-op: the server's router/list work stopped: " + e.Message); }
         }
 
         void OpenPort()
@@ -127,13 +140,19 @@ namespace RDR2Coop.Mod
                 return;
             }
             string err = u.Open(_port);
+            _upnp = u;   // kept even on failure: the renewal loop retries, a router that was busy at start can still open the port later
+            if (err != null && err.Contains("gave no internet address"))
+            {
+                Status += ", UPnP gave no address";
+                NoteUnlessPunching($"Co-op server running. The router opened UDP {_port} but gave no internet address: friends over the internet have no address to join. Same network: they use this PC's address.");
+                return;
+            }
             if (err != null)
             {
                 Status += ", UPnP refused";
                 NoteUnlessPunching($"Co-op server running. The router refused to open UDP {_port} ({err}): forward it to {u.LocalIp} by hand, or use Playit or Tailscale.");
                 return;
             }
-            _upnp = u;
             string unreachable = JoinAddress.UnreachableNote(u.PublicIp);
             if (unreachable != null)
             {
