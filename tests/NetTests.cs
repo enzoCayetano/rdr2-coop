@@ -35,6 +35,7 @@ static partial class NetTests
         Run("mission card: won, failed, retried, replayed, message and timing", () => MissionCardTests.Run(Check));
         Run("downed panel: timer, revive, getting up, nearest partner", () => DownedPanelTests.Run(Check));
         Run("dev bridge: game actions accept named commands and bounded arguments", () => DevActionTests.Run(Check));
+        Run("cheats: who may, hours, cash steps, spawn presets and the spawn cap", () => CheatRulesTests.Run(Check));
         Run("new NPC copies: a few a frame, a few models loading", SpawnBudgetRules);
         Run("watchdog alerts on sustained stalls, drift, growing pools and leaked guards", () => CoopWatchdogTests.Run(Check));
         Run("save guard: which profile folder; a player with no save yet is guarded empty, not kept out", SaveGuardProfiles);
