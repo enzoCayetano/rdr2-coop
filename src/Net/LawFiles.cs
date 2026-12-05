@@ -33,7 +33,7 @@ namespace RDR2Coop.Net
             {
                 if (!Enabled(modsXml, folder)) continue;
                 string dir = Path.Combine(lmlDir, folder);
-                if (Directory.Exists(dir)) Add(files, dir, folder);
+                if (Directory.Exists(dir)) Add(files, dir, folder, 0);
             }
             files.Sort((x, y) => string.CompareOrdinal(x.Key, y.Key));
             return files;
@@ -47,14 +47,23 @@ namespace RDR2Coop.Net
             return end >= 0 && EnabledTrue.IsMatch(modsXml.Substring(at, end - at));
         }
 
-        static void Add(List<KeyValuePair<string, byte[]>> files, string dir, string key)
+        static void Add(List<KeyValuePair<string, byte[]>> files, string dir, string key, int depth)
         {
-            foreach (string sub in Directory.GetDirectories(dir))
-                Add(files, sub, key + "/" + Path.GetFileName(sub));
-            foreach (string file in Directory.GetFiles(dir))
-                try { files.Add(new KeyValuePair<string, byte[]>(key + "/" + Path.GetFileName(file), File.ReadAllBytes(file))); }
-                catch (IOException) { }   // a half-written file: leave it out rather than fail the start
-                catch (UnauthorizedAccessException) { }
+            if (depth > 8) return;   // a deep tree (or a junction loop on older systems) must not stall the start
+            try
+            {
+                foreach (string sub in Directory.GetDirectories(dir))
+                {
+                    if ((File.GetAttributes(sub) & FileAttributes.ReparsePoint) != 0) continue;   // junctions/symlinks: one visit only
+                    Add(files, sub, key + "/" + Path.GetFileName(sub), depth + 1);
+                }
+                foreach (string file in Directory.GetFiles(dir))
+                    try { files.Add(new KeyValuePair<string, byte[]>(key + "/" + Path.GetFileName(file), File.ReadAllBytes(file))); }
+                    catch (IOException) { }   // a half-written file: leave it out rather than fail the start
+                    catch (UnauthorizedAccessException) { }
+            }
+            catch (IOException) { }   // a locked folder: skip it, keep the rest of the tag
+            catch (UnauthorizedAccessException) { }
         }
 
         public static string Tag(IEnumerable<KeyValuePair<string, byte[]>> files)
