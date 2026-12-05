@@ -32,7 +32,10 @@ biggest change:
 3. Rename `## Unreleased` to `## <version> (beta, <date>) - protocol <n>` and add an empty
    `## Unreleased` above it. Newest version stays on top. With nothing for players to notice, the
    entry is one line starting "No game changes:".
-- If `main` took that number first, redo steps 1 to 3.
+4. Update the version text in game: run `python tools/ingame.py deploy` with Story Mode loaded, and
+   check that the F10 menu footer shows the new number. It is baked in from `VERSION` at build time,
+   so never type a version into the code. If the game isn't running, say the check is still to do.
+- If `main` took that number first, redo steps 1 to 4.
 - A trivial change committed straight to `main` is bumped in that commit.
 - Merge commits and unfinished branches get no number.
 

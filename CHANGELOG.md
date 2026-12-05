@@ -5,6 +5,9 @@ the server's relay.py together with the mod.
 
 ## Unreleased
 
+## 0.10.0-beta.8.3 (beta, 5 Dec 2026) - protocol 14
+- No game changes: a new version number is now loaded into the game and checked there.
+
 ## 0.10.0-beta.8.2 (beta, 5 Dec 2026) - protocol 14
 - No game changes: every merge into main now gets its own version, and the earlier fork work is
   listed by version below.
