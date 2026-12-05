@@ -168,11 +168,12 @@ namespace RDR2Coop.Mod
             Text(text, X(x), y / 720f, scale, c, font, side);
 
         // One of the game's textures over a box on the grid (false while its dictionary is still loading).
-        public static bool Sprite(string dict, string name, float x, float y, float w, float h, Color c)
+        // rotation: degrees, for an arrow that points the way a partner is.
+        public static bool Sprite(string dict, string name, float x, float y, float w, float h, Color c, float rotation = 0f)
         {
             TXD.REQUEST_STREAMED_TEXTURE_DICT(dict, false);
             if (!TXD.HAS_STREAMED_TEXTURE_DICT_LOADED(dict)) return false;
-            GRAPHICS.DRAW_SPRITE(dict, name, X(x + w / 2f), (y + h / 2f) / 720f, Wd(w), h / 720f, 0f, c.R, c.G, c.B, c.A, false);
+            GRAPHICS.DRAW_SPRITE(dict, name, X(x + w / 2f), (y + h / 2f) / 720f, Wd(w), h / 720f, rotation, c.R, c.G, c.B, c.A, false);
             return true;
         }
 

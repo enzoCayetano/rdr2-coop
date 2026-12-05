@@ -34,7 +34,7 @@ namespace RDR2Coop.Mod
         long _checkedMs;
         List<(string text, Color color)> _line;
 
-        bool Watching => _cam != 0;
+        public bool Watching => _cam != 0;
 
         public bool OnKey(Keys key)
         {

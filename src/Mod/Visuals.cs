@@ -12,6 +12,7 @@ namespace RDR2Coop.Mod
         public static bool Stance = true;     // crouching, jumping, climbing, swimming, falling
         public static bool Carrying = true;   // bodies, hogtied people, pelts and carcasses they carry
         public static bool Names = true;      // their name over their head
+        public static bool PartnerArrows = true;   // an arrow, name and distance for a partner out of view (src/Mod/PartnerArrows.cs)
         public static bool Wear = true;       // wet, dirty or bloody clothes
         public static bool Emotes = true;     // emotes, sitting and other actions
         public static bool GameFont = true;   // the co-op menu in the game's own fonts (No: the plain font; a translation mod can blank them)
@@ -24,6 +25,7 @@ namespace RDR2Coop.Mod
         {
             Aiming = On(ini, "Aiming"); Horses = On(ini, "Horses"); Stance = On(ini, "Stance");
             Carrying = On(ini, "Carrying"); Names = On(ini, "Names"); Wear = On(ini, "Wear"); Emotes = On(ini, "Emotes");
+            PartnerArrows = On(ini, "PartnerArrows");
             HitFeedback = On(ini, "HitFeedback"); FeedBox = On(ini, "Feed"); NativeUi = On(ini, "NativeUi");
             MissionCard = On(ini, "MissionCard");
             MirrorWorld.HitFeedback = HitMarker.On = HitFeedback;

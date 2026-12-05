@@ -40,7 +40,7 @@ namespace RDR2Coop.Mod
                 foreach (var e in link.Roster.Where(e => e.Id != link.MyId).OrderBy(e => e.Id).Take(3))
                 {
                     var state = stateOf(e.Id);
-                    _rows.Add(PosseHudRow.From(e.Name, state, here, state.HasValue && OnScreen(state.Value.Position),
+                    _rows.Add(PosseHudRow.From(e.Name, state, here, state.HasValue && (OnScreen(state.Value.Position) || Visuals.PartnerArrows),
                                               roleOf(e.Id), e.Id == reviveTarget ? reviveKey : null));
                 }
             }

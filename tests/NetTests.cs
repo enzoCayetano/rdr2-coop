@@ -35,6 +35,7 @@ static partial class NetTests
         Run("long names are cut to 32 bytes", LongNames);
         Run("party list: compass, distance, health, states, hostile names", PartyListLines);
         Run("name tags: ~codes~ out, long names cut, smaller further away", NameTagText);
+        Run("partner arrows: direction, edge, stacking", PartnerArrowLayout);
         Run("name tags: full near, icon further, hidden far, downed seen from further", NameTagLevels);
         Run("notifications: wait while hidden, same text once, four at most", FeedQueueRules);
         Run("menu: the chosen row stays in view, settings split, long names cut", MenuLayoutRules);
@@ -2369,6 +2370,44 @@ static partial class NetTests
         Check(bad == "eEvilfont" + new string('x', 11) && PartyLines.Row("~~", false, false, null, o, false).who == "?", "names cleaned: " + bad);
         Check(PartyLines.JoinLines(1) == 3 && PartyLines.JoinLines(2) == 3 && PartyLines.JoinLines(3) == 2 && PartyLines.JoinLines(4) == 0, "no address when full");
         for (int n = 1; n <= 4; n++) Check(40f + PartyLines.PanelHeight(n, PartyLines.JoinLines(n)) <= 200f, "ends above the scoreboard: " + n);
+    }
+
+    static void PartnerArrowLayout()
+    {
+        var c = new Vec3(100, 200, 50);
+        Near(EdgeArrow.Angle(c, 0f, new Vec3(100, 210, 50)), 0f, "ahead", 0.1f);
+        Near(EdgeArrow.Angle(c, 0f, new Vec3(110, 200, 50)), 90f, "east is right when facing north", 0.1f);
+        Near(EdgeArrow.Angle(c, 0f, new Vec3(90, 200, 50)), -90f, "west is left", 0.1f);
+        Near(EdgeArrow.Angle(c, 90f, new Vec3(90, 200, 50)), 0f, "heading 90 looks west", 0.1f);
+        Near(Math.Abs(EdgeArrow.Angle(c, 170f, new Vec3(100, 210, 50))), 170f, "wraps", 0.1f);
+        Near(EdgeArrow.Angle(c, 30f, c), 0f, "same spot is finite", 0.1f);
+        Near(EdgeArrow.Angle(c, 30f, new Vec3(100, 200, 90)), 0f, "straight above is finite", 0.1f);
+
+        Near(EdgeArrow.Place(0f).y, 135f, "ahead: top", 0.1f);
+        Near(EdgeArrow.Place(180f).y, 585f, "behind: bottom", 0.1f);
+        Near(EdgeArrow.Place(90f).x, 1100f, "right", 0.1f);
+        Near(EdgeArrow.Place(-90f).x, 180f, "left", 0.1f);
+
+        Check(!EdgeArrow.Show(false, true, 0.5f, 0.5f, 30f), "in view: none");
+        Check(EdgeArrow.Show(false, false, 0f, 0f, 30f), "behind the camera: shown");
+        Check(!EdgeArrow.Show(false, true, 0.02f, 0.5f, 30f) && EdgeArrow.Show(true, true, 0.02f, 0.5f, 30f), "no flicker at the edge");
+        Check(!EdgeArrow.Show(true, false, 0f, 0f, 2f), "beside us: none");
+
+        var top = new HudRect(0.45f, 0.2f, 0.1f, 0.07f);
+        var low = new HudRect(0.45f, 0.8f, 0.1f, 0.07f);
+        Check(EdgeArrow.Clear(top, new HudRect[0]).Top == top.Top, "free: stays");
+        var t2 = EdgeArrow.Clear(top, new[] { top });
+        var t3 = EdgeArrow.Clear(top, new[] { top, t2 });
+        Check(t2.Top > top.Top && !t2.Intersects(top) && !t3.Intersects(top) && !t3.Intersects(t2), "three stack downwards");
+        var l2 = EdgeArrow.Clear(low, new[] { low });
+        Check(l2.Top < low.Top && !l2.Intersects(low), "upwards in the lower half");
+        foreach (float aspect in new[] { 16f / 9f, 21f / 9f })
+            for (int a = -180; a <= 180; a += 15)
+            {
+                var p = EdgeArrow.Place(a);
+                var r = HudRect.FromGrid(p.x - 70f, p.y - 12f, 140f, 48f, HudRect.CenteredScale(aspect));
+                Check(r.Left >= 0f && r.Left + r.Width <= 1f && r.Top >= 0f && r.Top + r.Height <= 0.9f, "on screen at " + a);
+            }
     }
 
     static void NameTagText()

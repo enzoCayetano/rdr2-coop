@@ -118,6 +118,7 @@ namespace RDR2Coop.Mod
         readonly EnrageLink _enrage = new EnrageLink();   // run from the tick: waiting inside a key handler isn't safe
         readonly EnvSync _env = new EnvSync();
         readonly PartyList _partyList = new PartyList();
+        readonly PartnerArrows _arrows = new PartnerArrows();   // arrow, name and distance for a partner out of view
         readonly PosseHud _posseHud = new PosseHud();
         readonly Scoreboard _scoreboard = new Scoreboard();   // the session's kills, downs, revives, winnings, contest wins
         readonly Contests _contests = new Contests();   // races, duels, shooting, hunting: the mod's contests
@@ -1445,6 +1446,14 @@ namespace RDR2Coop.Mod
                 else if (!Cutscenes.Playing)
                     _partyList.Tick(_link, id => _remotes.TryGetValue(id, out var pl) && pl.HasLast ? pl.Last : (PlayerState?)null, me, _down.IsDown, now);
             }
+            // The arrows for partners out of view: after the party list, so it can keep clear of both panels.
+            bool arrowsHidden = _party.Blacked || MissionProbe.InMissionScene || Cutscenes.Playing
+                || HUD.IS_PAUSE_MENU_ACTIVE() || PauseAll.Paused || CAM.IS_SCREEN_FADED_OUT() || CAM.IS_SCREEN_FADING_OUT()
+                || CAM.IS_SCREEN_FADING_IN() || _browser.IsOpen || PickList.IsOpen || Chat.Typing
+                || TableGames.Busy || Activities.Busy || HostWorld.Swapping || _spectate.Watching;
+            if (Visuals.PartnerArrows && !arrowsHidden)
+                _arrows.Draw(_link, id => _remotes.TryGetValue(id, out var pl) && pl.HasLast
+                    && now - pl.HeardMs <= Authority.AwayMs ? pl.Last : (PlayerState?)null, myPos);
             Kills.Tick(_link, bubble || owner == myId, me.Handle, puppets, now);
             _scoreboard.Tick(_link, now, _contests.Showing);   // the contest panel has the slot while it shows
             _contests.Tick(_link, myPos, now);

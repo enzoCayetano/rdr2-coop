@@ -122,7 +122,7 @@ namespace RDR2Coop.Mod
                 var s = you ? mine : stateOf(e.Id);
                 var flags = s?.Flags ?? StateFlags.None;
                 if ((flags & StateFlags.Downed) != 0) down.Add(e.Id);
-                var (who, state) = PartyLines.Row(e.Name, e.Role == PlayerRole.Host, you, s, at, true);
+                var (who, state) = PartyLines.Row(e.Name, e.Role == PlayerRole.Host, you, s, at, !Visuals.PartnerArrows);
                 rows.Add((who, state, (flags & (StateFlags.Downed | StateFlags.Dead)) != 0));
             }
             if (down.Except(_down).Any()) Show(now);   // someone just went down
