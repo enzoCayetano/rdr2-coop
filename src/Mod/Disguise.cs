@@ -37,7 +37,6 @@ namespace RDR2Coop.Mod
         float _lawDist = float.PositiveInfinity;
         int _bountySeen = -1;           // the bounty we last saw (-1: not read yet), so a masked crime can be put back
         long _lastLookMs = -60000, _lastNullLogMs = -60000, _lastLawMs = -60000, _lastDescLogMs = -60000, _lastDescCheckMs = -60000, _lastMaskedLogMs = -60000;
-        (bool Masked, bool Mission) _diag;   // last logged pair; the first change from (no mask, no mission) logs
         long _lastDiagMs = -60000;
 
         // The tick and the notice read the live descriptions; expired ones are dropped first.
@@ -136,10 +135,8 @@ namespace RDR2Coop.Mod
             int ped = PLAYER.PLAYER_PED_ID();
             bool live = ped != 0 && ENTITY.DOES_ENTITY_EXIST(ped);
             bool maskedNow = live && Masked(ped);
-            var diag = (maskedNow, mission);
-            if (diag != _diag && now - _lastDiagMs >= 10000)
+            if (now - _lastDiagMs >= 10000)
             {
-                _diag = diag;
                 _lastDiagMs = now;
                 CoopScript.Log($"law: masks {(Sync.Masks ? "on" : "off")}, wearing {(maskedNow ? "mask" : "no mask")}, mission {(mission ? "yes" : "no")}, wanted {PLAYER.GET_PLAYER_WANTED_LEVEL(PLAYER.PLAYER_ID())}, bounty {LAW.GET_BOUNTY(PLAYER.PLAYER_ID())}");
             }
