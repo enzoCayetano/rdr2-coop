@@ -72,7 +72,7 @@ namespace RDR2Coop.Mod
             if (now - _refreshedMs >= RefreshMs) { _refreshedMs = now; Refresh(link, stateOf, me, meDown, now); }
             if (!_on && now >= _until) return;
             if (MissionProbe.InMissionScene || HUD.IS_PAUSE_MENU_ACTIVE() || CAM.IS_SCREEN_FADED_OUT() || CAM.IS_SCREEN_FADING_OUT()) return;
-            Draw(now);
+            using (Ui.Motion("party", SlideFrom.Right)) Draw(now);
         }
 
         void Draw(long now)

@@ -183,7 +183,7 @@ namespace RDR2Coop.Mod
             var lines = new List<(string, System.Drawing.Color)> { ($"{_link.NameOf(_host)}'s poker table (the table's chips)", Tone.Of(3)) };
             lines.AddRange(_view.Lines(i => $"Card player {i + 1}").Select(l => (l.text, Tone.Of(l.tone))));
             float width = Math.Min(640f, 32f + 10f * lines.Max(l => l.Item1.Length));
-            Ui.Panel(lines, width, 1264f - width, Top);
+            using (Ui.Motion("poker", SlideFrom.Right)) Ui.Panel(lines, width, 1264f - width, Top);
             DrawMyCards();
         }
 

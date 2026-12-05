@@ -54,6 +54,8 @@ namespace RDR2Coop.Mod
             float roleHeight = string.IsNullOrEmpty(ownRole) ? 0 : 15f;
             // The rightmost 125 px stay clear for native ammo; even three rows plus both footer lines end above the scoreboard.
             float height = 9 + _rows.Count * RowHeight + roleHeight + goalLines * 15;
+            using (Ui.Motion("posse", SlideFrom.Right))
+            {
             Ui.Centered(true);
             try
             {
@@ -87,6 +89,7 @@ namespace RDR2Coop.Mod
                 }
             }
             finally { Ui.Centered(false); }
+            }
         }
     }
 }

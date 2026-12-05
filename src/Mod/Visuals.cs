@@ -21,6 +21,7 @@ namespace RDR2Coop.Mod
         public static bool NativeUi = true;    // one-off co-op notes drawn by the game's own notification (its player tags crash Story Mode)
         public static bool MissionCard = true; // the card at the end of the host's story mission (src/Mod/MissionCards.cs)
         public static bool DownedEffect = true; // the picture fading while down (src/Mod/DownedEffect.cs)
+        public static bool Animations = true;   // panels slide in and out and fade; the selection frame glides (src/Mod/Ui.cs)
 
         public static void Load(Ini ini)
         {
@@ -30,6 +31,7 @@ namespace RDR2Coop.Mod
             HitFeedback = On(ini, "HitFeedback"); FeedBox = On(ini, "Feed"); NativeUi = On(ini, "NativeUi");
             MissionCard = On(ini, "MissionCard");
             DownedEffect = On(ini, "DownedEffect");
+            Animations = On(ini, "Animations");
             MirrorWorld.HitFeedback = HitMarker.On = HitFeedback;
             Mod.Feed.On = FeedBox;
             // True/False like enRage's own GameFont (players copy that line); No and 0 count as False too.

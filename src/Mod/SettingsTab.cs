@@ -47,6 +47,7 @@ namespace RDR2Coop.Mod
             T("Gameplay", "MiniGames", "Step back for mini-games", "Co-op stands back while you play poker, fish, bathe and the like.", true, false),
             T("Visuals", "Names", "Names over players", "Your partners' names over their heads.", true, false),
             T("Visuals", "PartnerArrows", "Arrows to partners", "An arrow with their name and distance when a partner is out of view.", true, false),
+            T("Visuals", "Animations", "Menu animations", "Menus and panels slide and fade in and out.", true, false),
             T("Visuals", "NativeUi", "Game-style co-op notes", "Joins, gifts and downs use the game's own right-side notification. Off: the mod's notes box. Only matters while co-op notes are kept off the subtitles.", true, false),
             T("Visuals", "Aiming", "Partners' aiming and shots", "They raise their gun, and you see and hear their shots.", true, false),
             T("Visuals", "Horses", "Partners' horses stay put", "Their horse stays where they leave it.", true, false),
