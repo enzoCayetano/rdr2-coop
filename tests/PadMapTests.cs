@@ -36,24 +36,22 @@ static class PadMapTests
         check(At(m, PadButton.Y, Menu, 48) == "Refresh", "menu: Y refreshes");
         check(At(m, PadButton.B, Menu, 64) == "Back", "menu: B goes back");
 
+        // Two sticks is Eagle Eye in the game, so the menu opens on a hold instead.
         m = new PadMap();
-        check(At(m, PadButton.LS, Play, 0) == "", "play: LS alone never opens the menu");
-        check(At(m, PadButton.LS, Play, 1000) == "", "play: a held LS never opens the menu");
-        m = new PadMap();
-        check(At(m, PadButton.RS, Play, 0) == "", "play: RS alone never opens the menu");
-        check(At(m, PadButton.RS, Play, 1000) == "", "play: a held RS never opens the menu");
+        check(At(m, PadButton.Up, Play, 0) == "", "play: the Up press starts the hold");
+        check(At(m, PadButton.Up, Play, 799) == "", "play: Up under 800 ms opens nothing");
+        check(At(m, PadButton.Up, Play, 800) == "OpenMenu", "play: Up held 800 ms opens the menu");
+        check(At(m, PadButton.Up, Play, 3000) == "", "play: a long Up hold opens it once");
 
         m = new PadMap();
-        check(At(m, PadButton.LS, Play, 0) == "", "play: the first stick only starts the window");
-        check(At(m, PadButton.LS | PadButton.RS, Play, 200) == "OpenMenu", "play: LS then RS within 250 ms opens the menu");
-        check(At(m, PadButton.LS | PadButton.RS, Play, 2016) == "", "play: both sticks held open the menu once");
+        check(At(m, PadButton.Up, Play, 0) == "", "play: the press");
+        check(At(m, PadButton.None, Play, 400) == "", "play: letting go before 800 ms");
+        check(At(m, PadButton.Up, Play, 500) == "", "play: a new press starts again");
+        check(At(m, PadButton.Up, Play, 1299) == "", "play: 799 ms after the new press");
+        check(At(m, PadButton.Up, Play, 1300) == "OpenMenu", "play: a full hold after a short tap opens the menu");
 
         m = new PadMap();
-        check(At(m, PadButton.LS, Play, 0) == "", "play: the first stick only starts the window");
-        check(At(m, PadButton.LS | PadButton.RS, Play, 300) == "", "play: LS then RS after 250 ms does not open");
-
-        m = new PadMap();
-        foreach (var b in new[] { PadButton.A, PadButton.B, PadButton.X, PadButton.Y, PadButton.Up, PadButton.Down, PadButton.Left, PadButton.Right })
+        foreach (var b in new[] { PadButton.A, PadButton.B, PadButton.X, PadButton.Y, PadButton.Down, PadButton.Left, PadButton.Right })
         {
             m = new PadMap();
             check(At(m, b, Play, 0) == "", "play: " + b + " does nothing in play");
@@ -64,16 +62,12 @@ static class PadMapTests
         check(At(m, PadButton.Up, Question, 0) == "", "question: the press starts the hold");
         check(At(m, PadButton.Up, Question, 599) == "", "question: 599 ms is not an answer");
         check(At(m, PadButton.Up, Question, 600) == "Yes", "question: D-pad Up held 600 ms answers Yes");
-        check(At(m, PadButton.Up, Question, 2000) == "", "question: holding Up answers once");
+        check(At(m, PadButton.Up, Question, 2000) == "", "question: holding Up answers once, no menu");
 
         m = new PadMap();
         check(At(m, PadButton.Down, Question, 0) == "", "question: the press starts the hold");
         check(At(m, PadButton.Down, Question, 500) == "", "question: a D-pad Down tap under 600 ms answers nothing");
         check(At(m, PadButton.None, Question, 516) == "", "question: letting go has no answer");
-
-        m = new PadMap();
-        check(At(m, PadButton.LS, Question, 0) == "", "question: the first stick only starts the window");
-        check(At(m, PadButton.LS | PadButton.RS, Question, 100) == "OpenMenu", "question: both sticks still open the menu");
 
         m = new PadMap();
         check(At(m, PadButton.B, Menu, 0) == "Back", "context: B closes the menu");

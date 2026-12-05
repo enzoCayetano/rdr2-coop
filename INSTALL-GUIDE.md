@@ -234,7 +234,7 @@ Tailscale creates a private virtual network between your PCs. It attempts a dire
 | Key | Controller | What it does |
 |---|---|---|
 | **`F10`** | — | Show co-op status, party list, and your share address (host) |
-| **`F10` twice** | **both sticks (click)** | Open the Co-op Menu / Server Browser |
+| **`F10` twice** | **hold `D-pad Up`** | Open the Co-op Menu / Server Browser |
 | **`F`** *(inside Co-op Menu)* | **`X`** | Search or type an IP / Playit / Tailscale address to join |
 | **`F7`** | menu row | Revive a downed friend standing next to you |
 | **`F9`** | menu row | Teleport to a partner (or spectate while you are down/dead) |

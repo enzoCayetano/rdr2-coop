@@ -16,7 +16,7 @@ to hand over.
 
 !["Partners see me as" as a pick-list in the same side panel](art/screenshots/pick-list.jpg)
 
-**Controllers**: both sticks together (clicked) open the menu; the D-pad moves, A picks, B goes
+**Controllers**: holding D-pad Up (about a second) opens the menu; the D-pad moves, A picks, B goes
 back, LB/RB switch tabs. Holding D-pad Up or Down answers a yes/no question, and revive,
 teleport and chat have rows in the menu. The hints show button names while a pad is in use
 (`[Convenience] Controller=No` turns it off).

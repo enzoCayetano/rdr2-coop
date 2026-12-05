@@ -16,7 +16,8 @@ namespace RDR2Coop.Net
 
     public sealed class PadMap
     {
-        public const int ComboMs = 250, HoldAnswerMs = 600, RepeatDelayMs = 400, RepeatEveryMs = 120;
+        // Play: holding Up opens the menu (two sticks is Eagle Eye in the game). Question: Up and Down answer.
+        public const int OpenHoldMs = 800, HoldAnswerMs = 600, RepeatDelayMs = 400, RepeatEveryMs = 120;
 
         static readonly PadButton[] Buttons = { PadButton.Up, PadButton.Down, PadButton.Left, PadButton.Right, PadButton.A, PadButton.B, PadButton.X, PadButton.Y, PadButton.LB, PadButton.RB, PadButton.LS, PadButton.RS };
 
@@ -29,9 +30,6 @@ namespace RDR2Coop.Net
         readonly bool[] _answered = new bool[Buttons.Length];
         PadButton _repeat;
         long _repeatAt;
-        PadButton _stick;
-        long _stickAt;
-        bool _comboDone;
 
         /// <summary>The commands this frame's buttons mean. Empty when nothing was pressed.</summary>
         public List<PadCommand> Step(PadButton held, PadContext context, long nowMs)
@@ -43,8 +41,6 @@ namespace RDR2Coop.Net
                 // The button that changed the context (B closing the menu) must not act in the new one.
                 _blocked |= _held | held;
                 _repeat = PadButton.None;
-                _stick = PadButton.None;
-                _comboDone = false;
                 _context = context;
             }
 
@@ -62,11 +58,11 @@ namespace RDR2Coop.Net
 
             if (context == PadContext.Play || context == PadContext.Question)
             {
-                Sticks(held, fresh, nowMs, output);
-                if (context == PadContext.Question)
+                if (context == PadContext.Play) Hold(PadButton.Up, PadCommand.OpenMenu, held, nowMs, output, OpenHoldMs);
+                else
                 {
-                    Hold(PadButton.Up, PadCommand.Yes, held, nowMs, output);
-                    Hold(PadButton.Down, PadCommand.No, held, nowMs, output);
+                    Hold(PadButton.Up, PadCommand.Yes, held, nowMs, output, HoldAnswerMs);
+                    Hold(PadButton.Down, PadCommand.No, held, nowMs, output, HoldAnswerMs);
                 }
                 return output;
             }
@@ -97,32 +93,14 @@ namespace RDR2Coop.Net
             return output;
         }
 
-        // Both sticks pressed one after the other, within the window: the co-op menu. One alone is a gameplay press.
-        void Sticks(PadButton held, PadButton fresh, long nowMs, List<PadCommand> output)
-        {
-            bool ls = (held & PadButton.LS) != 0, rs = (held & PadButton.RS) != 0;
-            if (!ls && !rs) { _stick = PadButton.None; _comboDone = false; return; }
-            if (ls && rs)
-            {
-                if (!_comboDone && _stick != PadButton.None && (fresh & (PadButton.LS | PadButton.RS)) != 0 && nowMs - _stickAt <= ComboMs)
-                {
-                    output.Add(PadCommand.OpenMenu);
-                    _comboDone = true;
-                }
-                return;
-            }
-            PadButton one = ls ? PadButton.LS : PadButton.RS;
-            if ((fresh & one) != 0) { _stick = one; _stickAt = nowMs; }
-        }
-
-        // A Y/N question: the direction held long enough, once per press.
-        void Hold(PadButton button, PadCommand answer, PadButton held, long nowMs, List<PadCommand> output)
+        // A hold long enough, once per press: the menu in play, a Y/N answer to a question.
+        void Hold(PadButton button, PadCommand command, PadButton held, long nowMs, List<PadCommand> output, int ms)
         {
             if ((held & button) == 0 || (_blocked & button) != 0) return;
             int i = Array.IndexOf(Buttons, button);
-            if (_answered[i] || !_heldLong[i] || nowMs - _downAt[i] < HoldAnswerMs) return;
+            if (_answered[i] || !_heldLong[i] || nowMs - _downAt[i] < ms) return;
             _answered[i] = true;
-            output.Add(answer);
+            output.Add(command);
         }
     }
 }
