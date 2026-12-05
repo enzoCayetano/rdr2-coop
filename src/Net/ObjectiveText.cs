@@ -13,6 +13,7 @@ namespace RDR2Coop.Net
         public const int MaxBytes = 240;
         static readonly Regex Tags = new Regex(@"<[^<>\r\n]{1,128}>");
         static readonly Regex Markup = new Regex(@"~([a-zA-Z0-9_:+-]{1,64})~");
+        static readonly Regex PromptControl = new Regex(@"\bINPUT_([A-Z0-9_]{1,64})\|PromptId=[A-Za-z0-9_]{1,64}\b(?:,Gutter\b)?");
         static readonly Regex Placeholder = new Regex(@"~(?:[aA](?:_\d+)?|\d+)~|%(?:\d+\$)?[sdf]");
         static bool Mission(string value) => value == "-" || (value.Length > 0 && value.Length <= 48 &&
             value.All(c => (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_'));
@@ -31,16 +32,21 @@ namespace RDR2Coop.Net
             return Placeholder.IsMatch(value) ? "" : Clean(value);
         }
 
-        public static string Clean(string value)
+        static string ControlLabel(string name) => "[" + name.Replace('_', ' ').ToLowerInvariant() + "]";
+        static string FormatPromptControls(string value) => PromptControl.Replace(value, m => ControlLabel(m.Groups[1].Value));
+
+        public static string Clean(string value) => string.IsNullOrEmpty(value) || value.Length > 4096
+            ? "" : PlainText(FormatPromptControls(value));
+
+        static string PlainText(string value)
         {
-            if (string.IsNullOrEmpty(value) || value.Length > 4096) return "";
             value = Tags.Replace(value, "");
             value = Markup.Replace(value, m =>
             {
                 string code = m.Groups[1].Value;
                 if (code.Equals("n", StringComparison.OrdinalIgnoreCase)) return " ";
                 if (code.StartsWith("INPUT_", StringComparison.OrdinalIgnoreCase))
-                    return "[" + code.Substring(6).Replace('_', ' ').ToLowerInvariant() + "]";
+                    return ControlLabel(code.Substring(6));
                 return "";
             });
             var result = new StringBuilder();
@@ -77,23 +83,37 @@ namespace RDR2Coop.Net
             if (header.Length != 2 || !Mission(header[1]) || !long.TryParse(header[0], NumberStyles.None, CultureInfo.InvariantCulture, out sequence) || sequence <= 0)
                 return false;
             text = wire.Substring(split + 1);
-            return (header[1] != "-" || text.Length == 0) && text == Clean(text);
+            if ((header[1] == "-" && text.Length != 0) || text != PlainText(text)) return false;
+            // Older hosts sent the native control options as otherwise valid plain text.
+            text = FormatPromptControls(text);
+            return true;
         }
     }
 
     public sealed class HostObjectiveText
     {
-        string _mission, _previousText;
+        string _mission, _lastTextMission, _lastText, _blockedText;
         public string Active { get; private set; } = "";
         long _sequence, _lastSent;
-        bool _sharing;
+        bool _sharing, _emptyBetweenMissions;
 
         public string Update(string mission, string cachedText, bool rosterChanged, long now, bool sharing = true)
         {
             bool changedMission = mission != _mission;
-            if (changedMission && !string.IsNullOrEmpty(Active)) _previousText = Active;
-            if (mission != null && cachedText != _previousText) _previousText = null;
-            string text = mission == null || cachedText == _previousText ? "" : cachedText ?? "";
+            if (changedMission) _blockedText = _lastText;
+            if (mission == null)
+            {
+                // Only an actual empty native read establishes that the previous goal left the cache.
+                _emptyBetweenMissions = sharing && cachedText == "";
+            }
+            else
+            {
+                if (sharing && ((_emptyBetweenMissions && mission == _lastTextMission) ||
+                    (cachedText != null && cachedText != _blockedText))) _blockedText = null;
+                _emptyBetweenMissions = false;
+            }
+            string text = mission == null || cachedText == _blockedText ? "" : cachedText ?? "";
+            if (text.Length != 0) { _lastTextMission = mission; _lastText = text; }
             bool changed = changedMission || text != Active;
             _mission = mission; Active = text;
             bool wasSharing = _sharing;
@@ -104,7 +124,7 @@ namespace RDR2Coop.Net
             return ObjectiveText.Encode(++_sequence, mission, text);
         }
 
-        public void Clear() { _mission = _previousText = null; Active = ""; _lastSent = 0; _sharing = false; }
+        public void Clear() { _mission = _lastTextMission = _lastText = _blockedText = null; Active = ""; _lastSent = 0; _sharing = _emptyBetweenMissions = false; }
     }
 
     public sealed class GuestObjectiveText

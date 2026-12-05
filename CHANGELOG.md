@@ -7,6 +7,18 @@ the server's relay.py together with the mod.
 - Downed screen: going down shows a panel low on screen with the time left, how far the nearest partner is and
   the revive's progress, in place of a note that was cut off at 90 characters. You can look around while you're
   down, and the picture loses colour as you bleed out ([Visuals] DownedEffect=No keeps it normal).
+- Fixes from the unfinished mission draft in Erekle's fork (Erekle2909/rdr2-coop#26). Not yet checked in
+  game here:
+  - `server/relay.py` sends each player's mod version in the player list, so the version mismatch
+    warning works on the Python server too. Update the server to get it.
+  - Saddle hints in a guest's shared objective read as words, not raw input codes.
+  - The end of the host's cutscene is repeated, so a guest who loses the first notices isn't left
+    waiting for the timeout.
+  - The shared objective comes back after the host retries a checkpoint.
+  - A death the game puts down to another ped no longer counts as your kill because you hit the target
+    earlier.
+  - A host's active horse that isn't their last mount is no longer treated as their waiting horse.
+  - Thanks, Erekle.
 - Stability fixes from Erekle's fork (0.9.0-beta.25, beta.26 and beta.27):
   - Story scenes no longer stop the mod. The mod made a new search area every scan, and in a busy
     mission scene the game ran out and stopped the mod (or closed). It now moves one area, and if the

@@ -7,6 +7,13 @@ static class CombatImpactTests
 {
     public static void Run(Action<bool, string> check)
     {
+        const int guest = 19;
+        check(!CopyHealth.KilledBy(guest, 20, true, true), "a second ped killed the rabbit after the guest damaged it");
+        check(!CopyHealth.KilledBy(guest, 0, false, false), "holding the bow drawn leaves no local damage to credit");
+        check(CopyHealth.KilledBy(guest, guest, true, false), "native attribution credits the guest who killed the rabbit");
+        check(CopyHealth.KilledBy(guest, 0, false, true) && CopyHealth.KilledBy(guest, 900, false, true),
+              "an unnamed source or projectile still needs damage attributed to the guest");
+        check(!CopyHealth.KilledBy(guest, 900, false, false), "a projectile without guest damage cannot claim the rabbit");
         check(KillReceipt.Read(KillReceipt.Write(42, 16), out uint seq, out ushort id) && seq == 42 && id == 16, "receipt preserves NPC id and hit sequence");
         check(!KillReceipt.Read("42 0", out _, out _) && !KillReceipt.Read("2 3 damage", out _, out _), "malformed receipt cannot confirm a shot");
         var pending = new ImpactShots();
@@ -39,6 +46,10 @@ static class CombatImpactTests
         check(EntitySelector.Pick(actors, new[] { new Vec3() }, 1).Single() == 5, "recently killed 75m target retains its stream slot");
         burst.Prune(2000);
         check(!burst.Priority(5, 2000), "normal corpse range resumes");
+
+        check(EntityState.OwnerHorseFlags(21, 21, 32) == EntityFlags.PlayerHorse
+              && EntityState.OwnerHorseFlags(32, 21, 32) == EntityFlags.Protected
+              && EntityState.OwnerHorseFlags(7, 21, 32) == EntityFlags.None, "only the last mount is the waiting horse; a separate active horse is protected");
 
         var buffer = new WorldBuffer(300);
         void State(uint number, int clock, bool dead, EntityAction action, uint model = 3, EntityFlags flags = EntityFlags.None)

@@ -13,6 +13,13 @@ static class ObjectiveTextTests
         check(ObjectiveText.Resolve("跟随达奇 🐎", s => null) == "跟随达奇 🐎", "retain localized literal text");
         check(ObjectiveText.Clean("~COLOR_YELLOW~Go~s~\n  to <font>the camp</font>\u202e") == "Go to the camp", "one plain line with no markup");
         check(ObjectiveText.Clean("Hold ~INPUT_AIM~") == "Hold [aim]", "control labels remain readable");
+        const string saddle = "INPUT_SADDLE_TRANSFER|PromptId=SaddleTransferPrompt,Gutter";
+        check(ObjectiveText.Resolve("HUNTING_LABEL", s => "Hold ~" + saddle + "~ to equip the saddle") ==
+            "Hold [saddle transfer] to equip the saddle", "localized saddle prompt hides native control metadata");
+        var oldHostGuest = new GuestObjectiveText();
+        check(oldHostGuest.Receive(1, 1, "18 hunting1\nHold " + saddle + " to remove the saddle", 100) &&
+            oldHostGuest.Display(true, 100) == "Hold [saddle transfer] to remove the saddle",
+            "retained hunting1 notice from an older host renders a readable control");
         check(ObjectiveText.Resolve("Bring ~1~ pelts to ~a~", s => null) == "", "no incomplete formatting template");
         string capped = ObjectiveText.Clean(new string('a', ObjectiveText.MaxBytes - 3) + "🐎b");
         check(Encoding.UTF8.GetByteCount(capped) <= ObjectiveText.MaxBytes && !capped.Any(char.IsSurrogate), "byte limit never splits a surrogate pair");
@@ -46,5 +53,42 @@ static class ObjectiveTextTests
             "leaving the party clears the display without ending the host's actual mission");
         check(ObjectiveText.Read(peers.Update("mudtown3", french, true, 101, true), out _, out string back) && back == french,
             "party rejoin during the same mission restores the current text");
+
+        var retry = new HostObjectiveText();
+        var rider = new GuestObjectiveText();
+        retry.Update("mudtown3", french, true, 100);
+        rider.Receive(1, 1, retry.Update(null, "", false, 200), 200);
+        string restored = retry.Update("mudtown3", french, false, 300);
+        check(rider.Receive(1, 1, restored, 300) && rider.Display(true, 300) == french,
+            "a restarted mission can republish its localized goal after the host saw the native cache empty");
+
+        foreach (string unconfirmed in new[] { french, "UNKNOWN_LABEL", null })
+        {
+            retry.Clear();
+            retry.Update("mudtown3", french, true, 100);
+            retry.Update(null, unconfirmed, false, 200);
+            retry.Update("mudtown3", null, false, 300);
+            retry.Update("mudtown3", french, false, 400);
+            check(retry.Active == "", "unreadable or uncleared cache cannot restore a carried-over goal");
+        }
+        retry.Clear();
+        retry.Update("mudtown3", french, true, 100);
+        retry.Update(null, "", false, 200);
+        retry.Update(null, french, false, 250);
+        retry.Update("mudtown3", french, false, 300);
+        check(retry.Active == "", "text already present in free roam cannot be attributed to the restarted mission");
+
+        retry.Clear();
+        retry.Update("mudtown3", french, true, 100);
+        retry.Update(null, "", false, 200);
+        retry.Update("winter1", french, false, 300);
+        check(retry.Active == "", "an idle clear cannot give a different mission the previous mission's goal");
+
+        retry.Clear();
+        retry.Update("mudtown3", french, true, 100);
+        retry.Update("mudtown3", null, false, 150);
+        retry.Update(null, french, false, 200);
+        retry.Update("winter1", french, false, 300);
+        check(retry.Active == "", "an unresolved final sample cannot erase the preceding mission's stale-text guard");
     }
 }
