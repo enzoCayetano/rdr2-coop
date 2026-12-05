@@ -116,6 +116,7 @@ static class Setup
 
         log("Installing to: " + game);
         InstallScriptHook(game, log);
+        CheckLawMods(game, log);
         Directory.CreateDirectory(scripts);
 
         string asi = Path.Combine(game, "RDR2Coop.asi");
@@ -197,6 +198,19 @@ static class Setup
         string scripts = Path.Combine(game, "scripts");
         if (File.Exists(Path.Combine(game, "RDR2Coop.asi"))) File.Delete(Path.Combine(game, "RDR2Coop.asi"));
         if (Directory.Exists(Path.Combine(game, "RDR2Coop"))) Directory.Delete(Path.Combine(game, "RDR2Coop"), true);
+
+        string lml = Path.Combine(game, "lml");
+        if (Directory.Exists(Path.Combine(lml, "rdr2coop_law"))) Directory.Delete(Path.Combine(lml, "rdr2coop_law"), true);
+        try
+        {
+            if (File.Exists(Path.Combine(lml, "mods.xml")))
+                RDR2Coop.Net.LawTuning.UnregisterFromModsXml(Path.Combine(lml, "mods.xml"));
+        }
+        catch (Exception e)
+        {
+            log("Warning: could not remove the law overhaul from lml\\mods.xml (" + e.Message + ").");
+        }
+
         foreach (var f in new[] { "RDR2Coop.dll", "RDR2Coop.ini", "RDR2Coop.log", "RDR2Coop.Host.log", "RDR2Coop.Core.log" })
             if (File.Exists(Path.Combine(scripts, f))) File.Delete(Path.Combine(scripts, f));
 
@@ -242,6 +256,57 @@ static class Setup
         {
             log("Warning: ScriptHookRDR2 was not installed automatically (" + e.Message + ").");
             log("Download it manually from " + ShrPage + " and copy dinput8.dll + ScriptHookRDR2.dll from its bin folder to: " + game);
+        }
+    }
+
+    // Crime and Law Rebalance is a manual install (LML + the mod), so this only tunes it when present.
+    // Every failure is a log line: the co-op mod installs either way.
+    static void CheckLawMods(string game, Action<string> log)
+    {
+        void Open(string url)
+        {
+            try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
+            catch (Exception e) { log("Could not open the download page (" + e.Message + "): " + url); }
+        }
+
+        if (!File.Exists(Path.Combine(game, "vfs.asi")))
+        {
+            log("Law overhaul needs Lenny's Mod Loader: download it from https://www.rdr2mods.com/downloads/rdr2/tools/76-lennys-mod-loader-rdr/ and copy the ModLoader folder's contents next to RDR2.exe.");
+            Open("https://www.rdr2mods.com/downloads/rdr2/tools/76-lennys-mod-loader-rdr/");
+            return;
+        }
+
+        string lml = Path.Combine(game, "lml");
+        string crimeLaw = Path.Combine(lml, "crime_law");
+        if (!Directory.Exists(crimeLaw) && Directory.Exists(lml))
+        {
+            var nested = Directory.GetDirectories(lml)
+                .Select(d => Path.Combine(d, "crime_law"))
+                .Where(d => File.Exists(Path.Combine(d, "install.xml")))
+                .ToList();
+            if (nested.Count == 1)
+            {
+                Directory.Move(nested[0], crimeLaw);
+                log("Law overhaul: moved crime_law up into lml\\.");
+            }
+        }
+
+        if (!File.Exists(Path.Combine(crimeLaw, "install.xml")))
+        {
+            log("Law overhaul needs Crime and Law Rebalance: download it from https://www.nexusmods.com/reddeadredemption2/mods/569 and drag its crime_law folder into lml\\.");
+            Open("https://www.nexusmods.com/reddeadredemption2/mods/569");
+            return;
+        }
+
+        try
+        {
+            int n = RDR2Coop.Net.LawTuning.Apply(crimeLaw, Path.Combine(lml, "rdr2coop_law"));
+            RDR2Coop.Net.LawTuning.RegisterInModsXml(Path.Combine(lml, "mods.xml"));
+            log("Law overhaul: wrote " + n + " tuned files to lml\\rdr2coop_law and enabled it after Crime and Law Rebalance. Open Mod Manager once to confirm.");
+        }
+        catch (Exception e)
+        {
+            log("Law overhaul tuning skipped: " + e.Message + " (co-op still works)");
         }
     }
 
