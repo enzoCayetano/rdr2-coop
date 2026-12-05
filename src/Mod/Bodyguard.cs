@@ -138,6 +138,8 @@ namespace RDR2Coop.Mod
             PED.SET_PED_COMBAT_ATTRIBUTES(ped, 5, true);   // CA_CAN_FIGHT_ARMED_PEDS_WHEN_NOT_ARMED
             PED.SET_PED_COMBAT_ATTRIBUTES(ped, 46, true);  // CA_ALWAYS_FIGHT
             PED.SET_PED_KEEP_TASK(ped, true);
+            ENTITY.SET_ENTITY_MAX_HEALTH(ped, 250);   // the player's own 250: a hired gun shouldn't fold to two shots
+            ENTITY.SET_ENTITY_HEALTH(ped, 250, 0);
             WEAPON.SET_PED_DROPS_WEAPONS_WHEN_DEAD(ped, false);
             Give(ped, Revolver);
             Give(ped, Repeater);
