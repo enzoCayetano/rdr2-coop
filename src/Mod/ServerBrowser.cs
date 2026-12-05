@@ -341,7 +341,7 @@ namespace RDR2Coop.Mod
         void Draw()
         {
             try { DrawList(); }
-            catch (Exception e) { CoopScript.Log($"menu draw: {e.GetType().Name}: {e.Message}"); Close(); }
+            catch (Exception e) { CoopScript.LogError($"menu draw: {e.GetType().Name}: {e.Message}"); Close(); }
         }
 
         void DrawList()

@@ -2826,20 +2826,23 @@ static partial class NetTests
             Check(System.IO.Path.GetFileName(zip) == "RDR2Coop-logs-2026-12-01-180509.zip", "file name: " + System.IO.Path.GetFileName(zip));
             Check(LogBundle.Write(game, zip, "hdr") == 0 && !System.IO.File.Exists(zip), "no logs: no zip");
             System.IO.File.WriteAllText(System.IO.Path.Combine(scripts, "RDR2Coop.log"), "joined 203.0.113.7:27460\r\nsettings C:\\Users\\Someone\\x.ini\r\n");
+            System.IO.File.WriteAllText(System.IO.Path.Combine(scripts, "RDR2Coop.prev.log"), "last session joined 198.51.100.9:27460\r\n");
             System.IO.File.WriteAllText(System.IO.Path.Combine(scripts, "RDR2Coop.ini"), "Password=secret");
             System.IO.File.WriteAllText(System.IO.Path.Combine(game, "ScriptHookRDR2.log"), "started");
             using (var open = new System.IO.FileStream(System.IO.Path.Combine(scripts, "RDR2Coop.Host.log"), System.IO.FileMode.Create, System.IO.FileAccess.Write, System.IO.FileShare.Read))
             {
                 var b = System.Text.Encoding.UTF8.GetBytes("host line");
                 open.Write(b, 0, b.Length); open.Flush();   // still open for writing, as the loader keeps it
-                Check(LogBundle.Write(game, zip, "hdr") == 3, "three logs found");
+                Check(LogBundle.Write(game, zip, "hdr") == 4, "four logs found");
             }
             using (var z = System.IO.Compression.ZipFile.OpenRead(zip))
             {
                 var names = z.Entries.Select(e => e.FullName).OrderBy(n => n, StringComparer.Ordinal).ToArray();
-                Check(string.Join(",", names) == "RDR2Coop.Host.log,RDR2Coop.log,README.txt,ScriptHookRDR2.log", "entries: " + string.Join(",", names));
+                Check(string.Join(",", names) == "RDR2Coop.Host.log,RDR2Coop.log,RDR2Coop.prev.log,README.txt,ScriptHookRDR2.log", "entries: " + string.Join(",", names));
                 string mod = new System.IO.StreamReader(z.GetEntry("RDR2Coop.log").Open()).ReadToEnd();
                 Check(!mod.Contains("203.0.113.7") && !mod.Contains("Someone"), "scrubbed: " + mod);
+                string prev = new System.IO.StreamReader(z.GetEntry("RDR2Coop.prev.log").Open()).ReadToEnd();
+                Check(!prev.Contains("198.51.100.9"), "the previous session's log is scrubbed too: " + prev);
                 Check(new System.IO.StreamReader(z.GetEntry("RDR2Coop.Host.log").Open()).ReadToEnd() == "host line", "an open log is read");
             }
         }

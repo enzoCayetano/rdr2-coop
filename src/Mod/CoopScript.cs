@@ -156,6 +156,7 @@ namespace RDR2Coop.Mod
         int _sendEveryMs = 33, _smoothingMs = 70;
         uint _seq;
         long _lastSendMs, _lastTickMs;
+        bool _lastSessionCrashed;
 
         public CoopScript()
         {
@@ -165,9 +166,19 @@ namespace RDR2Coop.Mod
             Aborted += OnAborted;
             _party.Paid += _cards.Paid;   // a guest's share of the mission money is the card's money, per guest
 
+            // A game start rotates the log and notices a crash; a reload (updater, Insert) only re-marks, so one
+            // game keeps one log. The AppDomain outlives the scripts (like rdr2coop.updatedTo in Updater.cs).
+            if (AppDomain.CurrentDomain.GetData("rdr2coop.logSession") == null)
+            {
+                AppDomain.CurrentDomain.SetData("rdr2coop.logSession", "1");
+                _lastSessionCrashed = LogFiles.BeginGameSession("scripts", DateTime.Now);
+            }
+            else LogFiles.Running("scripts", DateTime.Now);
+
             Log($"RDR2 Co-op (enzoCayetano fork) {BuildInfo.Version} (protocol {Protocol.Version}), ScriptHookRDR2DotNet {typeof(Script).Assembly.GetName().Version}, {Environment.OSVersion}");
+            if (_lastSessionCrashed) Log("[ERROR] the last game session didn't close cleanly (crash or forced quit?); its log is RDR2Coop.prev.log");
             try { Start(); }
-            catch (Exception e) { Log("start failed: " + e); _status = "Co-op couldn't start: " + e.Message + " (details in scripts\\RDR2Coop.log)"; }
+            catch (Exception e) { LogError("start failed: " + e); _status = "Co-op couldn't start: " + e.Message + " (details in scripts\\RDR2Coop.log)"; }
         }
 
         // Read at start and after each change in F10 > Settings; a running session keeps what it joined with.
@@ -444,7 +455,7 @@ namespace RDR2Coop.Mod
                 Say(n == 0 ? "Co-op: no logs to save yet"
                     : "Co-op: logs saved to " + (desktop ? "your Desktop" : "the game's scripts folder") + " as " + Path.GetFileName(zip));
             }
-            catch (Exception e) { Log("saving the logs failed: " + e); Say("Co-op: couldn't save the logs (" + e.Message + ")"); }
+            catch (Exception e) { LogError("saving the logs failed: " + e); Say("Co-op: couldn't save the logs (" + e.Message + ")"); }
         }
 
         static bool Resolves(string host)
@@ -840,6 +851,11 @@ namespace RDR2Coop.Mod
             try
             {
                 _logs?.Tick(_clock.ElapsedMilliseconds);
+                if (_lastSessionCrashed)
+                {
+                    _lastSessionCrashed = false;   // once, on the first tick: the feed is ready here, not in the constructor
+                    Say("Co-op: the game didn't close normally last time. If it crashed, press F10 twice > More > Save logs to the Desktop and attach the zip to an issue.", standing: true);
+                }
                 PosseHud.BeginFrame();
                 PartyList.BeginFrame();
                 HitMarker.Draw();
@@ -861,7 +877,7 @@ namespace RDR2Coop.Mod
             if (key == _lastError && now - _lastErrorMs < 60000) return;   // the same error every tick: once a minute
             _lastError = key;
             _lastErrorMs = now;
-            Log("error in the tick: " + ex);
+            LogError("error in the tick: " + ex);
             Say("Co-op error: " + key + " (details in scripts\\RDR2Coop.log)");
             _logs?.OnError(now);
         }
@@ -2001,6 +2017,7 @@ namespace RDR2Coop.Mod
             AppDomain.CurrentDomain.SetData("rdr2coop.puppets", null);
             AppDomain.CurrentDomain.SetData("rdr2coop.copies", null);
             AppDomain.CurrentDomain.SetData("rdr2coop.puppetNames", null);
+            LogFiles.CleanStop("scripts");   // last: if a step above threw, the marker is right to stay
         }
 
         // Too far away for a puppet: a named marker at where they are, moved once a
@@ -2159,6 +2176,9 @@ namespace RDR2Coop.Mod
         internal static void StartTrace() => _traceUntil = Environment.TickCount + 20000;
 
         static readonly object LogLock = new object();   // the server and UPnP threads log too
+
+        /// <summary>A real error (a bug, a crash, a feature giving up): tagged so a report's log can be searched for it.</summary>
+        internal static void LogError(string line) => Log("[ERROR] " + line);
 
         internal static void Log(string line)
         {

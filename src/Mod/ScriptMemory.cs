@@ -81,7 +81,7 @@ namespace RDR2Coop.Mod
                 CoopScript.Log("script memory: no candidate array matches the game's threads (" + string.Join("; ", tried) + "): off");
                 return false;
             }
-            catch (Exception e) { CoopScript.Log("script memory: " + e.Message + ": off"); return false; }
+            catch (Exception e) { CoopScript.LogError("script memory: " + e.Message + ": off"); return false; }
         }
 
         /// <summary>Statics index.. of the running script (its name hash) into buf. The thread id (> 0), 0 not running, < 0 an error.</summary>

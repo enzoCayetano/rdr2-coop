@@ -13,7 +13,8 @@ namespace RDR2Coop.Net
         /// <summary>The logs, relative to the game folder.</summary>
         public static readonly string[] Files =
         {
-            Path.Combine("scripts", "RDR2Coop.log"), Path.Combine("scripts", "RDR2Coop.Host.log"),
+            Path.Combine("scripts", "RDR2Coop.log"), Path.Combine("scripts", "RDR2Coop.prev.log"),
+            Path.Combine("scripts", "RDR2Coop.Host.log"),
             Path.Combine("scripts", "RDR2Coop.Core.log"), "ScriptHookRDR2.log",
         };
 

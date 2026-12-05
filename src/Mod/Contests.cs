@@ -112,7 +112,7 @@ namespace RDR2Coop.Mod
         // A kind's code threw: log it once, call the contest off (the host tells everyone), clean up.
         void Fail(ServerLink link, Exception e)
         {
-            CoopScript.Log($"contest {_run?.Id} {_kind?.Name}: {e.GetType().Name}: {e.Message}");
+            CoopScript.LogError($"contest {_run?.Id} {_kind?.Name}: {e.GetType().Name}: {e.Message}");
             if (_run == null) return;
             _run.Out.Clear();   // whatever it was halfway through saying
             _run.Cancel();

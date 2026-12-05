@@ -369,7 +369,7 @@ namespace RDR2Coop.Mod
                 File.Delete(OwnFile + ".new");
                 CoopScript.Log($"host world: checkpoint: your own player ({changed} values changed: {string.Join(", ", slots)}{(changed > 8 ? "..." : "")}) kept for your own story");
             }
-            catch (Exception e) { CoopScript.Log("host world: checkpoint failed: " + e.Message); }
+            catch (Exception e) { CoopScript.LogError("host world: checkpoint failed: " + e.Message); }
         }
 
         static ulong[] ReadOwnFile()
@@ -506,7 +506,7 @@ namespace RDR2Coop.Mod
                     _guard = SaveGuard.Begin(profile, Root, DateTime.UtcNow.ToString("yyyyMMdd-HHmmss"));
                     CoopScript.Log($"host world: saves in {profile} backed up to {_guard.Backup}; own story kept in {OwnFile}");
                 }
-                catch (Exception e) { CoopScript.Log("host world: backup failed (" + e.Message + "): not joining"); _pending = null; _g = G.Off; On = false; return; }
+                catch (Exception e) { CoopScript.LogError("host world: backup failed (" + e.Message + "): not joining"); _pending = null; _g = G.Off; On = false; return; }
             }
             CoopScript.Say(_pendingOwn ? "Co-op: back to your own story..." : $"Co-op: joining {link?.NameOf(_host)}'s story...");
             CAM.DO_SCREEN_FADE_OUT(500);
