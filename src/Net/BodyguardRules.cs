@@ -1,5 +1,5 @@
 // The bodyguard's rules (src/Mod/Bodyguard.cs uses them): who may hire one, when it leaves, what it may shoot,
-// and whether it may start a fight in a story mission. Pure: no game calls.
+// whether it may start a fight in a story mission, and what name and kit each hire gets. Pure: no game calls.
 using System;
 
 namespace RDR2Coop.Net
@@ -27,6 +27,40 @@ namespace RDR2Coop.Net
         // The mission map decides when it knows the ped; the friendly guess (OwnedWorld.MissionAlly) decides otherwise.
         public static bool MayTarget(MissionRole mapped, bool fallbackAlly) =>
             mapped == MissionRole.Enemy || (mapped == MissionRole.None && !fallbackAlly);
+
+        // Names a hire could have: Western, not the game's own characters, so nobody mistakes him for Arthur or Dutch.
+        public static readonly string[] FirstNames =
+        {
+            "Silas", "Jebediah", "Amos", "Eli", "Clayton", "Wyatt", "Virgil", "Abner", "Ezra", "Cyrus",
+            "Hollis", "Jesse", "Boone", "Otis", "Luther", "Josiah", "Rufus", "Calvin", "Ward", "Thaddeus",
+            "Gideon", "Levi", "Nathaniel", "Emmett", "Harlan", "Tobias", "Zeke", "Augustus", "Wesley", "Roy",
+        };
+        public static readonly string[] LastNames =
+        {
+            "Crowe", "McCready", "Hale", "Barlow", "Whitlock", "Granger", "Pike", "Colter", "Shaw", "Hatcher",
+            "Doyle", "Kincaid", "Ransom", "Tolliver", "Briggs", "Cutler", "Garrity", "Holloway", "Pruitt", "Slade",
+            "Tate", "Voss", "Wheeler", "Yates", "Bannon", "Cobb", "Dunmore", "Fenton", "Gault", "Mercer",
+        };
+
+        // What a hire may carry. The long guns are all strong and him holding one is what the kit is for; the sidearm
+        // is the fallback while riding, where the game puts a small gun in his hand.
+        public static readonly string[] Sidearms =
+        {
+            "WEAPON_REVOLVER_CATTLEMAN", "WEAPON_REVOLVER_SCHOFIELD", "WEAPON_REVOLVER_DOUBLEACTION",
+            "WEAPON_PISTOL_VOLCANIC", "WEAPON_PISTOL_MAUSER",
+        };
+        public static readonly string[] LongGuns =
+        {
+            "WEAPON_REPEATER_CARBINE", "WEAPON_REPEATER_WINCHESTER", "WEAPON_REPEATER_HENRY",
+            "WEAPON_RIFLE_SPRINGFIELD", "WEAPON_SHOTGUN_PUMP",
+        };
+        public const string Knife = "WEAPON_MELEE_KNIFE";
+
+        public static string PickName(Random r) =>
+            FirstNames[r.Next(FirstNames.Length)] + " " + LastNames[r.Next(LastNames.Length)];
+
+        public static (string sidearm, string longGun) PickLoadout(Random r) =>
+            (Sidearms[r.Next(Sidearms.Length)], LongGuns[r.Next(LongGuns.Length)]);
     }
 
     // In a story mission the bodyguard never starts a fight: it fights once the player has fired or been hurt in

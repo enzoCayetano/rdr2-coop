@@ -39,5 +39,25 @@ static class BodyguardTests
         hold.Update(false, true);
         hold.Update(true, false);
         check(!hold.MayEngage, "a new mission resets the latch");
+
+        var rng = new Random(7);
+        var name = BodyguardRules.PickName(rng);
+        var words = name.Split(' ');
+        check(words.Length == 2 && Array.IndexOf(BodyguardRules.FirstNames, words[0]) >= 0
+            && Array.IndexOf(BodyguardRules.LastNames, words[1]) >= 0, "a picked name is a known first and last name");
+        var names = new System.Collections.Generic.HashSet<string>();
+        for (int i = 0; i < 200; i++) names.Add(BodyguardRules.PickName(rng));
+        check(names.Count >= 10, "200 picks give many different names, so the pick is random");
+
+        for (int i = 0; i < 200; i++)
+        {
+            var (sidearm, longGun) = BodyguardRules.PickLoadout(rng);
+            if (Array.IndexOf(BodyguardRules.Sidearms, sidearm) < 0 || Array.IndexOf(BodyguardRules.LongGuns, longGun) < 0)
+            {
+                check(false, "a picked loadout comes from the kit lists");
+                break;
+            }
+            if (i == 199) check(Array.IndexOf(BodyguardRules.Sidearms, longGun) < 0, "the long gun is never a sidearm");
+        }
     }
 }
