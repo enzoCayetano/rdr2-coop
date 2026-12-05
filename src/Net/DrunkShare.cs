@@ -11,7 +11,6 @@ namespace RDR2Coop.Net
     public static class DrunkShare
     {
         public const int Sober = 16;      // under this (of 255) is sober: the game's own "slightly drunk" is not sent
-        public const int Step = 16;       // a change smaller than this is not worth a message
         public const int ChangeMs = 1000; // a change is sent at most once a second
         public const int EveryMs = 5000;  // while drunk, again this often
         public const int LapseMs = 15000; // no word for this long: sober
