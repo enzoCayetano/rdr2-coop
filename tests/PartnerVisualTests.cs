@@ -35,6 +35,14 @@ static class PartnerVisualTests
         gap.Update(false, true, 0);
         check(gap.Update(true, true, 5000) && gap.Playing, "a reload first seen after a gap still plays");
         check(!gap.Update(true, true, 5100) && gap.Playing, "and only once");
+
+        var held = new ReloadCue();
+        check(held.Update(true, true, 0) && held.Playing, "a reload starts");
+        check(!held.Update(true, true, 500) && held.Playing, "still playing");
+        check(!held.Update(true, true, 3000) && !held.Playing, "a tick gap ends it (a pause, a load)");
+        check(!held.Update(true, true, 3100) && !held.Playing, "the same reload still held does not play again");
+        held.Update(false, true, 3200);
+        check(held.Update(true, true, 3300) && held.Playing, "the next reload plays");
     }
 
     static void Drunks(Action<bool, string> check)
