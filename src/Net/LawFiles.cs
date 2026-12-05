@@ -98,8 +98,8 @@ namespace RDR2Coop.Net
 
             byte[] hash;
             using (var sha = SHA256.Create()) hash = sha.ComputeHash(bytes.ToArray());
-            var hex = new StringBuilder(8);
-            for (int i = 0; i < 4; i++) hex.Append(hash[i].ToString("X2"));
+            var hex = new StringBuilder(4);
+            for (int i = 0; i < 2; i++) hex.Append(hash[i].ToString("X2"));
             return "law:" + hex;
         }
 
