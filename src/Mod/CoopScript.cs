@@ -868,6 +868,7 @@ namespace RDR2Coop.Mod
 
         void TickBody()
         {
+            HostMove.Tick(_clock.ElapsedMilliseconds);   // a move to the host must finish even if the link goes
             if (_link == null) return;
             if (_travelPending) { _travelPending = false; TravelTo(_travelTo, _travelName); }
             if (_roomByName != null) JoinRoomByName();
@@ -1962,6 +1963,7 @@ namespace RDR2Coop.Mod
             _companions.Clear();
             _testBridge.Close();
             _hostWorld?.OnAbort();   // never leave the player frozen behind a restore's black screen
+            HostMove.Abort();        // nor behind a move to the host that was landing
             DevStop();   // the dev bridge lets go of its port: the reloaded mod listens on it again
             PickList.Close();
             EntityScan.Release();

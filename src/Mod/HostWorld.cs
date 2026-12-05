@@ -561,8 +561,8 @@ namespace RDR2Coop.Mod
                     *(int*)Ptr(Flags) &= ~4096;
                     CopyFlowToLive();
                     CoopScript.Log($"host world: restore finished in {t} ms (camp {MissionProbe.GInt(Camp)})");
-                    if (!_pendingOwn && _stateOf(_host) is PlayerState host) MissionParty.MoveTo(host, link?.MyId ?? (byte)0);
-                    CAM.DO_SCREEN_FADE_IN(800);
+                    if (!_pendingOwn && _stateOf(_host) is PlayerState host) HostMove.Start(host, link?.MyId ?? (byte)0, now);
+                    if (!HostMove.Busy) CAM.DO_SCREEN_FADE_IN(800);
                     Swapping = false;
                     _pending = null;
                     if (_pendingOwn)
