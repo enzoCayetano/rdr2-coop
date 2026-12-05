@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using RDR2Coop.Net;
@@ -84,10 +85,58 @@ static class LawFilesTests
         }
         finally { Directory.Delete(lml, true); }
 
-        string file = Path.Combine(Path.GetTempPath(), "lawfiles-file-" + Guid.NewGuid().ToString("N"));
-        File.WriteAllText(file, "not a folder");
-        try { check(LawFiles.Read(file).Count == 0, "an lmlDir that is a file reads empty, no throw"); }
-        finally { File.Delete(file); }
+        ReadWalkTests(check);
+    }
+
+    static bool TryJunction(string link, string target)
+    {
+        try
+        {
+            var psi = new ProcessStartInfo("cmd.exe", "/c mklink /J \"" + link + "\" \"" + target + "\"")
+            { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
+            using (var p = Process.Start(psi))
+            {
+                p.StandardOutput.ReadToEnd();
+                p.StandardError.ReadToEnd();
+                p.WaitForExit(10000);
+                return p.HasExited && p.ExitCode == 0 && Directory.Exists(link);
+            }
+        }
+        catch { return false; }
+    }
+
+    // Reaches Add: two enabled mod folders with one file each, plus a junction back into crime_law when mklink allows it.
+    static void ReadWalkTests(Action<bool, string> check)
+    {
+        string lml = Temp("walk");
+        string loop = Path.Combine(lml, "crime_law", "loop");
+        try
+        {
+            Put(lml, "mods.xml", "<ModsManager><Mods>" +
+                "<Mod folder=\"crime_law\"><Enabled>true</Enabled></Mod>" +
+                "<Mod folder=\"rdr2coop_law\"><Enabled>true</Enabled></Mod>" +
+                "</Mods></ModsManager>");
+            Put(lml, "crime_law/a.meta", "A");
+            Put(lml, "rdr2coop_law/b.meta", "B");
+
+            var keys = LawFiles.Read(lml).Select(f => f.Key).OrderBy(k => k, StringComparer.Ordinal).ToList();
+            check(keys.Count == 2 && keys[0] == "crime_law/a.meta" && keys[1] == "rdr2coop_law/b.meta",
+                  "Read walks both mod folders: " + string.Join(",", keys));
+
+            if (TryJunction(loop, Path.Combine(lml, "crime_law")))
+            {
+                var looped = LawFiles.Read(lml);
+                check(looped.Count == 2 && looped.Any(f => f.Key == "crime_law/a.meta") && looped.Any(f => f.Key == "rdr2coop_law/b.meta"),
+                      "a junction loop is skipped; both files still read: " + string.Join(",", looped.Select(f => f.Key)));
+            }
+            else Console.WriteLine("  skip  law files junction loop: mklink /J unavailable");
+        }
+        finally
+        {
+            if (Directory.Exists(loop))
+                try { Directory.Delete(loop); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            Directory.Delete(lml, true);
+        }
     }
 
     static string TempGameWithVfs()

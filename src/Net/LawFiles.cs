@@ -50,20 +50,30 @@ namespace RDR2Coop.Net
         static void Add(List<KeyValuePair<string, byte[]>> files, string dir, string key, int depth)
         {
             if (depth > 8) return;   // a deep tree (or a junction loop on older systems) must not stall the start
-            try
-            {
-                foreach (string sub in Directory.GetDirectories(dir))
-                {
-                    if ((File.GetAttributes(sub) & FileAttributes.ReparsePoint) != 0) continue;   // junctions/symlinks: one visit only
-                    Add(files, sub, key + "/" + Path.GetFileName(sub), depth + 1);
-                }
-                foreach (string file in Directory.GetFiles(dir))
-                    try { files.Add(new KeyValuePair<string, byte[]>(key + "/" + Path.GetFileName(file), File.ReadAllBytes(file))); }
-                    catch (IOException) { }   // a half-written file: leave it out rather than fail the start
-                    catch (UnauthorizedAccessException) { }
-            }
-            catch (IOException) { }   // a locked folder: skip it, keep the rest of the tag
+
+            string[] subs = null;
+            try { subs = Directory.GetDirectories(dir); }
+            catch (IOException) { }
             catch (UnauthorizedAccessException) { }
+            if (subs != null)
+                foreach (string sub in subs)
+                {
+                    bool reparse;
+                    try { reparse = (File.GetAttributes(sub) & FileAttributes.ReparsePoint) != 0; }
+                    catch (IOException) { continue; }
+                    catch (UnauthorizedAccessException) { continue; }
+                    if (!reparse) Add(files, sub, key + "/" + Path.GetFileName(sub), depth + 1);   // junctions/symlinks: one visit only
+                }
+
+            string[] names = null;
+            try { names = Directory.GetFiles(dir); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+            if (names == null) return;
+            foreach (string file in names)
+                try { files.Add(new KeyValuePair<string, byte[]>(key + "/" + Path.GetFileName(file), File.ReadAllBytes(file))); }
+                catch (IOException) { }   // a half-written or locked file: leave it out rather than fail the start
+                catch (UnauthorizedAccessException) { }
         }
 
         public static string Tag(IEnumerable<KeyValuePair<string, byte[]>> files)
