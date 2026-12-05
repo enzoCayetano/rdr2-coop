@@ -45,27 +45,38 @@ namespace RDR2Coop.Mod
             menusOpen || HUD.IS_PAUSE_MENU_ACTIVE() || MissionProbe.InMissionScene
             || CAM.IS_SCREEN_FADED_OUT() || CAM.IS_SCREEN_FADING_OUT();
 
+        // The tag's anchor per ped: held while it only sways, following once it really moves.
+        static readonly Dictionary<int, NameTag.Anchor> Anchors = new Dictionary<int, NameTag.Anchor>();
+
         static unsafe void DrawOne(int handle, string rawName, bool down, byte honor, Vector3 me)
         {
-            var at = Peds.Position(handle) + new Vector3(0f, 0f, 1.1f);   // just over their head, on foot or riding
-            float d = at.DistanceTo(me);
+            var spot = Peds.Position(handle) + new Vector3(0f, 0f, 1.1f);   // just over their head, on foot or riding
+            float d = spot.DistanceTo(me);
             var level = NameTag.Level(d, down);
             if (level == TagLevel.Hidden || !ENTITY.IS_ENTITY_ON_SCREEN(handle)) return;
+            if (!Anchors.TryGetValue(handle, out var anchor)) anchor = new NameTag.Anchor(new Vec3(spot.X, spot.Y, spot.Z));
+            anchor.Step(new Vec3(spot.X, spot.Y, spot.Z), MISC.GET_FRAME_TIME());
+            if (Anchors.Count > 64) Anchors.Clear();   // handles come and go: bounded, one frame's worth of snaps
+            Anchors[handle] = anchor;
+            var at = new Vector3(anchor.Shown.X, anchor.Shown.Y, anchor.Shown.Z);
             float x = 0f, y = 0f;
             if (!GRAPHICS.GET_SCREEN_COORD_FROM_WORLD_COORD(at, &x, &y)) return;
             string name = NameTag.Clean(rawName);
             float scale = NameTag.Scale(d);
 
             // The game's own overhead marker: the revive one on a partner who's down (also the icon-only level).
-            float iw = 60f * scale, ih = 44f * scale, px = x * 1280f, py = y * 720f;
+            // Square on screen at any window shape (it was 60x44 on the grid, a stretched dot).
+            float ih = 44f * scale, iw = ih * (16f / 9f) / Ui.Aspect(), px = x * 1280f, py = y * 720f;
             Ui.Sprite(Dict, down ? ReviveIcon : NormalIcon, px - iw / 2f, py - 100f * scale, iw, ih, Colour);
             if (level < TagLevel.Full || name.Length == 0) return;
 
             // Centred on them by the game's own alignment, sitting on that point (text hangs down from y).
             float ty = y - 0.07f * scale;
-            // Never over the posse HUD's rows (upstream's check, kept with our markers).
+            // Never over the posse HUD's rows (upstream's check, kept with our markers), and never drawn
+            // broken up near a screen edge: the dot alone reads better there.
             var label = NameTag.Bounds(x, y, name.Length, scale, Ui.Aspect());
             if (PosseHud.ScreenBounds is HudRect hud && hud.Intersects(label)) return;
+            if (!NameTag.Fits(label)) return;
             Ui.Text(name, x + 1f / 1280f, ty + 1f / 720f, scale, Shadow, Ui.TitleFont, TextSide.Centre);
             Ui.Text(name, x, ty, scale, Colour, Ui.TitleFont, TextSide.Centre);
 

@@ -45,5 +45,32 @@ namespace RDR2Coop.Net
             return new HudRect(x - characters * 0.00875f * glyphScale, y - 0.07f * scale,
                 characters * 0.022f * glyphScale, 0.078f * scale);
         }
+
+        // The name fits whole on the screen. Centred text near an edge gets a box narrower than the name
+        // (the game's box runs to the screen's right edge), and it breaks up per word or letter there.
+        public static bool Fits(HudRect label) => label.Left >= 0f && label.Left + label.Width <= 1f;
+
+        // The tag's anchor over time. A ped's idle animation sways it a centimetre or two every frame, which a
+        // still camera turns into a name that shivers. While the ped only sways, the anchor holds; once it really
+        // moves, it follows within Follow seconds. A real move (spawn, teleport, remount) snaps.
+        public const float SpeedWindow = 0.2f;   // seconds over which "how fast is the ped moving" is averaged
+        public const float Move = 0.45f;         // m/s: slower than this is sway, faster is walking
+        public const float Follow = 0.05f;       // seconds to close the gap once moving
+        public const float Snap = 1.5f;
+        public struct Anchor
+        {
+            public Vec3 Shown;
+            Vec3 _last, _velocity;
+            public Anchor(Vec3 at) { Shown = at; _last = at; _velocity = new Vec3(0f, 0f, 0f); }
+            public void Step(Vec3 target, float dt)
+            {
+                if (dt <= 0f) { _last = target; return; }
+                var speed = new Vec3((target.X - _last.X) / dt, (target.Y - _last.Y) / dt, (target.Z - _last.Z) / dt);
+                _velocity = Vec3.Lerp(_velocity, speed, 1f - (float)Math.Exp(-dt / SpeedWindow));
+                if (Vec3.Distance(Shown, target) > Snap) { Shown = target; _velocity = new Vec3(0f, 0f, 0f); }
+                else if (_velocity.Length > Move) Shown = Vec3.Lerp(Shown, target, 1f - (float)Math.Exp(-dt / Follow));
+                _last = target;
+            }
+        }
     }
 }

@@ -2449,6 +2449,22 @@ static partial class NetTests
         Check(NameTag.Scale(0) == 0.40f && NameTag.Scale(5000) == 0.24f, "size clamped near and far");
         Near(NameTag.Scale(NameTag.Range), 0.24f, "smallest at the range", 0.001f);
         Check(NameTag.Scale(10) > NameTag.Scale(20) && NameTag.Scale(20) > NameTag.Scale(30), "smaller further away");
+        Check(NameTag.Fits(NameTag.Bounds(0.5f, 0.5f, 12, 0.3f, 16f / 9f)), "a name in the middle fits");
+        Check(!NameTag.Fits(NameTag.Bounds(0.98f, 0.5f, 12, 0.3f, 16f / 9f)), "a name at the right edge would break up");
+        Check(!NameTag.Fits(NameTag.Bounds(0.01f, 0.5f, 12, 0.3f, 16f / 9f)), "and at the left edge");
+        var sway = new NameTag.Anchor(new Vec3(0f, 0f, 0f));
+        for (int i = 0; i < 120; i++)
+            sway.Step(new Vec3(0f, 0f, 0.02f * (float)Math.Sin(i * 2 * Math.PI / 60)), 1f / 60f);
+        Check(sway.Shown.X == 0f && sway.Shown.Z == 0f, "idle sway leaves the tag still");
+        var walk = new NameTag.Anchor(new Vec3(0f, 0f, 0f));
+        for (int i = 1; i <= 180; i++) walk.Step(new Vec3(1.4f * i / 60f, 0f, 0f), 1f / 60f);
+        Check(walk.Shown.X > 1.4f * 3f - 0.25f, "walking keeps the tag close behind: " + walk.Shown.X.ToString("0.00"));
+        var tp = new NameTag.Anchor(new Vec3(0f, 0f, 0f));
+        tp.Step(new Vec3(30f, 0f, 0f), 1f / 60f);
+        Check(tp.Shown.X == 30f, "a teleport snaps, no glide");
+        var still = new NameTag.Anchor(new Vec3(5f, 0f, 0f));
+        still.Step(new Vec3(5f, 0f, 0f), 0f);
+        Check(still.Shown.X == 5f, "no frame time, no move");
     }
 
     static void NameTagLevels()
