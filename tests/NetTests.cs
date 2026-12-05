@@ -144,6 +144,7 @@ static partial class NetTests
         Run("mission map: entries, ranges, roles and cutscene names parsed, odd entries dropped; the table has mudtown3", MissionMapParsed);
         Run("mission hits: guests can't hurt mapped allies or bystanders the mission checks the killer of; enemies always", MissionHitRules);
         Run("clock: the host's sleep or time skip goes to the guests at once; the clock running, a pause or a lag doesn't", ClockSkipRules);
+        Run("party down: the game's death waits 8 s of everyone down; anyone up resets it", PartyDownRules);
         Run("relay: a dropped host who prefers hosting gets the role back on rejoin, not on a first join", RelayPreferHostRejoin);
         Run("relay: 4-player stale-slot rebind, lost-host name check, and keepalive roster self-heal", RelayFourPlayerStaleRebind);
         Run("relay: a NAT rebind replaces the old seat (same id and role, no ghost); same-name players on one network still get in", RelayNatRebind);
@@ -4343,6 +4344,18 @@ static partial class NetTests
         Check(!ClockSkip.Jumped(86400 - 5, 10, 500), "midnight passing by itself");
         Check(ClockSkip.Jumped(noon, noon - 3600, 500), "a mission set the hour back");
         Check(!ClockSkip.Jumped(noon, noon - 60, 500), "a small step back (a lag in reading): no skip");
+    }
+
+    static void PartyDownRules()
+    {
+        var e = new EveryoneDown();
+        Check(!e.Tick(true, 0) && e.SecondsLeft(0) == 8, "everyone just went down: wait");
+        Check(!e.Tick(true, 7999), "still inside the grace");
+        Check(e.Tick(true, 8000), "8 s of everyone down: the game's death");
+        var r = new EveryoneDown();
+        r.Tick(true, 0); r.Tick(false, 4000);
+        Check(!r.Tick(true, 9000) && r.SecondsLeft(9000) == 8, "someone got up: the grace starts again");
+        Check(new EveryoneDown().SecondsLeft(0) == -1, "nobody down: no countdown");
     }
 
     static void MissionTapeRecords()
