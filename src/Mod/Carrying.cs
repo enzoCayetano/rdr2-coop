@@ -40,7 +40,7 @@ namespace RDR2Coop.Mod
             {
                 _readMs = now;
                 try { Read(me, mount); }
-                catch (Exception e) { _broken = true; _mine.Clear(); Note("stopped sending what we carry: " + e.Message); return; }
+                catch (Exception e) { _broken = true; _mine.Clear(); CoopScript.LogError("stopped sending what we carry: " + e.Message); Note("stopped sending what we carry: " + e.Message); return; }
             }
             s.Carrying = _what;
             s.CarryKind = _where;
@@ -152,7 +152,7 @@ namespace RDR2Coop.Mod
                 if (_copy == 0) Make(p.Handle, now);
                 else Hold(now);
             }
-            catch (Exception e) { _stop = true; Note("stopped showing a load after an error: " + e.Message); }
+            catch (Exception e) { _stop = true; CoopScript.LogError("stopped showing a load after an error: " + e.Message); Note("stopped showing a load after an error: " + e.Message); }
         }
 
         // puppet: the stand-in itself (the rider, when the load goes on its horse).

@@ -5,6 +5,21 @@ the server's relay.py together with the mod.
 
 ## Unreleased
 
+## 0.10.0-beta.10 (beta, 5 Dec 2026) - protocol 14
+- Logs: the game closing by itself (a crash or a forced quit) is noticed on the next start. The log says the
+  last session didn't close cleanly and an on-screen note points to Save logs. Each game start begins a fresh
+  `RDR2Coop.log` and keeps the last one as `RDR2Coop.prev.log`, which Save logs now zips too. Real errors are
+  tagged `[ERROR]`, so a report's log can be searched for them.
+- Logs: quitting the game normally no longer shows the crash note on the next start. The game raises no Aborted
+  event on a quit, so the note now needs a crash line in the previous session's log; otherwise the log only
+  says, quietly, that the game closed without stopping the mod.
+- Crash trace (from BigCheeseThe3st 0.9.1-beta.7): when the game hits a native fault, the log says which of the
+  mod's steps it was in (`native fault: ... the tick's last steps: ...`), so a crash in the loader's own call
+  can be traced to where it happened. It can also appear for a native error the mod already handles safely.
+- From BigCheeseThe3st 0.9.1-beta.7 too: a missing .NET runtime file of the mod is named on screen, with what to
+  do (run RDR2CoopSetup.exe again), instead of a bare error every few seconds. A malformed shared-world packet
+  can no longer use up memory.
+
 ## 0.10.0-beta.9.1 (beta, 5 Dec 2026) - protocol 14
 - Masks: a raised bandana is detected properly, so a solo masked crime leaves no bounty in your name.
 

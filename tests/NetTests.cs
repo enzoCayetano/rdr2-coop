@@ -62,6 +62,8 @@ static partial class NetTests
         Run("friendly fire: guards, range, and headshot damage scaling", FriendlyFireTests);
         Run("install check: missing or misplaced settings, empty password", InstallCheckTests);
         Run("log bundle: scrubbed logs zipped, settings never", LogBundleTests);
+        Run("log files: one log per game start, the marker tells a crash from a clean stop", LogFilesTests);
+        Run("step trail: the tick's last steps, repeats once with a count", StepTrailTests);
         Run("join address: Playit, Tailscale and IP addresses split, room names left alone", JoinAddressTests);
         Run("mission dialogue: notice round trip, table, cast and states", ConversationTests);
         Run("mission objectives: table, picking, notice and GPS route", ObjectiveTests);
@@ -2849,6 +2851,11 @@ static partial class NetTests
             Check(InstallCheck.Problem(game, true, "", true).Contains("nobody can join"), "host without a password");
             Check(InstallCheck.Problem(game, true, "", false).Contains("Ask the host"), "guest without a password");
             Check(InstallCheck.Problem(null, false, "", false) != null, "no game folder known: still says it");
+            Check(InstallCheck.MissingRuntimeDll("System.Net.Http, Version=4.2.0.0, Culture=neutral") == "System.Net.Http.dll", "the runtime file's name alone");
+            Check(InstallCheck.MissingRuntimeDll("System.Memory") == "System.Memory.dll", "no version attached");
+            Check(InstallCheck.MissingRuntimeDll("Newtonsoft.Json, Version=13") == null, "not one of ours");
+            Check(InstallCheck.MissingRuntimeDll(null) == null, "no name at all");
+            Check(InstallCheck.MissingRuntimeDll("system.x") == null, "case matters, like the exception's own names");
         }
         finally { System.IO.Directory.Delete(game, true); }
     }
@@ -2864,24 +2871,105 @@ static partial class NetTests
             Check(System.IO.Path.GetFileName(zip) == "RDR2Coop-logs-2026-12-01-180509.zip", "file name: " + System.IO.Path.GetFileName(zip));
             Check(LogBundle.Write(game, zip, "hdr") == 0 && !System.IO.File.Exists(zip), "no logs: no zip");
             System.IO.File.WriteAllText(System.IO.Path.Combine(scripts, "RDR2Coop.log"), "joined 203.0.113.7:27460\r\nsettings C:\\Users\\Someone\\x.ini\r\n");
+            System.IO.File.WriteAllText(System.IO.Path.Combine(scripts, "RDR2Coop.prev.log"), "last session joined 198.51.100.9:27460\r\n");
             System.IO.File.WriteAllText(System.IO.Path.Combine(scripts, "RDR2Coop.ini"), "Password=secret");
             System.IO.File.WriteAllText(System.IO.Path.Combine(game, "ScriptHookRDR2.log"), "started");
             using (var open = new System.IO.FileStream(System.IO.Path.Combine(scripts, "RDR2Coop.Host.log"), System.IO.FileMode.Create, System.IO.FileAccess.Write, System.IO.FileShare.Read))
             {
                 var b = System.Text.Encoding.UTF8.GetBytes("host line");
                 open.Write(b, 0, b.Length); open.Flush();   // still open for writing, as the loader keeps it
-                Check(LogBundle.Write(game, zip, "hdr") == 3, "three logs found");
+                Check(LogBundle.Write(game, zip, "hdr") == 4, "four logs found");
             }
             using (var z = System.IO.Compression.ZipFile.OpenRead(zip))
             {
                 var names = z.Entries.Select(e => e.FullName).OrderBy(n => n, StringComparer.Ordinal).ToArray();
-                Check(string.Join(",", names) == "RDR2Coop.Host.log,RDR2Coop.log,README.txt,ScriptHookRDR2.log", "entries: " + string.Join(",", names));
+                Check(string.Join(",", names) == "RDR2Coop.Host.log,RDR2Coop.log,RDR2Coop.prev.log,README.txt,ScriptHookRDR2.log", "entries: " + string.Join(",", names));
                 string mod = new System.IO.StreamReader(z.GetEntry("RDR2Coop.log").Open()).ReadToEnd();
                 Check(!mod.Contains("203.0.113.7") && !mod.Contains("Someone"), "scrubbed: " + mod);
+                string prev = new System.IO.StreamReader(z.GetEntry("RDR2Coop.prev.log").Open()).ReadToEnd();
+                Check(!prev.Contains("198.51.100.9"), "the previous session's log is scrubbed too: " + prev);
                 Check(new System.IO.StreamReader(z.GetEntry("RDR2Coop.Host.log").Open()).ReadToEnd() == "host line", "an open log is read");
             }
         }
         finally { System.IO.Directory.Delete(game, true); }
+    }
+
+    static void StepTrailTests()
+    {
+        Check(new StepTrail(4).Last(3) == "", "no steps yet");
+        var trail = new StepTrail(4);
+        trail.Add("a"); trail.Add("b"); trail.Add("b"); trail.Add("c"); trail.Add("d"); trail.Add("d");
+        Check(trail.Last(10) == "b > c > d x2", "ring keeps the newest 4 (b c d d): " + trail.Last(10));
+        Check(trail.Last(2) == "d x2", "newest 2: " + trail.Last(2));
+        var same = new StepTrail(3);
+        for (int i = 0; i < 5; i++) same.Add("x");
+        Check(same.Last(5) == "x x3", "only the 3 kept are counted: " + same.Last(5));
+    }
+
+    static void LogFilesTests()
+    {
+        string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "rdr2coop-lf-" + Guid.NewGuid().ToString("N"));
+        System.IO.Directory.CreateDirectory(dir);
+        string mod = System.IO.Path.Combine(dir, LogFiles.Mod);
+        string prev = System.IO.Path.Combine(dir, LogFiles.Prev);
+        string marker = System.IO.Path.Combine(dir, LogFiles.Marker);
+        var t0 = new DateTime(2026, 12, 4, 10, 0, 0);
+        try
+        {
+            Check(!LogFiles.BeginGameSession(dir, t0), "first start: no crash");
+            Check(System.IO.File.Exists(marker) && !System.IO.File.Exists(prev), "first start: marker written, nothing to keep");
+            Check(System.IO.File.ReadAllText(marker) == t0.ToString("o"), "marker says when the session started");
+
+            Check(LogFiles.BeginGameSession(dir, t0), "no clean stop meanwhile: the next start is told it crashed");
+
+            LogFiles.CleanStop(dir);
+            Check(!System.IO.File.Exists(marker), "a clean stop removes the marker");
+
+            System.IO.File.WriteAllText(mod, "old session");
+            Check(!LogFiles.BeginGameSession(dir, t0), "a clean stop: no crash");
+            Check(!System.IO.File.Exists(mod) && System.IO.File.ReadAllText(prev) == "old session", "the last log becomes prev");
+
+            System.IO.File.WriteAllText(prev, "older");
+            System.IO.File.WriteAllText(mod, "newer");
+            LogFiles.BeginGameSession(dir, t0);
+            Check(System.IO.File.ReadAllText(prev) == "newer", "an older prev is replaced, not kept");
+
+            LogFiles.CleanStop(dir);
+            System.IO.File.WriteAllText(mod, "keep");
+            LogFiles.Running(dir, t0);
+            Check(System.IO.File.Exists(marker) && System.IO.File.ReadAllText(mod) == "keep", "a reload: marker again, the log is not moved");
+
+            LogFiles.CleanStop(dir);
+            System.IO.File.WriteAllText(prev, "last crash");
+            System.IO.File.Delete(mod);
+            LogFiles.BeginGameSession(dir, t0);
+            Check(System.IO.File.ReadAllText(prev) == "last crash", "no current log: the last prev is left alone");
+
+            LogFiles.CleanStop(dir);
+            using (var locked = new System.IO.FileStream(mod, System.IO.FileMode.Create, System.IO.FileAccess.Write, System.IO.FileShare.Read))
+            {
+                bool crashed = LogFiles.BeginGameSession(dir, t0);
+                Check(!crashed && System.IO.File.Exists(mod), "a log held open elsewhere: no throw, the log stays");
+                Check(System.IO.File.ReadAllText(prev) == "last crash", "a failed rotation keeps the last session's log");
+            }
+
+            string missing = System.IO.Path.Combine(dir, "no-such-folder");
+            Check(!LogFiles.BeginGameSession(missing, t0), "a missing scripts folder: no crash");
+            LogFiles.Running(missing, t0);
+            LogFiles.CleanStop(missing);
+
+            // A normal quit raises no Aborted, so the marker survives; the previous log's tail has no crash line.
+            Check(!LogFiles.CrashInTail("2026-12-05 02:55:53 menu: opened (66 rows)\r\n2026-12-05 02:56:10 link: last 60 s"), "a normal quit: no crash");
+            Check(!LogFiles.CrashInTail(""), "no log to read: no crash");
+            Check(LogFiles.CrashInTail("[ERROR] native fault: SEHException (External component)"), "a native fault: crash");
+            Check(LogFiles.CrashInTail("Caught fatal unhandled exception: System.AccessViolationException"), "a fatal exception: crash");
+            string tailLog = System.IO.Path.Combine(dir, "tail.log");
+            System.IO.File.WriteAllText(tailLog, new string('x', 9000) + "THE END");
+            string tail = LogFiles.ReadTail(tailLog, 4096);
+            Check(tail.Length == 4096 && tail.EndsWith("THE END"), "the tail is the file's end, cut to maxBytes");
+            Check(LogFiles.ReadTail(System.IO.Path.Combine(dir, "nope.log"), 4096) == "", "no file: an empty tail");
+        }
+        finally { System.IO.Directory.Delete(dir, true); }
     }
 
     static void FriendlyFireTests()
@@ -4254,6 +4342,7 @@ static partial class NetTests
               && merged[12106 - WorldLayout.First] == host[12106 - WorldLayout.First] && merged[4324 - WorldLayout.First] == host[4324 - WorldLayout.First],
               "merge: honor and outfits are the guest's, mission data and camp the host's");
         Check(WorldShare.Unpack(WorldShare.Pack(new ulong[10])) == null, "a blob of the wrong size is refused");
+        Check(WorldShare.Unpack(WorldShare.Pack(new ulong[WorldLayout.Total * 64])) == null, "a blob that inflates far past the size is refused (stops reading)");
     }
 
     static void WorldShareDiffs()

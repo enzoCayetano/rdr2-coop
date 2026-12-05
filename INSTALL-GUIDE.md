@@ -289,7 +289,7 @@ On a Deck, **Steam + X** opens its keyboard for addresses, passwords and chat.)*
 - **Friend is stuck in the snow / Colter:**
   The friend loaded a Chapter 1 save. Have the friend load a save from **Chapter 2 or later**, then join again.
 - **Still stuck?**
-  Press **`F10` twice** -> **More** -> **Save logs to the Desktop**. That creates a zip with your logs (`scripts\RDR2Coop.log`, `RDR2Coop.Host.log`, `RDR2Coop.Core.log`). Open an issue at https://github.com/enzoCayetano/rdr2-coop/issues and attach that zip.
+  Press **`F10` twice** -> **More** -> **Save logs to the Desktop**. That creates a zip with your logs (`scripts\RDR2Coop.log`, `RDR2Coop.Host.log`, `RDR2Coop.Core.log`, and `RDR2Coop.prev.log` for the game before this one when the game closed by itself). A game that closes by itself is noticed on the next start, with an on-screen note pointing to this. Open an issue at https://github.com/enzoCayetano/rdr2-coop/issues and attach that zip.
 
 ---
 

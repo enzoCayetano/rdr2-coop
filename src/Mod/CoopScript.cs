@@ -166,6 +166,7 @@ namespace RDR2Coop.Mod
         int _sendEveryMs = 33, _smoothingMs = 70;
         uint _seq;
         long _lastSendMs, _lastTickMs;
+        bool _lastSessionCrashed, _lastSessionWasQuit;
 
         public CoopScript()
         {
@@ -174,11 +175,30 @@ namespace RDR2Coop.Mod
             Tick += OnTick;
             KeyDown += OnKeyDown;
             Aborted += OnAborted;
+            AppDomain.CurrentDomain.FirstChanceException += OnFirstChance;
             _party.Paid += _cards.Paid;   // a guest's share of the mission money is the card's money, per guest
 
+            // A game start rotates the log and notices a crash; a reload (updater, Insert) only re-marks, so one
+            // game keeps one log. The AppDomain outlives the scripts (like rdr2coop.updatedTo in Updater.cs).
+            if (AppDomain.CurrentDomain.GetData("rdr2coop.logSession") == null)
+            {
+                AppDomain.CurrentDomain.SetData("rdr2coop.logSession", "1");
+                _lastSessionCrashed = LogFiles.BeginGameSession("scripts", DateTime.Now);
+                // Quitting the game raises no Aborted, so the marker also survives a normal quit. Only call it a crash
+                // when the previous log's tail has a crash line; otherwise say so quietly in the log, no on-screen note.
+                if (_lastSessionCrashed && !LogFiles.CrashInTail(LogFiles.ReadTail(Path.Combine("scripts", LogFiles.Prev), 8192)))
+                {
+                    _lastSessionCrashed = false;
+                    _lastSessionWasQuit = true;
+                }
+            }
+            else LogFiles.Running("scripts", DateTime.Now);
+
             Log($"RDR2 Co-op (enzoCayetano fork) {BuildInfo.Version} (protocol {Protocol.Version}), ScriptHookRDR2DotNet {typeof(Script).Assembly.GetName().Version}, {Environment.OSVersion}");
+            if (_lastSessionCrashed) Log("[ERROR] the last game session didn't close cleanly (crash or forced quit?); its log is RDR2Coop.prev.log (RDR2Coop.log if it couldn't be moved)");
+            else if (_lastSessionWasQuit) Log("last session: the game closed without stopping the mod and its log has no crash line (a normal quit?)");
             try { Start(); }
-            catch (Exception e) { Log("start failed: " + e); _status = "Co-op couldn't start: " + e.Message + " (details in scripts\\RDR2Coop.log)"; }
+            catch (Exception e) { LogError("start failed: " + e); _status = "Co-op couldn't start: " + e.Message + " (details in scripts\\RDR2Coop.log)"; }
         }
 
         // Read at start and after each change in F10 > Settings; a running session keeps what it joined with.
@@ -474,7 +494,7 @@ namespace RDR2Coop.Mod
                 Say(n == 0 ? "Co-op: no logs to save yet"
                     : "Co-op: logs saved to " + (desktop ? "your Desktop" : "the game's scripts folder") + " as " + Path.GetFileName(zip));
             }
-            catch (Exception e) { Log("saving the logs failed: " + e); Say("Co-op: couldn't save the logs (" + e.Message + ")"); }
+            catch (Exception e) { LogError("saving the logs failed: " + e); Say("Co-op: couldn't save the logs (" + e.Message + ")"); }
         }
 
         static bool Resolves(string host)
@@ -886,6 +906,11 @@ namespace RDR2Coop.Mod
             try
             {
                 _logs?.Tick(_clock.ElapsedMilliseconds);
+                if (_lastSessionCrashed)
+                {
+                    _lastSessionCrashed = false;   // once, on the first tick: the feed is ready here, not in the constructor
+                    Say("Co-op: the game didn't close normally last time. If it crashed, press F10 twice > More > Save logs to the Desktop and attach the zip to an issue.", standing: true);
+                }
                 PosseHud.BeginFrame();
                 PartyList.BeginFrame();
                 HitMarker.Draw();
@@ -924,8 +949,16 @@ namespace RDR2Coop.Mod
             if (key == _lastError && now - _lastErrorMs < 60000) return;   // the same error every tick: once a minute
             _lastError = key;
             _lastErrorMs = now;
-            Log("error in the tick: " + ex);
-            Say("Co-op error: " + key + " (details in scripts\\RDR2Coop.log)");
+            LogError("error in the tick: " + ex);
+            string dll = ex is FileNotFoundException missing ? InstallCheck.MissingRuntimeDll(missing.FileName) : null;
+            if (dll != null)
+            {
+                // A file of the mod's own .NET runtime is gone (an unfinished copy or an antivirus): joining a host's
+                // world then fails every tick. Say what to do instead of the bare error (from BigCheese's beta.7).
+                LogError($"install: {dll} is missing from the mod's files (RDR2Coop\\runtime): reinstall needed");
+                Say($"Co-op: the mod's files are incomplete ({dll} is missing; an antivirus or an unfinished copy?). Run RDR2CoopSetup.exe again or copy the whole RDR2Coop folder from the zip, then restart the game.");
+            }
+            else Say("Co-op error: " + key + " (details in scripts\\RDR2Coop.log)");
             _logs?.OnError(now);
         }
 
@@ -2079,6 +2112,14 @@ namespace RDR2Coop.Mod
 
         void OnAborted(object sender, EventArgs e)
         {
+            AppDomain.CurrentDomain.FirstChanceException -= OnFirstChance;   // Insert loads a new copy of the mod: one trail each
+            // The marker goes even when a cleanup step throws: the game isn't crashing just because we are.
+            try { Cleanup(); }
+            finally { LogFiles.CleanStop("scripts"); }
+        }
+
+        void Cleanup()
+        {
             NativePrompt.DeleteAll();   // a reload never leaves a button prompt on screen
             if (_down != null && _down.IsDown) _down.GetUp(null, "co-op stopped");   // first, so a failure later can't leave the picture faded
             PauseAll.Stop();         // a reload during a partner's pause must not keep the game slow
@@ -2293,12 +2334,34 @@ namespace RDR2Coop.Mod
         static int _traceUntil;
         internal static void Trace(string step)
         {
+            Steps.Add(step);
             if (TraceOn && Environment.TickCount - _traceUntil < 0) Log("trace " + step);
         }
 
         internal static void StartTrace() => _traceUntil = Environment.TickCount + 20000;
 
+        // Always on (from BigCheeseThe3st/rdr2-coop 0.9.1-beta.7): the tick's last steps, written when a native call
+        // faults. The loader's "Caught fatal unhandled exception: SEHException ... NativeCall ... DoTick" names no step
+        // of ours. Says "native fault", not "crash": a fault we catch safely fires the same hook.
+        internal static readonly StepTrail Steps = new StepTrail(48);
+        static int _faultLoggedAt = int.MinValue;
+        static void OnFirstChance(object sender, System.Runtime.ExceptionServices.FirstChanceExceptionEventArgs e)
+        {
+            try
+            {
+                var ex = e.Exception;
+                if (!(ex is System.Runtime.InteropServices.SEHException || ex is AccessViolationException)) return;
+                if (Environment.TickCount - _faultLoggedAt < 60000) return;   // once a minute
+                _faultLoggedAt = Environment.TickCount;
+                LogError($"native fault: {ex.GetType().Name} ({ex.Message}); the tick's last steps: {Steps.Last(24)}");
+            }
+            catch (Exception) { }   // a log that throws must not fault the game again
+        }
+
         static readonly object LogLock = new object();   // the server and UPnP threads log too
+
+        /// <summary>A real error (a bug, a crash, a feature giving up): tagged so a report's log can be searched for it.</summary>
+        internal static void LogError(string line) => Log("[ERROR] " + line);
 
         internal static void Log(string line)
         {
