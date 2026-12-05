@@ -50,6 +50,8 @@ namespace RDR2Coop.Mod
         public static bool OwnMissionsAsGuest = false;   // a guest's own story missions still start (normally blocked: MissionBlock)
         public static bool Explosions = true;   // dynamite and fire reach the game that owns the area
         public static bool Law = true;          // crimes count for the player who did them
+        public static bool LawFilesCheck = true; // warn when a partner's law mods differ
+        public static bool Masks = true;        // a masked crime books an unknown suspect
         public static bool SharedLaw;
         public static bool SharedLoot = true;
         public static bool CompanionAppearance = false;   // off by default here: it needs a two-PC check first
@@ -75,7 +77,7 @@ namespace RDR2Coop.Mod
         public static void Load(Ini ini)
         {
             Markers = On(ini, "Markers"); MissionSteps = On(ini, "MissionSteps"); OwnMissionsAsGuest = ini.Get("Gameplay", "OwnMissionsAsGuest", "No").Trim().Equals("Yes", System.StringComparison.OrdinalIgnoreCase); Explosions = On(ini, "Explosions");
-            Law = On(ini, "Law"); Doors = On(ini, "Doors"); Trains = On(ini, "Trains"); MiniGames = On(ini, "MiniGames");
+            Law = On(ini, "Law"); LawFilesCheck = On(ini, "LawFilesCheck"); Masks = On(ini, "Masks"); Doors = On(ini, "Doors"); Trains = On(ini, "Trains"); MiniGames = On(ini, "MiniGames");
             SharedLaw = ini.Get("Gameplay", "SharedLaw", "No").Trim().Equals("Yes", StringComparison.OrdinalIgnoreCase);
             SharedLoot = On(ini, "SharedLoot");
             CompanionAppearance = ini.Get("Gameplay", "CompanionAppearance", "No").Trim().StartsWith("y", StringComparison.OrdinalIgnoreCase);

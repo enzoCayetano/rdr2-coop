@@ -43,6 +43,8 @@ namespace RDR2Coop.Mod
             T("Gameplay", "Lasso", "Shared lasso", "A lassoed NPC shows on the rope in every game.", true, false),
             T("Gameplay", "Talk", "Shared NPC talk", "Greeting, antagonizing or defusing an NPC reaches the real one.", true, false),
             T("Gameplay", "Law", "Crimes count for who did them", "The law goes after the player who did it.", true, false),
+            T("Gameplay", "LawFilesCheck", "Warn when law mods differ", "Say so when a partner's law files (Crime and Law Rebalance, our tuning) don't match yours.", true, false),
+            T("Gameplay", "Masks", "Masks hide who you are", "A masked crime is booked as an unknown suspect: no bounty on your name, unless someone sees you take the mask off.", true, false),
             T("Gameplay", "Doors", "Shared doors", "Doors and broken things match.", true, false),
             T("Gameplay", "Trains", "Shared trains", "Trains players drive, and ones the mod didn't know.", true, false),
             T("Gameplay", "MiniGames", "Step back for mini-games", "Co-op stands back while you play poker, fish, bathe and the like.", true, false),

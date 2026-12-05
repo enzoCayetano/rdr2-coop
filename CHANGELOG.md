@@ -4,6 +4,12 @@ Servers and players must run the same protocol version; when it changes, update
 the server's relay.py together with the mod.
 
 ## Unreleased
+- Masks: a raised bandana is detected properly, so a solo masked crime leaves no bounty in your name.
+
+## 0.10.0-beta.9 (beta, 5 Dec 2026) - protocol 14
+- Law overhaul: the installer checks for Lenny's Mod Loader and Crime and Law Rebalance, adds tuned law values, and warns when a partner's law files differ ([Gameplay] LawFilesCheck).
+- Masks hide who you are: a masked crime leaves no bounty in your name, unless a witness sees you take the mask off at the scene ([Gameplay] Masks).
+- A mask in town draws a lawman's warning; a witness who sees you take the mask off gives the crime to you.
 
 ## 0.10.0-beta.8.3 (beta, 5 Dec 2026) - protocol 14
 - No game changes: a new version number is now loaded into the game and checked there.

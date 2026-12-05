@@ -18,6 +18,7 @@
     <Reference Include="System.IO.Compression.FileSystem" />
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Numerics" />
+    <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../../src/Net/UpdateCheck.cs" />   <!-- version order: never put an older mod over a newer one -->

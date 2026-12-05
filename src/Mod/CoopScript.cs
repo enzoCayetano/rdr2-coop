@@ -74,6 +74,7 @@ namespace RDR2Coop.Mod
         Keys _browserKey;          // None: the status key pressed twice opens the browser
         int _lastStatusKey;
         string _iniPath, _name = "", _password = "";
+        string _lawTag;   // LawFiles.Tag of the law mods at startup, told to partners in Build
         LogSender _logs;   // beta builds: opt-in log uploads (Net/LogShare.cs)
         bool _preferHost;
         // Our own server's settings, kept for "Host your own game here" after joining someone else's.
@@ -146,7 +147,8 @@ namespace RDR2Coop.Mod
         readonly GamePoker _gamePoker = new GamePoker();   // guests in card players' seats at the game's own poker
         readonly Waypoints _waypoints = new Waypoints();
         readonly Explosions _explosions = new Explosions();
-        readonly LawSync _law = new LawSync();
+        readonly Disguise _disguise = new Disguise();
+        readonly LawSync _law;
         readonly DoorSync _doors = new DoorSync();
         readonly Campfires _campfires = new Campfires();
         readonly HorseStow _horseStow = new HorseStow();
@@ -167,6 +169,7 @@ namespace RDR2Coop.Mod
 
         public CoopScript()
         {
+            _law = new LawSync(_disguise);
             Interval = 0;
             Tick += OnTick;
             KeyDown += OnKeyDown;
@@ -204,6 +207,8 @@ namespace RDR2Coop.Mod
             // answer, /act/support through DeveloperQuery); TestBridge's own HttpListener isn't started so the two never fight for the port.
             _iniPath = iniPath;
             LoadHosting(ini);
+            try { _lawTag = LawFiles.Tag(LawFiles.Read(Path.Combine(ScriptMemory.GameDir(), "lml"))); }
+            catch (Exception e) { _lawTag = LawFiles.None; Log("law: file check skipped: " + e.Message); }
             DevInit(ini);   // testing: the dev bridge and watchdog (CoopScript.Dev.cs), off unless asked for
             string server = ini.Get("Coop", "Server", "127.0.0.1");
             int port = ini.Get("Coop", "Port", ServerLink.DefaultPort);
@@ -388,7 +393,10 @@ namespace RDR2Coop.Mod
                 $"prefer host {_preferHost}, send {sendHz} Hz, world {worldHz} Hz, smoothing {_smoothingMs} ms, retask {Peds.RetaskEveryMs} ms");
             if (password.Length == 0) Log("no Password set in RDR2Coop.ini; the server will refuse us");
             _installNote = InstallCheck.Problem(ScriptMemory.GameDir(), File.Exists(iniPath), password, runServer, (_statusKey == Keys.None ? Keys.F10 : _statusKey).ToString());
+            string lawProblem = InstallCheck.LawProblem(ScriptMemory.GameDir());
+            if (lawProblem != null) Log("install check: " + lawProblem);
             if (_installNote != null) { Log("install check: " + _installNote); _installNoteLeft = 2; }
+            else if (lawProblem != null) { _installNote = lawProblem; _installNoteLeft = 1; }   // the law overhaul is optional: say it once
             try
             {
                 string gameDir = Path.GetDirectoryName(Process.GetCurrentProcess().MainModule.FileName), shr = Path.Combine(gameDir, "ScriptHookRDR2.dll");
@@ -496,7 +504,7 @@ namespace RDR2Coop.Mod
         void Connect(string server, int port, string password)
         {
             Punch.Log = Log;
-            _link = new ServerLink(_name, _preferHost, password, server, port) { Build = BuildInfo.Version + " " + LogSender.Build };
+            _link = new ServerLink(_name, _preferHost, password, server, port) { Build = BuildInfo.Version + " " + LogSender.Build + (_lawTag != null && _lawTag != "law:none" ? " " + _lawTag : "") };
 
             _link.Joined += () =>
             {
@@ -688,6 +696,7 @@ namespace RDR2Coop.Mod
             _horseStow.Clear();
             _tackle.Clear();
             _law.Clear();
+            _disguise.Disable();
             _support.Clear();
             _posseTravel.Clear();
             _jobs.Clear();
@@ -802,6 +811,7 @@ namespace RDR2Coop.Mod
 
         // Once per player and version: a guest hears about the host's version, the host about each guest's.
         readonly HashSet<string> _versionSaid = new HashSet<string>();
+        readonly HashSet<byte> _lawVersionSaid = new HashSet<byte>();
         void WarnOtherVersions()
         {
             foreach (var e in _link.Roster)
@@ -810,9 +820,20 @@ namespace RDR2Coop.Mod
                 bool theyHost = e.Id == _link.HostId;
                 if (!theyHost && !_link.IAmHost) continue;   // guests: only the host's version decides what we see
                 string note = ConnectHelp.VersionNote(BuildInfo.Version, e.Build, e.Name, theyHost);
-                if (note == null || !_versionSaid.Add(e.Id + "/" + (e.Build ?? "?"))) continue;
-                Log($"version: {e.Name} (id {e.Id}) runs {(e.Build == null ? "a build older than 0.9.0-beta.19 (no versions in the roster)" : e.Build.Length == 0 ? "a build older than 0.9.0-beta.7" : e.Build)}; we run {BuildInfo.Version}");
-                Say(note);
+                if (note != null && _versionSaid.Add(e.Id + "/" + (e.Build ?? "?")))
+                {
+                    Log($"version: {e.Name} (id {e.Id}) runs {(e.Build == null ? "a build older than 0.9.0-beta.19 (no versions in the roster)" : e.Build.Length == 0 ? "a build older than 0.9.0-beta.7" : e.Build)}; we run {BuildInfo.Version}");
+                    Say(note);
+                }
+
+                string theirs = LawFiles.TagIn(e.Build);
+                if (Sync.LawFilesCheck && LawFiles.Differs(_lawTag, theirs) && _lawVersionSaid.Add(e.Id))
+                {
+                    Log($"law files: {e.Name} (id {e.Id}) runs {theirs}; we run {_lawTag}");
+                    string name = e.Name ?? "?";
+                    if (name.Length > 20) name = name.Substring(0, 20);   // subtitles cut off long lines
+                    Say($"Co-op: {name}'s law mods differ from yours, so crimes can play out differently. Both install Crime and Law Rebalance and run RDR2CoopSetup.exe again.");
+                }
             }
         }
 
@@ -1420,6 +1441,7 @@ namespace RDR2Coop.Mod
             }
             _law.SharedTick(_link, owner, bubble || owner == myId, _down.IsDown, PossePeer, now);
             _law.FollowerTick(!bubble && owner != myId, now);   // another game's area: its owner judges our crimes there
+            _disguise.Tick(now);
             CheckFriendlyFireLanded(me, now);
             Trace("tick: explosions");
             _explosions.Tick(_link, me, owner, puppets, id => _remotes.TryGetValue(id, out var x) && x.HasLast ? x.Last : (PlayerState?)null, now);
@@ -2087,6 +2109,7 @@ namespace RDR2Coop.Mod
             _posseTravel.Clear();
             _jobs.Clear();
             _law.Clear();
+            _disguise.Disable();
             _loot.Clear();
             _localState = null;
             _assist?.Clear();

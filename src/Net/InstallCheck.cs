@@ -25,5 +25,16 @@ namespace RDR2Coop.Net
                     : $"Co-op: no room password set. Ask the host for it, then press {key}, pick their game and type it (or run RDR2CoopSetup.exe).";
             return null;
         }
+
+        const string LawOff = "Co-op: law overhaul off. It needs Lenny's Mod Loader and Crime and Law Rebalance; see INSTALL-GUIDE.md, then run RDR2CoopSetup.exe again.";
+
+        /// <summary>The law overhaul's missing pieces, or null when the loader and both law mods are in place.</summary>
+        public static string LawProblem(string gameDir)
+        {
+            if (gameDir == null) return LawOff;
+            foreach (var rel in new[] { "vfs.asi", Path.Combine("lml", "crime_law", "install.xml"), Path.Combine("lml", "rdr2coop_law", "install.xml") })
+                if (!File.Exists(Path.Combine(gameDir, rel))) return LawOff;
+            return null;
+        }
     }
 }
