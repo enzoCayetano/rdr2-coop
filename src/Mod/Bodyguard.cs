@@ -28,6 +28,8 @@ namespace RDR2Coop.Mod
         uint _model;
         bool _hiring, _leaving, _dead, _combatOn = true;
         long _hireAt = -1, _leftAt, _diedAt, _lastTask, _lastGuard, _lastSeat, _lastFight, _lastHealth = -1;
+        long _engagedUntil, _loggedFightAt = -10000;
+        int _loggedFightTarget;
         long _cooldownUntil, _now, _lastAimMs = -1;
         int _lastAim;
         BodyguardOrder _order = BodyguardOrder.Follow;
@@ -206,16 +208,16 @@ namespace RDR2Coop.Mod
                 && !PED.IS_PED_GROUP_MEMBER(_ped, group, false))
                 PED.SET_PED_AS_GROUP_MEMBER(_ped, group);   // the game's follow and combat data live in the group
 
-            TickFight(now);
+            bool fighting = TickFight(now);
             switch (_order)
             {
                 case BodyguardOrder.Mount:
                     if (!Peds.Exists(_horse)) { CoopScript.Say("Your bodyguard has no horse."); Order(BodyguardOrder.Follow); return; }
                     if (!PED.IS_PED_ON_MOUNT(_ped)) PED.SET_PED_ONTO_MOUNT(_ped, _horse, -1, true);
-                    Follow(3f, now);
+                    if (!fighting) Follow(3f, now);
                     break;
                 case BodyguardOrder.Hold:
-                    if (!PED.IS_PED_IN_COMBAT(_ped, 0) && now - _lastGuard > 5000)
+                    if (!fighting && !PED.IS_PED_IN_COMBAT(_ped, 0) && now - _lastGuard > 5000)
                     {
                         _lastGuard = now;
                         TASK.TASK_GUARD_CURRENT_POSITION(_ped, 4f, 8f, false);
@@ -226,17 +228,17 @@ namespace RDR2Coop.Mod
                     if (!PED.IS_PED_IN_COMBAT(_ped, _target)) TASK.TASK_COMBAT_PED(_ped, _target, 0, 16);
                     break;
                 default:
-                    Follow(_order == BodyguardOrder.Close ? 2f : 3.5f, now);
+                    if (!fighting) Follow(_order == BodyguardOrder.Close ? 2f : 3.5f, now);
                     break;
             }
         }
 
         // The group alone doesn't make him defend us (seen in game, 4 Dec: it stood by while we were shot), so:
         // anyone near who fights us or aims at us is his fight. Attack orders pick their own man.
-        void TickFight(long now)
+        bool TickFight(long now)
         {
-            if (_order == BodyguardOrder.Attack || !_hold.MayEngage || PED.IS_PED_IN_COMBAT(_ped, 0)) return;
-            if (now - _lastFight < TaskEveryMs) return;
+            if (_order == BodyguardOrder.Attack || !_hold.MayEngage || PED.IS_PED_IN_COMBAT(_ped, 0)) return false;
+            if (now - _lastFight < TaskEveryMs) return false;
             _lastFight = now;
 
             int myPed = PLAYER.PLAYER_PED_ID();
@@ -246,12 +248,20 @@ namespace RDR2Coop.Mod
                 if (PED.GET_CURRENT_TARGET_FOR_PED(h) != myPed && !PED.IS_PED_IN_COMBAT(h, myPed)) continue;
                 if (Peds.Ours.Contains(h) || !MayTarget(h)) continue;
                 TASK.TASK_COMBAT_PED(_ped, h, 0, 16);
-                return;
+                _engagedUntil = now + 3000;   // the follow order waits: issued in the same tick, it would cancel this
+                if (h != _loggedFightTarget || now - _loggedFightAt > 10000)
+                {
+                    _loggedFightTarget = h; _loggedFightAt = now;
+                    CoopScript.Log($"bodyguard: engaging {h}, who is fighting the player");
+                }
+                return true;
             }
+            return false;
         }
 
         void Follow(float offset, long now)
         {
+            if (now < _engagedUntil) return;   // a combat order was just given: follow would cancel it
             if (PED.IS_PED_IN_COMBAT(_ped, 0)) return;   // mid-fight: don't reset the combat task
             if (now - _lastTask < TaskEveryMs) return;
             _lastTask = now;
