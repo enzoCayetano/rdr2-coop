@@ -12,8 +12,18 @@ namespace RDR2Coop.Mod
     {
         public static bool Enabled = true;   // [Convenience] Controller
         public static bool InUse { get; private set; }   // set once per tick: the pad is the hand on the controls
+        public static string MenuCombo { get; private set; } = "RB+Y";   // the selected combo, for the hints
 
-        readonly PadMap _map = new PadMap();
+        PadMap _map = new PadMap();
+
+        /// <summary>[Convenience] ControllerMenu: the buttons held together to open the menu.</summary>
+        public void SetMenuCombo(string iniText)
+        {
+            PadButton combo = PadMap.ParseCombo(iniText, out bool ok);
+            MenuCombo = combo.ToString().Replace(", ", "+");
+            _map = new PadMap(combo);
+            if (!ok) CoopScript.Log($"controller: menu combo '{iniText}' not understood, using {MenuCombo}");
+        }
 
         /// <summary>Once a tick. key: the key this press would have been; openMenu: the menu's own toggle.</summary>
         public void Tick(PadContext context, long nowMs, Action<Keys> key, Action openMenu)

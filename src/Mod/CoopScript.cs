@@ -337,6 +337,7 @@ namespace RDR2Coop.Mod
                 Sync.Load(fresh);
                 Extras.Load(fresh);
                 PadInput.Enabled = SettingsTab.IsOn(fresh.Get("Convenience", "Controller", ""), true);
+                _pad.SetMenuCombo(fresh.Get("Convenience", "ControllerMenu", "RB+Y"));
                 Games.Load(fresh);
                 PosseHudSettings.Load(fresh);
                 Punch.Enabled = !fresh.Get("Coop", "HolePunch", "Yes").StartsWith("n", StringComparison.OrdinalIgnoreCase);
@@ -367,6 +368,7 @@ namespace RDR2Coop.Mod
             Sync.Load(ini);
             Extras.Load(ini);
             PadInput.Enabled = SettingsTab.IsOn(ini.Get("Convenience", "Controller", ""), true);
+            _pad.SetMenuCombo(ini.Get("Convenience", "ControllerMenu", "RB+Y"));
             Games.Load(ini);
             TraceOn = ini.Get("Testing", "TraceJoins", "No").StartsWith("y", StringComparison.OrdinalIgnoreCase);
 
@@ -1921,9 +1923,9 @@ namespace RDR2Coop.Mod
                 // The panel shows who's here and how friends join; the note stays short so nothing on screen is cut.
                 Log((_byNameNote != null ? _byNameNote + " | " : "") + $"Co-op {BuildInfo.Version}: {_link.State} | players: {players} | this area: {area} | NPC copies: {_mirror.Count} | {_party.Status}" +
                     (_builtIn != null ? " | " + _builtIn.Status + (join is string fj ? " | " + fj : "") : "") + (_updater?.StatusNote is string us ? " | " + us : "") +
-                    (_browserKey == Keys.None ? PadInput.Label($" | {_statusKey} again: server browser", " | hold D-pad Up again: server browser") : "") + (_logs?.Status(_clock.ElapsedMilliseconds) is string ls ? " | " + ls : ""));
+                    (_browserKey == Keys.None ? PadInput.Label($" | {_statusKey} again: server browser", $" | hold {PadInput.MenuCombo} again: server browser") : "") + (_logs?.Status(_clock.ElapsedMilliseconds) is string ls ? " | " + ls : ""));
                 if (_byNameNote != null) Say(_byNameNote);
-                Say($"Co-op {BuildInfo.Version}: {_link.State}" + (_browserKey == Keys.None ? PadInput.Label($" | {_statusKey} again: co-op menu", " | hold D-pad Up again: co-op menu") : ""));
+                Say($"Co-op {BuildInfo.Version}: {_link.State}" + (_browserKey == Keys.None ? PadInput.Label($" | {_statusKey} again: co-op menu", $" | hold {PadInput.MenuCombo} again: co-op menu") : ""));
                 // The panel can't show the address when it's off or the link is down: each becomes its own note instead.
                 if (join != null && (!Extras.PartyList || _link.State != LinkState.Connected))
                     foreach (var part in join.Split(new[] { " or " }, StringSplitOptions.None)) Say(part);
