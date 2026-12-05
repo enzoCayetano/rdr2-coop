@@ -143,6 +143,7 @@ static partial class NetTests
         Run("cutscene cast: complete cast bound, incomplete non-host cast falls back to native actors and suppresses copies", CutsceneCastPlan);
         Run("mission map: entries, ranges, roles and cutscene names parsed, odd entries dropped; the table has mudtown3", MissionMapParsed);
         Run("mission hits: guests can't hurt mapped allies or bystanders the mission checks the killer of; enemies always", MissionHitRules);
+        Run("clock: the host's sleep or time skip goes to the guests at once; the clock running, a pause or a lag doesn't", ClockSkipRules);
         Run("relay: a dropped host who prefers hosting gets the role back on rejoin, not on a first join", RelayPreferHostRejoin);
         Run("relay: 4-player stale-slot rebind, lost-host name check, and keepalive roster self-heal", RelayFourPlayerStaleRebind);
         Run("relay: a NAT rebind replaces the old seat (same id and role, no ghost); same-name players on one network still get in", RelayNatRebind);
@@ -4329,6 +4330,19 @@ static partial class NetTests
         Check(mob1 != null && mob1.Exists(s => s.Start == 299 && MissionHit.ByMap(s.Role, false) == true), "the table: mob1 slot 299 is protected");
         var mud3 = MissionMap.Slots("mudtown3");
         Check(mud3 != null && mud3.Exists(s => s.Start == 218 && MissionHit.ByMap(s.Role, false) == false), "the table: mudtown3's duellist is fair game");
+    }
+
+    static void ClockSkipRules()
+    {
+        int noon = 12 * 3600;
+        Check(!ClockSkip.Jumped(noon, noon + 15, 500), "half a second: 15 game seconds on");
+        Check(!ClockSkip.Jumped(noon, noon, 60000), "a paused game or a mission holding the clock: no skip");
+        Check(!ClockSkip.Jumped(noon, noon + 300, 10000), "a lag: 10 s between readings, 5 game minutes on");
+        Check(ClockSkip.Jumped(noon, noon + 8 * 3600, 500), "slept 8 hours");
+        Check(ClockSkip.Jumped(22 * 3600, 6 * 3600, 500), "slept through midnight");
+        Check(!ClockSkip.Jumped(86400 - 5, 10, 500), "midnight passing by itself");
+        Check(ClockSkip.Jumped(noon, noon - 3600, 500), "a mission set the hour back");
+        Check(!ClockSkip.Jumped(noon, noon - 60, 500), "a small step back (a lag in reading): no skip");
     }
 
     static void MissionTapeRecords()
