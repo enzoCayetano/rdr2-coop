@@ -4,6 +4,14 @@ Servers and players must run the same protocol version; when it changes, update
 the server's relay.py together with the mod.
 
 ## Unreleased
+- A bodyguard for a player with nobody else in their game: hire him from the co-op menu (or
+  `[Keys] Bodyguard`), and he follows on foot or horseback, fights whoever fights you and takes
+  cover. The orders are follow, hold this spot, attack my target, stay close, mount up and
+  dismiss. In story missions he holds fire until you start the fight and never targets a known
+  mission ally; he never takes a wagon, boat or train seat. He leaves, and is removed, when a
+  partner joins, and can be hired again after a minute once he dies. `[Gameplay] Bodyguard=No`
+  turns him off. The rules are unit tested; the in-game checks (follow, cover, missions, the
+  leave on join) have not been done yet.
 - Joining a partner mid-mission is safe again: a guest whose own save is in a story mission (a chapter 1 save,
   or one saved mid-mission) is not moved until that mission has ended, so being brought to the host can't fail
   them for leaving it. F9 waits too, and a guest whose mission keeps starting again is told to rejoin from a
