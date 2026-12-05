@@ -11,7 +11,7 @@ namespace RDR2Coop.Net
         public float? Health;
         public PosseCondition Condition;
 
-        static string Plain(string text, int limit)
+        internal static string Plain(string text, int limit)
         {
             string clean = new string(NameTag.Clean(text).Where(c => !char.IsControl(c) && c != '~' && c != '<' && c != '>').ToArray()).Trim();
             return clean.Length <= limit ? clean : clean.Substring(0, limit - 1) + "…";

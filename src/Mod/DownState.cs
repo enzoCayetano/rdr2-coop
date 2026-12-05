@@ -1,13 +1,13 @@
 // Going down instead of dying while partners are in the session (the author, 26 Oct: the death screen counts as a
 // cutscene and the game's respawn looked like an automatic revive; "suppress that until all party members are
-// dead"). Host and guests alike: low health puts us on the ground (safe, unable to act) until a partner revives us
+// dead"). Host and guests alike: low health puts us on the ground (safe, unable to act but free to look around) until a partner revives us
 // (F7 next to us) or no armed enemy near has fought for 10 s (a fist fight never ends while a brawler swings at
 // whoever is down), then we get up (next to the area's owner when we were in
 // their area). If the game kills us anyway (a one-shot kill, a fall, fire), its respawn and death camera are held
 // back and we're brought back where we fell, down. Only when every partner is down too, or nobody revives us in
 // 3 min, does the game's own death happen (a story mission fails, the game respawns us). The 10 s doesn't count
-// while the area's owner is in a cutscene or loading, and a down player whose controls something else hands back
-// (the mission party showing us after a cutscene) is put down again.
+// while the area's owner is in a cutscene or loading, and while down our inputs are blocked each tick so the camera
+// stays ours.
 using RDR2;
 using RDR2.Math;
 using RDR2.Native;
@@ -19,7 +19,7 @@ namespace RDR2Coop.Mod
     {
         const float DownAt = 0.15f;       // of max health
         const int CalmMs = 10000;
-        const int BleedOutMs = 180000;    // down this long without a revive: the game's own death (lawmen never stop; the author, 30 Oct)
+        public const int BleedOutMs = 180000;    // down this long without a revive: the game's own death (lawmen never stop; the author, 30 Oct)
         const int BringBackForMs = 5000;  // a death we can't undo in this long is let through (never stuck dead)
 
         public bool IsDown { get; private set; }
@@ -29,11 +29,11 @@ namespace RDR2Coop.Mod
         public static bool MeDown => _current != null && _current.IsDown;
         static DownState _current;
         public DownState() { _current = this; }
-        long _calmSince = -1, _lastRagdoll, _lastSay, _deadSince = -1, _clearScreenUntil = -1, _downSince = -1;
+        long _calmSince = -1, _lastRagdoll, _deadSince = -1, _clearScreenUntil = -1, _downSince = -1;
         const int ClearScreenMs = 30000;   // after bringing us back from the game's death: its respawn screen is lifted for this long
         bool _wasDead, _returnAfterDeath, _held, _guarding, _clearLogged, _bledOut, _letGo, _gaveUp;
-        int _handBacks;   // this time down: how often something handed our controls back (a mission script does it every frame)
-        static readonly uint[] KeepWhileDown = { 0xA987235F, 0xD2047988, 0xD82E0BD2, 0x4A903C11 };   // INPUT_LOOK_LR, INPUT_LOOK_UD, INPUT_FRONTEND_PAUSE(_ALTERNATE)
+        readonly DownedEffect _effect = new DownedEffect();
+        static readonly uint[] KeepWhileDown = { 0xA987235F, 0xD2047988, 0xD82E0BD2, 0x4A903C11 };   // INPUT_LOOK_LR, INPUT_LOOK_UD, INPUT_FRONTEND_PAUSE(_ALTERNATE): down we can still look around and pause
 
         static Ped Me => Game.Player.Character;
         static int Health => ENTITY.GET_ENTITY_HEALTH(Me.Handle);
@@ -48,11 +48,9 @@ namespace RDR2Coop.Mod
             IsDown = true;
             Episode++;
             _calmSince = -1;
-            _handBacks = 0;
             var me = Me;
             ENTITY.SET_ENTITY_HEALTH(me.Handle, System.Math.Max(1, (int)(MaxHealth * 0.1f)), 0);
             ENTITY.SET_ENTITY_INVINCIBLE(me.Handle, true);
-            PLAYER.SET_PLAYER_CONTROL(Game.Player.Handle, false, 0, false);
             PED.SET_PED_TO_RAGDOLL(me.Handle, 2000, 2000, 0, false, false, null);
             CoopScript.Log("down: " + why);
             Stats.Add("downs");
@@ -62,8 +60,7 @@ namespace RDR2Coop.Mod
         {
             if (!IsDown) return;
             IsDown = false;
-            if (_handBacks > 1) CoopScript.Log($"down: our controls were handed back {_handBacks} times while down (a mission script sets them every frame): the inputs were blocked instead");
-            _handBacks = 0;
+            _effect.Stop();
             _downSince = -1;
             var me = Me;
             if (at.HasValue)
@@ -78,6 +75,11 @@ namespace RDR2Coop.Mod
             Feed.Say("Co-op: " + why);
             CoopScript.Log("up: " + why);
         }
+
+        // For the downed panel (src/Net/DownedPanel.cs): the bleed-out clock and the get-up timer.
+        public long BleedLeftMs(long now) => _downSince < 0 ? BleedOutMs : System.Math.Max(0, BleedOutMs - (now - _downSince));
+        /// <summary>The get-up countdown; -1 while a fight keeps it from running.</summary>
+        public long CalmLeftMs(long now) => _calmSince < 0 ? -1 : System.Math.Max(0, CalmMs - (now - _calmSince));
 
         // following: we are in someone else's area. ownerPos: where its owner is (null when it's us).
         // combat: an enemy near us fought just now. hold: the owner is in a cutscene or loading, so quiet doesn't
@@ -97,6 +99,7 @@ namespace RDR2Coop.Mod
 
             if (me.IsDead)
             {
+                _effect.Stop();
                 if (_deadSince < 0) _deadSince = now;
                 if (canRevive && !_gaveUp && now - _deadSince < BringBackForMs) { BringBack(me, now); return; }
                 if (canRevive && !_gaveUp) { _gaveUp = true; Guard(false); CoopScript.Log("down: couldn't bring us back from the game's death in 5 s: its respawn goes ahead"); }
@@ -132,6 +135,7 @@ namespace RDR2Coop.Mod
             {
                 // Everyone's down, or nobody came: the game's own death (a story mission fails; the game respawns us).
                 IsDown = false;
+                _effect.Stop();
                 _downSince = -1;
                 _bledOut = bleedOut;
                 ENTITY.SET_ENTITY_INVINCIBLE(me.Handle, false);
@@ -150,22 +154,14 @@ namespace RDR2Coop.Mod
                 _lastRagdoll = now;
                 PED.SET_PED_TO_RAGDOLL(me.Handle, 4000, 4000, 0, false, false, null);
             }
-            if (TestBridge.HandBackUntil != 0 && unchecked(System.Environment.TickCount - TestBridge.HandBackUntil) < 0) PLAYER.SET_PLAYER_CONTROL(Game.Player.Handle, true, 0, false);   // test bridge: a mission script's every-frame hand-back
-            // Something handed our controls back (the mission party after a cutscene): still down. Some mission scripts
-            // (mudtown1, rcm_down1) hand them back every frame: taking them away each frame fought the script and wrote
-            // a log line a frame (13 000 lines on 10 installs, 3 Dec logs). After the first time the script keeps its
-            // control and our inputs are blocked each frame instead (looking around and the pause menu still work).
-            if (PLAYER.IS_PLAYER_CONTROL_ON(Game.Player.Handle))
-            {
-                if (_handBacks++ == 0)
-                {
-                    PLAYER.SET_PLAYER_CONTROL(Game.Player.Handle, false, 0, false);
-                    CoopScript.Log("down: controls were handed back while down (a cutscene ending or a mission script): taken again");
-                }
-                ENTITY.SET_ENTITY_INVINCIBLE(me.Handle, true);
-                PAD.DISABLE_ALL_CONTROL_ACTIONS(0);
-                foreach (uint input in KeepWhileDown) PAD.ENABLE_CONTROL_ACTION(0, input, false);
-            }
+            // Every tick: no walking, shooting or riding, but the camera and the pause menu stay ours. Taking player
+            // control away locks the camera too, and some mission scripts (mudtown1, rcm_down1) hand it back every
+            // frame, so the inputs are blocked one by one instead.
+            ENTITY.SET_ENTITY_INVINCIBLE(me.Handle, true);
+            PAD.DISABLE_ALL_CONTROL_ACTIONS(0);
+            foreach (uint input in KeepWhileDown) PAD.ENABLE_CONTROL_ACTION(0, input, false);
+            _effect.Tick(Visuals.DownedEffect && !MissionProbe.InMissionScene && !Cutscenes.Playing,
+                         DownedPanel.Mood(BleedLeftMs(now), BleedOutMs), now);
             if (combat || Held(hold, ownerName)) _calmSince = -1;
             else if (_calmSince < 0) _calmSince = now;
             if (_calmSince >= 0 && now - _calmSince > CalmMs)
@@ -175,11 +171,6 @@ namespace RDR2Coop.Mod
                 bool far = ownerPos.HasValue && me.Position.DistanceTo(ownerPos.Value) > FarFromOwnerM;
                 GetUp(far ? Beside(ownerPos.Value) : (Vector3?)null, "the fight's over - back on your feet");
                 return;
-            }
-            if (now - _lastSay > 4000)
-            {
-                _lastSay = now;
-                Feed.Say($"Co-op: you're down - a partner can revive you, or you'll get up when the fight's over (you bleed out in {(BleedOutMs - (now - _downSince)) / 1000} s)", true);
             }
         }
 

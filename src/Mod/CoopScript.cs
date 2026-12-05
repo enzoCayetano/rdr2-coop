@@ -97,6 +97,7 @@ namespace RDR2Coop.Mod
         readonly MissionParty _party = new MissionParty();
         readonly MissionCards _cards = new MissionCards();   // the card at the end of a story mission (src/Mod/MissionCards.cs)
         readonly DownState _down = new DownState();
+        readonly CalmHold _calmHold = new CalmHold();   // the panel's get-up line, held briefly through bursts of gunfire
         readonly RideDouble _ride = new RideDouble();   // sitting behind a partner on their horse
         readonly TableGames _tables = new TableGames();   // poker, blackjack...: co-op stands back while we play
         Keys _reviveKey, _travelKey, _nemesisKey, _followWaypointKey;
@@ -1470,6 +1471,7 @@ namespace RDR2Coop.Mod
                 && !CAM.IS_SCREEN_FADED_OUT() && !CAM.IS_SCREEN_FADING_OUT() && !CAM.IS_SCREEN_FADING_IN()
                 && !_party.Blacked && !TableGames.Busy && !_browser.IsOpen && !PickList.IsOpen;
             _cards.Draw(cardFree, now);
+            if (_down.IsDown && !me.IsDead && cardFree) DrawDowned(me, now);
             Trace("tick: end");
         }
 
@@ -1499,6 +1501,29 @@ namespace RDR2Coop.Mod
         // A downed stand-in can roll or settle locally while its player is stationary.
         byte DownedNear() => _localState.HasValue
             ? SupportRules.NearestDown(_localState.Value, _remotes.Keys, PossePeer) : (byte)0;
+
+        // The downed panel (src/Net/DownedPanel.cs): the time left, how far the nearest partner is, and a revive.
+        void DrawDowned(Ped me, long now)
+        {
+            bool reviving = _support.Phase == "receiving";
+            byte nearestId = 0;
+            float nearestM = float.MaxValue;
+            var here = ToNet(me.Position);
+            foreach (var e in _link.Roster)
+            {
+                if (e.Id == _link.MyId) continue;
+                var peer = PossePeer(e.Id);
+                if (!peer.HasValue || (peer.Value.Flags & (StateFlags.Downed | StateFlags.Dead)) != 0) continue;
+                float m = Vec3.Distance(here, peer.Value.Position);
+                if (m < nearestM) { nearestM = m; nearestId = e.Id; }
+            }
+            DownedScreen.Draw(DownedPanel.From(
+                _down.BleedLeftMs(now), DownState.BleedOutMs, _calmHold.Tick(_down.CalmLeftMs(now), now),
+                reviving ? _link.NameOf(_support.PartnerId) : null,
+                reviving ? _support.ElapsedMs : 0,
+                nearestId == 0 ? null : _link.NameOf(nearestId), nearestM,
+                _spectate.CanWatch ? _spectate.Key.ToString() : null));
+        }
 
         Puppet RemotePuppet(byte id) => _remotes.TryGetValue(id, out var r) ? r.Puppet : null;
 
@@ -1912,6 +1937,7 @@ namespace RDR2Coop.Mod
 
         void OnAborted(object sender, EventArgs e)
         {
+            if (_down != null && _down.IsDown) _down.GetUp(null, "co-op stopped");   // first, so a failure later can't leave the picture faded
             PauseAll.Stop();         // a reload during a partner's pause must not keep the game slow
             SlowMo.Stop();           // nor during shared slow motion
             _companions.Clear();
@@ -1949,7 +1975,6 @@ namespace RDR2Coop.Mod
             _emotes.Clear();
             _modTables.Clear(_link);   // we get up; the table we host closes
             _chat.Clear();
-            if (_down != null && _down.IsDown) _down.GetUp(null, "co-op stopped");
             _down?.Guard(false);
             _link?.Dispose();
             _builtIn?.Dispose();

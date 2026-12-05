@@ -190,7 +190,7 @@ namespace RDR2Coop.Mod
                 }, now));
             }
             if (_target != 0) HelperTick(now);
-            if (_incoming.Helper != 0) { down.HoldForRevive(now); Draw("Being revived by " + Name(_incoming.Helper), now - _incoming.Started); }
+            if (_incoming.Helper != 0) down.HoldForRevive(now);   // the downed panel shows the revive's progress
         }
 
         void HelperTick(long now)

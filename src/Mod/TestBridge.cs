@@ -21,6 +21,7 @@ namespace RDR2Coop.Mod
         static readonly string StatusPath = Path.Combine("scripts", "RDR2Coop.status.json");
 
         long _nextPollMs;
+        static string _postfx;   // the screen effect the postfx command started
         DevHttpBridge _http;
 
         public void Configure(bool enable)
@@ -33,6 +34,7 @@ namespace RDR2Coop.Mod
 
         public void Close()
         {
+            if (_postfx != null) { GRAPHICS.ANIMPOSTFX_STOP(_postfx); _postfx = null; }   // a test effect must not outlive the mod
             _http?.Dispose();
             _http = null;
             DevActions.Close();
@@ -43,9 +45,6 @@ namespace RDR2Coop.Mod
         public static Func<int, string> BumpCopies;
         /// <summary>down: puts our player down as a hit would (set by CoopScript).</summary>
         public static Action<string> GoDown;
-        /// <summary>handback &lt;s&gt;: until this Environment.TickCount, our controls are handed back every frame, as some
-        /// mission scripts do (DownState must keep a downed player down without fighting it each frame).</summary>
-        public static int HandBackUntil;
         /// <summary>fakemission &lt;name|off&gt;: MissionProbe reports this story mission as running (it does not really
         /// run, so a guest's attempts to end it are seen to fail: the 3-tries cap). fakemission done: the script
         /// stops and the save is taken to have finished it, as a mission complete card needs.</summary>
@@ -154,12 +153,18 @@ namespace RDR2Coop.Mod
                     CoopScript.Log("test bridge: down");
                     GoDown?.Invoke("test bridge");
                     break;
-                case "handback":   // handback [seconds]: our controls handed back every frame for this long, like a mission script
+                case "postfx":   // postfx <effect|off> [strength]: one of the game's screen effects, for trying them by hand
                     {
-                        int secs = 6;
-                        if (parts.Length >= 2) int.TryParse(parts[1], out secs);
-                        HandBackUntil = Environment.TickCount + secs * 1000;
-                        CoopScript.Log($"test bridge: handback {secs} s");
+                        if (_postfx != null) { GRAPHICS.ANIMPOSTFX_STOP(_postfx); _postfx = null; }
+                        if (parts.Length >= 2 && !parts[1].Equals("off", StringComparison.OrdinalIgnoreCase))
+                        {
+                            float strength = 1f;
+                            if (parts.Length >= 3) float.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out strength);
+                            _postfx = parts[1];
+                            GRAPHICS.ANIMPOSTFX_PLAY(_postfx);
+                            GRAPHICS._ANIMPOSTFX_SET_STRENGTH(_postfx, strength);
+                        }
+                        CoopScript.Log($"test bridge: postfx {_postfx ?? "off"} (strength {(parts.Length >= 3 ? parts[2] : "1")}, running {_postfx != null && GRAPHICS.ANIMPOSTFX_IS_RUNNING(_postfx)})");
                     }
                     break;
                 case "fakemission":   // fakemission <script name|done|off>: running here, or finished
