@@ -164,7 +164,7 @@ namespace RDR2Coop.Mod
         int _sendEveryMs = 33, _smoothingMs = 70;
         uint _seq;
         long _lastSendMs, _lastTickMs;
-        bool _lastSessionCrashed;
+        bool _lastSessionCrashed, _lastSessionWasQuit;
 
         public CoopScript()
         {
@@ -181,11 +181,19 @@ namespace RDR2Coop.Mod
             {
                 AppDomain.CurrentDomain.SetData("rdr2coop.logSession", "1");
                 _lastSessionCrashed = LogFiles.BeginGameSession("scripts", DateTime.Now);
+                // Quitting the game raises no Aborted, so the marker also survives a normal quit. Only call it a crash
+                // when the previous log's tail has a crash line; otherwise say so quietly in the log, no on-screen note.
+                if (_lastSessionCrashed && !LogFiles.CrashInTail(LogFiles.ReadTail(Path.Combine("scripts", LogFiles.Prev), 8192)))
+                {
+                    _lastSessionCrashed = false;
+                    _lastSessionWasQuit = true;
+                }
             }
             else LogFiles.Running("scripts", DateTime.Now);
 
             Log($"RDR2 Co-op (enzoCayetano fork) {BuildInfo.Version} (protocol {Protocol.Version}), ScriptHookRDR2DotNet {typeof(Script).Assembly.GetName().Version}, {Environment.OSVersion}");
             if (_lastSessionCrashed) Log("[ERROR] the last game session didn't close cleanly (crash or forced quit?); its log is RDR2Coop.prev.log (RDR2Coop.log if it couldn't be moved)");
+            else if (_lastSessionWasQuit) Log("last session: the game closed without stopping the mod and its log has no crash line (a normal quit?)");
             try { Start(); }
             catch (Exception e) { LogError("start failed: " + e); _status = "Co-op couldn't start: " + e.Message + " (details in scripts\\RDR2Coop.log)"; }
         }

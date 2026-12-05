@@ -47,5 +47,33 @@ namespace RDR2Coop.Net
         {
             try { File.Delete(Path.Combine(scriptsDir, Marker)); } catch (Exception) { }
         }
+
+        /// <summary>
+        /// Whether a log's tail looks like a crash: the game quits normally without raising the script's Aborted event,
+        /// so the marker alone can't tell a quit from a crash. A crash leaves one of these just before it dies.
+        /// </summary>
+        public static bool CrashInTail(string tail)
+        {
+            if (string.IsNullOrEmpty(tail)) return false;
+            return tail.Contains("native fault") || tail.Contains("Caught fatal unhandled exception");
+        }
+
+        /// <summary>The last maxBytes of a log, or "" when it can't be read. Never throws.</summary>
+        public static string ReadTail(string path, int maxBytes)
+        {
+            try
+            {
+                using (var f = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                {
+                    long from = Math.Max(0, f.Length - maxBytes);
+                    f.Seek(from, SeekOrigin.Begin);
+                    var buf = new byte[f.Length - from];
+                    int got = 0, n;
+                    while (got < buf.Length && (n = f.Read(buf, got, buf.Length - got)) > 0) got += n;
+                    return System.Text.Encoding.UTF8.GetString(buf, 0, got);
+                }
+            }
+            catch (Exception) { return ""; }
+        }
     }
 }
