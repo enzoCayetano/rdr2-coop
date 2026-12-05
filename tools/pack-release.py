@@ -35,7 +35,7 @@ UP = os.path.join(REPO, "release", "upload")
 BUILT = os.path.join(REPO, "src", "bin", "Release", "net9.0", "RDR2Coop.dll")
 BUILT_CORE = os.path.join(REPO, "api", "Core", "bin", "Release", "net9.0", "RDR2Coop.Core.dll")
 SETUP = os.path.join(REPO, "tools", "WinSetup", "bin", "Release", "net48")
-SKIP = {"RDR2Coop.dll.orig", "RDR2Coop.dll.prev", "RDR2Coop.Core.dll.prev", "enrage-coop-patch"}
+SKIP = {"RDR2Coop.dll.orig", "RDR2Coop.dll.prev", "RDR2Coop.Core.dll.prev", "enrage-coop-patch", "backup"}   # backup: the player's own checkpoint, never shipped
 OPENSSL = shutil.which("openssl") or (r"C:\Program Files\Git\usr\bin\openssl.exe" if os.path.exists(r"C:\Program Files\Git\usr\bin\openssl.exe") else "openssl")
 
 

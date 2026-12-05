@@ -105,7 +105,7 @@ namespace RDR2Coop.Mod
         static Vector3 Target(PlayerState host, byte slot) =>
             CoopScript.ToGame(Landing.At(host.Position, host.Heading, (slot == 0 ? 0f : ((slot % 3) - 1) * 2f, -2.5f)));
 
-        static unsafe Vector3? Ground(Vector3 at)
+        internal static unsafe Vector3? Ground(Vector3 at)
         {
             float z = 0f;
             // From a little above the spot, not 20 m: that found the highest surface (a roof, a tree, a shelf).

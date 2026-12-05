@@ -85,6 +85,7 @@ static partial class NetTests
         Run("trains round trip with NPCs and vehicles", TrainsRoundTrip);
         Run("train match: exact wins, else same engine with most cars in place, loose cars none", TrainMatchPicks);
         Run("party messages round trip", PartyRoundTrip);
+        Run("party: mission money's one repeat is dropped when it goes out late, and the guest dedups around it", RewardDedupRules);
         Run("an online room is a room, not a feature row", OnlineRoomIsNotExtra);
         Run("party: going to the host asks first, N holds it off, Y goes now", FollowPromptRules);
         Run("leash: armed only near the host, warns, slows, stops, lets go past 300 m", LeashZones);
@@ -114,6 +115,7 @@ static partial class NetTests
         Run("selector: hostiles win ties, far dead bodies dropped", SelectorPriorities);
         Run("world buffer blends positions per entity", WorldBufferBlends);
         Run("world buffer drops entities gone from the newest snapshot", WorldBufferDrops);
+        Run("world buffer accepts a sender restarted with the same id", WorldBufferRestart);
         Run("shot counter: new shots across wrap, capped burst", ShotCounter);
         Run("aim: a point along the camera, re-aim only when it moves", AimPoints);
         Run("stance: one jump per jump, near them, one move at a time, then a level check", StanceJumps);
@@ -129,6 +131,7 @@ static partial class NetTests
         Run("authority: chains end on the real owner, never loop", AuthorityChains);
         Run("authority: a paused (silent) player never owns; a chain ending on one gives you your own area", AuthorityAway);
         Run("stalled tick: positions, snapshots, challenges and hits on us dropped; NPC hits, actions and session packets kept", StalledFilter);
+        Run("link: the receive queue drops its oldest past 2048 and one poll handles at most 512", BoundedInboxCap);
         Run("relay: a repeated Hello gets the same challenge, a later login a new one", RelayRepeatHello);
         Run("relay: Hello-only traffic (a paused game) keeps a player, 11 s of silence drops it", RelayHelloOnly);
         Run("relay: the join log names each player's mod version and build", RelayJoinLogsBuild);
@@ -154,6 +157,8 @@ static partial class NetTests
         Run("relay: a dropped host who prefers hosting gets the role back on rejoin, not on a first join", RelayPreferHostRejoin);
         Run("relay: 4-player stale-slot rebind, lost-host name check, and keepalive roster self-heal", RelayFourPlayerStaleRebind);
         Run("relay: a NAT rebind replaces the old seat (same id and role, no ghost); same-name players on one network still get in", RelayNatRebind);
+        Run("relay: a Hello flood keeps one source's times and the whole rate table bounded", RelayHelloFlood);
+        Run("relay: each player's packets are capped at 1000/s, burst 2000", RelayRateLimit);
         Run("connect help: refusals and drops say what to do", ConnectHelpTexts);
         Run("hidden people: gone ones forgotten, far ones let go, near ones kept", HiddenPeopleFates);
         Run("tables: our game goes out at the start, every 5 s, and as \"\" once at the end", TableNotices);
@@ -177,6 +182,7 @@ static partial class NetTests
         Run("law: at most 8 crimes a minute taken in", LawGateCaps);
         Run("law files: stable tag, differs across partners, none when missing", () => LawFilesTests.Run(Check));
         Run("law tuning: meta values, call-outs and the mods.xml entry", () => LawTuningTests.Run(Check));
+        Run("installer: the checkpoint survives, the developer's backup doesn't ship in, a failed copy rolls back, uninstall keeps it", () => ModInstallTests.Run(Check));
         Run("law: masks hide who you are until the law is watching", () => DisguiseTests.Run(Check));
         Run("door list: the doors the game's scripts lock, all on the map", DoorList);
         Run("door notices: round trip, fit one notice, hostile lines dropped", DoorNotices);
@@ -3618,7 +3624,7 @@ static partial class NetTests
         Check(t.Expired(1000 + Migration.GrantTtlMs - 1).Count == 0, "still within the wait");
         t.Taken(10, 2, 1200);
         Check(t.IsOut(10) && t.HolderOf(10) == 2 && t.Expired(1200 + 2 * Migration.GrantTtlMs).Count == 0, "taken: out of the stream, no lapse");
-        t.Returned(10, 2000);
+        t.Returned(10, 2, 2000);
         Check(!t.IsOut(10) && !t.Evaluate(ents, followers, new Vec3(120, 0, 0), 3000).HasValue, "handed back: the cooldown holds it");
         Check(t.Evaluate(ents, followers, new Vec3(120, 0, 0), 2000 + Migration.CooldownMs + 1).HasValue, "after the cooldown it can go out again");
         t.Taken(10, 2, 8000);
@@ -3648,6 +3654,21 @@ static partial class NetTests
             if (cap.Evaluate(many, near, new Vec3(-50, 0, 0), 1000).HasValue) granted++;
         }
         Check(granted == Migration.MaxOut && cap.BusyCount == Migration.MaxOut, "at most " + Migration.MaxOut + " out: " + granted);
+
+        // A loan belongs to the guest it was granted to: another guest can neither take it nor return it.
+        var mine = new MigrationTable();
+        Check(mine.Evaluate(ents, followers, new Vec3(120, 0, 0), 1000).HasValue, "a grant for the nearest follower");
+        Check(!mine.Taken(10, 3, 1100) && !mine.IsOut(10), "a different guest can't take it");
+        Check(mine.Taken(10, 2, 1100) && mine.IsOut(10) && mine.HolderOf(10) == 2, "the granted guest takes it");
+        Check(!mine.Returned(10, 3, 1200) && mine.IsOut(10) && mine.HolderOf(10) == 2, "a different guest can't return it");
+        Check(mine.Returned(10, 2, 1300) && !mine.IsOut(10), "the holder hands it back");
+
+        // A holder gone quiet (pause menu, alt-tab) loses its loans after 60 s.
+        var away = new MigrationTable();
+        away.Evaluate(ents, followers, new Vec3(120, 0, 0), 1000);
+        Check(away.Taken(10, 2, 1100) && away.IsOut(10), "out on loan");
+        Check(away.Abandoned(guest => 5000, 5000 + Migration.LoanAwayMs - 1).Count == 0, "still quiet for under 60 s: the loan holds");
+        Check(away.Abandoned(guest => 5000, 5000 + Migration.LoanAwayMs + 1).Count == 1 && !away.IsOut(10), "60 s of silence: the loan comes back");
     }
 
     static void CompanionRoleHandoff()
@@ -3743,6 +3764,15 @@ static partial class NetTests
         Near(s.Find(e => e.Id == 1).Position.X, 5, "entity 1 halfway");
         Near(s.Find(e => e.Id == 2).Position.X, 110, "entity 2 halfway");
         Check(!b.Push(Snap(2, Ent(1, 99)), 1100), "stale snapshot refused");
+    }
+
+    static void WorldBufferRestart()
+    {
+        var b = new WorldBuffer(delayMs: 0);
+        Check(b.Push(Snap(500, Ent(1, 0)), 1000), "500 accepted");
+        Check(!b.Push(Snap(450, Ent(1, 1)), 1050), "a small step back is reordering: refused");
+        Check(b.Push(Snap(1, Ent(1, 2)), 1100), "a restarted sender (1 after 500) is accepted");
+        Check(b.Sample(1100).Find(e => e.Id == 1).Position.X == 2, "the restarted snapshot is what shows");
     }
 
     static void WorldBufferDrops()
@@ -4013,6 +4043,30 @@ static partial class NetTests
         foreach (var t in new[] { PacketType.Welcome, PacketType.Roster, PacketType.Reject, PacketType.Appearance, PacketType.EntityLook, PacketType.Objectives })
             Check(ServerLink.KeepWhileStalled(Header(t)), t + " kept");
         Check(ServerLink.KeepWhileStalled(new byte[3]), "too short to have a type: left for Handle to reject");
+    }
+
+    static void BoundedInboxCap()
+    {
+        var box = new BoundedInbox<int>(3);
+        for (int i = 0; i < 5; i++) box.Push(i);
+        Check(box.Count == 3 && box.Dropped == 2, "a full inbox drops its oldest: count " + box.Count + ", dropped " + box.Dropped);
+        Check(box.TryPop(out var first) && first == 2, "the oldest kept item comes out first: " + first);
+        var many = new BoundedInbox<int>(2048);
+        for (int i = 0; i < 10000; i++) many.Push(i);
+        Check(many.Count == 2048 && many.Dropped == 7952, "10000 pushed: 2048 kept, 7952 dropped: count " + many.Count + ", dropped " + many.Dropped);
+        bool popped = many.TryPop(out var head);
+        Check(popped && head == 7952, "the oldest kept item comes out first: " + head);
+        int seen = 0;
+        Check(many.Drain(_ => seen++, 512) == 512 && seen == 512, "one poll handles at most 512: " + seen);
+    }
+
+    static void RewardDedupRules()
+    {
+        Check(RewardDedup.ShouldResend(1000, 1000 + RewardDedup.ResendLateMs), "a repeat 750 ms late still goes");
+        Check(!RewardDedup.ShouldResend(1000, 1000 + RewardDedup.ResendLateMs + 1), "a repeat 751 ms late is dropped (the host was paused)");
+        Check(RewardDedup.IsDuplicate(500, 500, 1300, 1000) && !RewardDedup.IsDuplicate(500, 500, 1000 + RewardDedup.DedupMs, 1000),
+              "the same amount 300 ms later is the repeat; at 1000 ms it is a new payout");
+        Check(!RewardDedup.IsDuplicate(500, 501, 1100, 1000), "a different amount is always a new payout");
     }
 
     // ---- the relay's logic, no sockets ----
@@ -4364,6 +4418,10 @@ static partial class NetTests
         Check(WorldShare.Apply("diff 1 11135+1=" + Convert.ToBase64String(BitConverter.GetBytes(5UL)), guest).Count == 0 && guest[11135 - WorldLayout.First] == old[11135 - WorldLayout.First],
               "a forged change to the guest's own slot is ignored");
         Check(WorldShare.Apply("diff 1 39+1=AAAAAAAAAAA=", guest) == null && WorldShare.Apply("diff x", guest) == null && WorldShare.Apply("diff 1 40+2=AAAAAAAAAAA=", guest) == null, "odd lines refused");
+        var before = (ulong[])guest.Clone();
+        Check(WorldShare.Apply("diff 1 2147483640+90=" + Convert.ToBase64String(new byte[720]), guest) == null && guest.SequenceEqual(before),
+              "a diff whose range overflows an int is refused, nothing written");
+        Check(WorldShare.Mismatches("sums 1 2147483647 00000000", guest) == null, "a sums line starting past the end is refused");
         // a lost change: sums find the chunk, the chunk resend fixes it
         host[17504 - WorldLayout.First + 3] = 4242;
         var sums = WorldShare.Sums(3, host);
@@ -4587,6 +4645,41 @@ static partial class NetTests
         Check(RoomList.ErrorText("{\"error\":\"your internet provider shares your address\"}") == "your internet provider shares your address", "the sentence only");
         Check(RoomList.ErrorText("Bad Gateway") == "Bad Gateway", "not JSON: as it came");
         Check(RoomList.ErrorText("{}") == "{}", "JSON without an error: as it came");
+    }
+
+    static void RelayHelloFlood()
+    {
+        double t = 0;
+        var r = new Relay("pw", () => t, m => { });
+        var flood = System.Net.IPAddress.Parse("10.1.1.1");
+        var from = new System.Net.IPEndPoint(flood, 5001);
+        for (int i = 0; i < 10000; i++) r.Handle(Protocol.Hello("x", false), from);
+        Check(r.HelloTimesFor(flood) <= 20, "one source keeps at most its 20 Hello times: " + r.HelloTimesFor(flood));
+        t = 10.01;
+        Check(r.Handle(Protocol.Hello("x", false), from).Count > 0, "after the window a blocked source is answered again");
+        for (int i = 0; i < 5000; i++)
+            r.Handle(Protocol.Hello("y", false), new System.Net.IPEndPoint(System.Net.IPAddress.Parse($"10.2.{i / 250}.{i % 250 + 1}"), 6000));
+        Check(r.HelloSenders <= Relay.MaxHelloIps, "the rate table never passes its cap: " + r.HelloSenders);
+    }
+
+    static void RelayRateLimit()
+    {
+        double t = 0;
+        var r = new Relay("pw", () => t, m => { });
+        var a = Addr("10.1.1.1", 5000);
+        var b = Addr("10.1.1.2", 5000);
+        var nonce = First(r.Handle(Protocol.Hello("A", true), a), PacketType.Challenge, a).Nonce;
+        r.Handle(Protocol.Auth(nonce, "pw"), a);
+        nonce = First(r.Handle(Protocol.Hello("B", false), b), PacketType.Challenge, b).Nonce;
+        r.Handle(Protocol.Auth(nonce, "pw"), b);
+        var state = Protocol.State(At(1, 0));
+        int sent = 0;
+        for (int i = 0; i < 3000; i++) { t += 1.0 / 600; if (r.Handle(state, a).Count > 0) sent++; }
+        Check(sent == 3000, "600 packets a second all go through: " + sent);
+        t += 10;
+        sent = 0;
+        for (int i = 0; i < 20000; i++) { t += 1.0 / 20000; if (r.Handle(state, a).Count > 0) sent++; }
+        Check(sent <= 3100, "a 20000/s flood is cut to about the burst plus a second's rate: " + sent);
     }
 
     static void RelayJoinLogsBuild()

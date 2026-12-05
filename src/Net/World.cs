@@ -266,7 +266,7 @@ namespace RDR2Coop.Net
         readonly Dictionary<byte, Pending> _bySender = new Dictionary<byte, Pending>();
         readonly Dictionary<byte, uint> _lastDone = new Dictionary<byte, uint>();
 
-        const uint SeqResetGap = 100;   // sender restarted (e.g. crash/rejoin with same id): seq jumped back well past normal reordering
+        public const uint SeqResetGap = 100;   // sender restarted (e.g. crash/rejoin with same id): seq jumped back well past normal reordering
 
         public bool Add(byte from, WorldSnapshot part, out WorldSnapshot whole)
         {

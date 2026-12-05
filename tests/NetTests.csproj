@@ -13,5 +13,6 @@
   <ItemGroup>
     <Compile Include="../src/Net/*.cs;*.cs" />
     <Compile Include="../tools/WinSetup/LawTuning.cs" />
+    <Compile Include="../tools/WinSetup/ModInstall.cs" />
   </ItemGroup>
 </Project>

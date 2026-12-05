@@ -4,6 +4,7 @@
 // frame. A pace we set for a partner is never sent on (that would keep everyone slow for ever), and a partner's
 // pace lapses after SlowMoShare.ExpireMs without a refresh. Not in story cutscenes, under the pause menu or on a
 // loading screen. Every start and end is logged (desync hunting). Logic: src/Net/SlowMoShare.cs.
+using System.Diagnostics;
 using RDR2;
 using RDR2.Native;
 using RDR2Coop.Net;
@@ -19,6 +20,10 @@ namespace RDR2Coop.Mod
         static readonly SlowDetector _detect = new SlowDetector();
         static float _sent = 1f, _applied = 1f;
         static long _sentAt;
+        // Real time from Windows: the game's two time natives return the same frame time on our loader, so their
+        // ratio is always 1 and slow motion could never be seen that way.
+        static readonly Stopwatch _wall = Stopwatch.StartNew();
+        static long _wallAt;
         static byte _from;
         static int _logged;
         static bool _said;
@@ -26,6 +31,16 @@ namespace RDR2Coop.Mod
         static void Log(string s) { if (_logged++ < MaxLogged) CoopScript.Log("slow motion: " + s); }
 
         public static void OnNotice(byte from, string text, long now) { if (On) _share.OnNotice(from, text, now); }
+
+        // The real time since the last tick, from Windows: what the game's clocks should have said (their two
+        // natives return the same frame time on our loader). The first tick has none.
+        static float RealStep()
+        {
+            long t = _wall.ElapsedTicks;
+            float s = _wallAt == 0 ? 0f : (float)((t - _wallAt) / (double)Stopwatch.Frequency);
+            _wallAt = t;
+            return s;
+        }
 
         /// <summary>Back to normal speed now: switched off, the session ended, or the mod is reloading.</summary>
         public static void Stop()
@@ -47,8 +62,9 @@ namespace RDR2Coop.Mod
             if (connected && !quiet)
             {
                 deadEye = Game.Player.IsInDeadEye;
+                float real = RealStep();   // every tick, so the next delta is one frame
                 if (_applied < 1f) _detect.Reset();
-                else mine = _detect.Frame(MISC.GET_SYSTEM_TIME_STEP(), MISC.GET_FRAME_TIME());
+                else mine = _detect.Frame(real, MISC.GET_FRAME_TIME());
                 if (deadEye && mine >= 1f) mine = DeadEyeScale;
             }
             else _detect.Reset();

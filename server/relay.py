@@ -60,6 +60,9 @@ STALE_REBIND_S = 2.0   # same IP + name reconnecting from a new port after this 
 REBIND_WAIT_S = 3.5
 LOST_HOST_S = 120.0    # a dropped host who prefers hosting gets the role back if it rejoins within this
 MAX_PENDING = 256      # half-open logins held at once
+MAX_HELLO_IPS = 4096   # sources remembered for the Hello limit: a forged-source flood can't grow it without bound
+RATE_PER_S = 1000.0    # an authenticated player's packets: more than this is dropped before the fan-out
+RATE_BURST = 2000.0
 BROADCAST = 255
 MAX_PACKET = 1400
 MAX_NAME = 32
@@ -96,6 +99,21 @@ class Player:
         self.prefer_host = prefer_host
         self.build = build
         self.last_heard = now
+        self.tokens = RATE_BURST
+        self.tokens_at = now
+        self.dropped = 0
+        self.last_drop_log = now
+
+    def take(self, now):
+        """A packet's allowance: refilled from the clock, so a flood is cut to the rate and burst."""
+        if now < self.tokens_at:
+            self.tokens, self.tokens_at = RATE_BURST, now
+        self.tokens = min(RATE_BURST, self.tokens + (now - self.tokens_at) * RATE_PER_S)
+        self.tokens_at = now
+        if self.tokens < 1:
+            return False
+        self.tokens -= 1
+        return True
 
 
 class Relay:
@@ -139,11 +157,16 @@ class Relay:
         return [(header(REJECT, 0, 0) + short_string(reason.encode()), addr)]
 
     def rate_limited(self, ip, now):
+        limit = 20 * MAX_PLAYERS if ip in ("127.0.0.1", "::1") else 20   # Playit / local tunnels share loopback across all players
         times = [t for t in self.hello_times.get(ip, []) if now - t < 10]
+        if len(times) >= limit:
+            self.hello_times[ip] = times   # keep the pruned list: a blocked flooder must not grow it
+            return True
+        if ip not in self.hello_times and len(self.hello_times) >= MAX_HELLO_IPS:
+            return True   # the table is full: only known sources may retry
         times.append(now)
         self.hello_times[ip] = times
-        limit = 20 * MAX_PLAYERS if ip in ("127.0.0.1", "::1") else 20   # Playit / local tunnels share loopback across all players
-        return len(times) > limit
+        return False
 
     # -- main entry ------------------------------------------------------
     def handle(self, data, addr):
@@ -173,6 +196,14 @@ class Relay:
         if ptype == BYE:
             return self.drop(player, "left")
         if ptype not in (STATE, WORLD, HIT, PARTY, APPEARANCE, OBJECTIVES, ACTION, NOTICE, ENTITY_LOOK):
+            return []
+
+        if not player.take(now):
+            player.dropped += 1
+            if now - player.last_drop_log >= 60:
+                self.log(f"{player.name} (id {player.id}) is sending too fast: {player.dropped} packets dropped")
+                player.last_drop_log = now
+                player.dropped = 0
             return []
 
         out = header(ptype, player.id, to) + body

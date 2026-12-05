@@ -210,7 +210,7 @@ namespace RDR2Coop.Net
                     || !int.TryParse(f[k].Substring(plus + 1, eq - plus - 1), NumberStyles.None, CultureInfo.InvariantCulture, out int n)) return null;
                 byte[] bytes;
                 try { bytes = Convert.FromBase64String(f[k].Substring(eq + 1)); } catch (FormatException) { return null; }
-                if (n < 1 || n > 90 || bytes.Length != n * 8 || start < WorldLayout.First || start + n > WorldLayout.First + WorldLayout.Total) return null;
+                if (n < 1 || n > 90 || bytes.Length != n * 8 || start < WorldLayout.First || (long)start + n > WorldLayout.First + WorldLayout.Total) return null;
                 for (int j = 0; j < n; j++)
                 {
                     int g = start + j;

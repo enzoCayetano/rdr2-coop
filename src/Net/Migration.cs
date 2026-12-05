@@ -20,6 +20,7 @@ namespace RDR2Coop.Net
         public const float OwnerMargin = 2f;   // ... but only when the owner stands at least this much further off
         public const int CooldownMs = 5000;    // per entity after a handback, and after a grant nobody took
         public const int GrantTtlMs = 3000;    // a grant the follower never answered: the owner resumes as before
+        public const int LoanAwayMs = 60000;   // a holder silent this long (pause menu, alt-tab, loading) loses its loans
         public const int MaxOut = 4;           // per owner, all followers together (grants still waiting count)
 
         // Only an alive, human, on-foot ambient ped (not the mission map's, not a mission entity).
@@ -31,9 +32,9 @@ namespace RDR2Coop.Net
     // Taken, and the cooldowns that keep a returned entity from bouncing straight back out.
     public sealed class MigrationTable
     {
-        readonly Dictionary<ushort, byte> _out = new Dictionary<ushort, byte>();          // entity id -> the follower simulating it
-        readonly Dictionary<ushort, long> _grantSent = new Dictionary<ushort, long>();    // granted, no Taken yet: when it lapses
-        readonly Dictionary<ushort, long> _cooldown = new Dictionary<ushort, long>();     // handed back: hands off until then
+        readonly Dictionary<ushort, byte> _out = new Dictionary<ushort, byte>();                 // entity id -> the follower simulating it
+        readonly Dictionary<ushort, (long until, byte guest)> _grantSent = new Dictionary<ushort, (long, byte)>();   // granted, no Taken yet: to whom, and when it lapses
+        readonly Dictionary<ushort, long> _cooldown = new Dictionary<ushort, long>();          // handed back: hands off until then
 
         // Confirmed out only: while a grant waits for its Taken the owner still streams the entity,
         // so the follower's copy (which its OnGrant promotes) stays put.
@@ -61,34 +62,53 @@ namespace RDR2Coop.Net
                 }
                 if (best == 0) continue;
                 if (Vec3.Distance(e.Value, myPos) < bestD + Migration.OwnerMargin) continue;   // the owner is in the brawl itself
-                _grantSent[e.Key] = now + Migration.GrantTtlMs;
+                _grantSent[e.Key] = (now + Migration.GrantTtlMs, best);
                 return (e.Key, best);
             }
             return null;
         }
 
-        // The follower answered: out on loan from now on (the owner stops streaming it). A Return, a
-        // dropped guest or the follower going silent ends it.
-        public void Taken(ushort id, byte guest, long now)
+        // The follower answered: out on loan from now on (the owner stops streaming it). Only the guest the
+        // grant named can take it, and only while the grant is still live. A Return, a dropped guest or the
+        // follower going silent ends it.
+        public bool Taken(ushort id, byte guest, long now)
         {
+            if (!_grantSent.TryGetValue(id, out var g) || g.guest != guest || g.until <= now) return false;
             _grantSent.Remove(id);
             _cooldown.Remove(id);
             _out[id] = guest;
+            return true;
         }
 
-        // Back with the owner (or a grant that lapsed): a cooldown before the same entity can go out again.
-        public void Returned(ushort id, long now)
+        // Back with the owner: only the holder may hand it back. A cooldown before the same entity can go out again.
+        public bool Returned(ushort id, byte from, long now)
+        {
+            if (_out.TryGetValue(id, out var holder) && holder != from) return false;
+            Recycle(id, now);
+            return true;
+        }
+
+        void Recycle(ushort id, long now)
         {
             _out.Remove(id);
             _grantSent.Remove(id);
             _cooldown[id] = now + Migration.CooldownMs;
         }
 
+        // Loans whose holder has gone quiet: end them so the owner streams the entity again. No packet: the
+        // holder's game drops its copy the moment the entity reappears in the owner's stream.
+        public List<ushort> Abandoned(System.Func<byte, long> lastHeardMs, long now)
+        {
+            var gone = _out.Where(kv => now - lastHeardMs(kv.Value) > Migration.LoanAwayMs).Select(kv => kv.Key).ToList();
+            foreach (var id in gone) Recycle(id, now);
+            return gone;
+        }
+
         // Grants nobody took in time (both packets lost): the owner keeps streaming the entity anyway.
         public List<ushort> Expired(long now)
         {
-            var lapsed = _grantSent.Where(kv => kv.Value <= now).Select(kv => kv.Key).ToList();
-            foreach (var id in lapsed) Returned(id, now);
+            var lapsed = _grantSent.Where(kv => kv.Value.until <= now).Select(kv => kv.Key).ToList();
+            foreach (var id in lapsed) Recycle(id, now);
             return lapsed;
         }
 
@@ -96,7 +116,7 @@ namespace RDR2Coop.Net
         public List<ushort> DropGuest(byte guest, long now)
         {
             var back = _out.Where(kv => kv.Value == guest).Select(kv => kv.Key).ToList();
-            foreach (var id in back) Returned(id, now);
+            foreach (var id in back) Recycle(id, now);
             return back;
         }
 
