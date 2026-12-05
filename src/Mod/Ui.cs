@@ -5,6 +5,7 @@
 // unmanaged memory until it hasn't been drawn for a few seconds.
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -65,9 +66,136 @@ namespace RDR2Coop.Mod
         // The game's own menu fonts (its pause menu's titles and body text), for Text's font.
         public const string TitleFont = "$title", BodyFont = "$body";
 
+        // ---- motion: panels sliding in from their edge and fading, one scope a panel ----
+        static readonly Stopwatch Clock = Stopwatch.StartNew();
+        public static long Now => Clock.ElapsedMilliseconds;
+
+        struct Call
+        {
+            public byte Kind;   // 0 box, 1 sprite, 2 text
+            public float X, Y, W, H, Scale, Rot;
+            public Color C;
+            public string Dict, Name, Text, Font;
+            public TextSide Side;
+        }
+
+        sealed class Entry
+        {
+            public readonly Reveal Reveal = new Reveal();
+            public SlideFrom From;
+            public readonly List<Call> Last = new List<Call>(), Building = new List<Call>();
+            public bool Touched;
+        }
+
+        static readonly Dictionary<string, Entry> _motion = new Dictionary<string, Entry>();
+        static Entry _scope;
+        static float _dx, _dy, _alpha = 1f;
+
+        // 200 ms in, 150 ms out; 480 px off the side (400 px panels clear the edge), 200 px from the top.
+        const float SlideX = 480f / 1280f, SlideY = 200f / 720f;
+
+        /// <summary>A panel's animation for this frame: slides in from its edge and fades in. The panel keeps drawing
+        /// the same way inside the scope. When the panel stops being drawn, EndFrame replays its last frame sliding
+        /// out, so closing needs no extra state. One scope per key; a nested one draws under the outer.</summary>
+        public static UiMotion Motion(string key, SlideFrom from)
+        {
+            if (_scope != null) return new UiMotion(false);
+            if (!_motion.TryGetValue(key, out var e)) { e = new Entry(); _motion[key] = e; }
+            if (!e.Touched) { e.Touched = true; e.Building.Clear(); }
+            e.From = from;
+            _scope = e;
+            Offset(e, e.Reveal.Update(true, Now, Visuals.Animations));
+            return new UiMotion(true);
+        }
+
+        static void Offset(Entry e, float eased)
+        {
+            float d = 1f - eased;
+            _dx = e.From == SlideFrom.Left ? -SlideX * d : e.From == SlideFrom.Right ? SlideX * d : 0f;
+            _dy = e.From == SlideFrom.Top ? -SlideY * d : 0f;
+            _alpha = eased;
+        }
+
+        static void EndScope()
+        {
+            if (_scope == null) return;
+            _scope.Last.Clear();
+            _scope.Last.AddRange(_scope.Building);
+            _scope = null;
+            _dx = _dy = 0f;
+            _alpha = 1f;
+        }
+
+        /// <summary>Once a tick, after every panel: a panel not drawn this frame plays its last frame sliding out.
+        /// hudHidden (a cutscene, the pause menu, our own menu): it goes at once, without sliding over the screen.</summary>
+        public static void EndFrame(bool hudHidden)
+        {
+            long now = Now;
+            foreach (var e in _motion.Values)
+            {
+                if (e.Touched) { e.Touched = false; continue; }
+                if (hudHidden || !Visuals.Animations) { e.Reveal.Update(false, now, false); e.Last.Clear(); continue; }
+                float eased = e.Reveal.Update(false, now, true);
+                if (!e.Reveal.Visible) { e.Last.Clear(); continue; }
+                Offset(e, eased);
+                foreach (var c in e.Last) Replay(c, _dx, _dy, _alpha);
+            }
+            _dx = _dy = 0f;
+            _alpha = 1f;
+        }
+
+        static void Replay(Call c, float dx, float dy, float alpha)
+        {
+            var col = Tint(c.C, alpha);
+            if (c.Kind == 0) RectRaw(c.X + dx, c.Y + dy, c.W, c.H, col);
+            else if (c.Kind == 1) { if (TXD.HAS_STREAMED_TEXTURE_DICT_LOADED(c.Dict)) SpriteRaw(c.Dict, c.Name, c.X + dx, c.Y + dy, c.W, c.H, c.Rot, col); }
+            else TextRaw(c.Text, c.X + dx, c.Y + dy, c.Scale, col, c.Font, c.Side);
+        }
+
+        static Color Tint(Color c, float a) =>
+            a >= 1f ? c : Color.FromArgb(Math.Max(0, Math.Min(255, (int)(c.A * a + 0.5f))), c.R, c.G, c.B);
+
+        // A filled box on screen fractions; inside a scope it moves and fades with the panel.
+        static void RectF(float cx, float cy, float w, float h, Color c)
+        {
+            if (_scope == null) { RectRaw(cx, cy, w, h, c); return; }
+            _scope.Building.Add(new Call { Kind = 0, X = cx, Y = cy, W = w, H = h, C = c });
+            RectRaw(cx + _dx, cy + _dy, w, h, Tint(c, _alpha));
+        }
+
+        static void SpriteF(string dict, string name, float cx, float cy, float w, float h, float rot, Color c)
+        {
+            if (_scope == null) { SpriteRaw(dict, name, cx, cy, w, h, rot, c); return; }
+            _scope.Building.Add(new Call { Kind = 1, X = cx, Y = cy, W = w, H = h, Rot = rot, C = c, Dict = dict, Name = name });
+            SpriteRaw(dict, name, cx + _dx, cy + _dy, w, h, rot, Tint(c, _alpha));
+        }
+
+        static void TextF(string text, float x, float y, float scale, Color c, string font, TextSide side)
+        {
+            if (_scope == null) { TextRaw(text, x, y, scale, c, font, side); return; }
+            _scope.Building.Add(new Call { Kind = 2, X = x, Y = y, Scale = scale, C = c, Text = text, Font = font, Side = side });
+            TextRaw(text, x + _dx, y + _dy, scale, Tint(c, _alpha), font, side);
+        }
+
+        static void RectRaw(float cx, float cy, float w, float h, Color c) =>
+            GRAPHICS.DRAW_RECT(cx, cy, w, h, c.R, c.G, c.B, c.A, true, false);
+
+        static void SpriteRaw(string dict, string name, float cx, float cy, float w, float h, float rot, Color c) =>
+            GRAPHICS.DRAW_SPRITE(dict, name, cx, cy, w, h, rot, c.R, c.G, c.B, c.A, false);
+
+        public struct UiMotion : IDisposable
+        {
+            readonly bool _open;
+            internal UiMotion(bool open) { _open = open; }
+            public void Dispose() { if (_open) EndScope(); }
+        }
+
         // x, y: 0-1 screen fractions (top left of the text). font: one of the game's fonts, or null for the default.
         // side: where x sits in the line (its left edge, its centre, or its right edge). The game lines the text up.
-        public static void Text(string text, float x, float y, float scale, Color c, string font = null, TextSide side = TextSide.Left)
+        public static void Text(string text, float x, float y, float scale, Color c, string font = null, TextSide side = TextSide.Left) =>
+            TextF(text, x, y, scale, c, font, side);
+
+        static void TextRaw(string text, float x, float y, float scale, Color c, string font, TextSide side)
         {
             if (string.IsNullOrEmpty(text)) return;
             if (!Visuals.GameFont) font = null;   // a translation mod replacing the game's fonts left every menu text blank (30 Oct)
@@ -115,11 +243,11 @@ namespace RDR2Coop.Mod
         static float X(float x) => _left ? x / 1280f * _k : HudRect.GridX(x, _k);
         static float Wd(float w) => w / 1280f * _k;
 
-        [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr hWnd, out Rect r);
+        [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr hWnd, out WinRect r);
         [DllImport("user32.dll")] static extern IntPtr GetActiveWindow();
         [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid);
-        struct Rect { public int Left, Top, Right, Bottom; }
+        struct WinRect { public int Left, Top, Right, Bottom; }
         static float _aspect = 16f / 9f;
         static int _aspectAt = int.MinValue;
         static bool _aspectSaid;
@@ -161,11 +289,14 @@ namespace RDR2Coop.Mod
 
         // A filled box on the 1280x720 layout grid: x, y its top left, in pixels.
         public static void Box(float x, float y, float w, float h, Color c) =>
-            GRAPHICS.DRAW_RECT(X(x + w / 2f), (y + h / 2f) / 720f, Wd(w), h / 720f, c.R, c.G, c.B, c.A, true, false);
+            RectF(X(x + w / 2f), (y + h / 2f) / 720f, Wd(w), h / 720f, c);
+
+        // A filled box on screen fractions (its centre and size), for panels drawn outside the grid.
+        public static void Rect(float cx, float cy, float w, float h, Color c) => RectF(cx, cy, w, h, c);
 
         // Text at a pixel position on the same grid. side: what x is (the left edge, the centre, or the right edge).
         public static void TextAt(string text, float x, float y, float scale, Color c, string font = null, TextSide side = TextSide.Left) =>
-            Text(text, X(x), y / 720f, scale, c, font, side);
+            TextF(text, X(x), y / 720f, scale, c, font, side);
 
         // One of the game's textures over a box on the grid (false while its dictionary is still loading).
         // rotation: degrees, for an arrow that points the way a partner is.
@@ -173,7 +304,7 @@ namespace RDR2Coop.Mod
         {
             TXD.REQUEST_STREAMED_TEXTURE_DICT(dict, false);
             if (!TXD.HAS_STREAMED_TEXTURE_DICT_LOADED(dict)) return false;
-            GRAPHICS.DRAW_SPRITE(dict, name, X(x + w / 2f), (y + h / 2f) / 720f, Wd(w), h / 720f, rotation, c.R, c.G, c.B, c.A, false);
+            SpriteF(dict, name, X(x + w / 2f), (y + h / 2f) / 720f, Wd(w), h / 720f, rotation, c);
             return true;
         }
 
@@ -202,7 +333,7 @@ namespace RDR2Coop.Mod
         {
             const float line = 22f;
             float h = line * lines.Count + 20f;
-            GRAPHICS.DRAW_RECT((x - 12f + width / 2f) / 1280f, (y - 10f + h / 2f) / 720f, width / 1280f, h / 720f, 0, 0, 0, 190, true, false);
+            RectF((x - 12f + width / 2f) / 1280f, (y - 10f + h / 2f) / 720f, width / 1280f, h / 720f, Color.FromArgb(190, 0, 0, 0));
             for (int i = 0; i < lines.Count; i++)
                 Text(lines[i].text, x / 1280f, (y + i * line) / 720f, i == 0 ? 0.40f : 0.36f, lines[i].color);
         }
