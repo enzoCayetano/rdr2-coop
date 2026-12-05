@@ -230,15 +230,17 @@ namespace RDR2Coop.Mod
             }
             int bounty = LAW.GET_BOUNTY(PLAYER.PLAYER_ID());
             _reportedMs = now;   // FollowerTick lets this one through
-            bool masked = _disguise.BookingMasked(now, at);
+            bool masked = _disguise.BookingMasked();
             LAW._REPORT_CRIME(PLAYER.PLAYER_ID(), crime, 0, 0, !masked);   // as Rockstar's scripts do: the game's own bounty, where we are
             CoopScript.Log($"law: {who}'s world saw us {LawRules.Name(crime)}: reported to our game (bounty before {bounty})");
             if (Sync.Masks)
             {
                 if (masked) CoopScript.Log("law: crime booked as an unknown suspect (masked)");
-                _disguise.Booked(now, _disguise.Describe(PLAYER.PLAYER_ID()), at);
+                _disguise.Booked(now, _disguise.Describe(PLAYER.PLAYER_PED_ID()), at);
             }
-            Say($"Co-op: you were seen {LawRules.Name(crime)} in {who}'s world: the bounty is yours");
+            Say(masked
+                ? $"Co-op: you were seen {LawRules.Name(crime)} in {who}'s world: they don't know it was you."
+                : $"Co-op: you were seen {LawRules.Name(crime)} in {who}'s world: the bounty is yours");
         }
 
         public void Clear()

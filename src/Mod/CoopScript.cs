@@ -695,6 +695,7 @@ namespace RDR2Coop.Mod
             _horseStow.Clear();
             _tackle.Clear();
             _law.Clear();
+            _disguise.Disable();
             _support.Clear();
             _posseTravel.Clear();
             _jobs.Clear();
@@ -2107,6 +2108,7 @@ namespace RDR2Coop.Mod
             _posseTravel.Clear();
             _jobs.Clear();
             _law.Clear();
+            _disguise.Disable();
             _loot.Clear();
             _localState = null;
             _assist?.Clear();

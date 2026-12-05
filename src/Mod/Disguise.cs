@@ -28,9 +28,15 @@ namespace RDR2Coop.Mod
         readonly HashSet<int> _maskTags = new HashSet<int>();   // tag positions the mask itself changes
         Appearance _lastLook;
         int _masked = -1;
-        long _lastLookMs = -60000;
+        long _lastLookMs = -60000, _lastNullLogMs = -60000;
 
-        internal IReadOnlyList<Booking> Bookings => _booked;
+        // Task 7 reads the current descriptions; expired ones are dropped first.
+        internal IReadOnlyList<Booking> Bookings(long now)
+        {
+            for (int i = _booked.Count - 1; i >= 0; i--)
+                if (now - _booked[i].AtMs > KeepMs) _booked.RemoveAt(i);
+            return _booked;
+        }
 
         // The game's own flag for the bandana component.
         public static bool Masked(int ped) => PED._IS_META_PED_USING_COMPONENT(ped, Bandana);
@@ -55,15 +61,24 @@ namespace RDR2Coop.Mod
             };
         }
 
-        // A reported crime booked while masked and close to the scene: the game books it
-        // as an unknown suspect. The notice is seconds old, so it counts as now.
-        public bool BookingMasked(long now, Vec3 at)
+        // The notice asks only whether we are masked right now (R11). `GivesAway` is for
+        // a witness seeing the mask come off at the scene, not this path.
+        public bool BookingMasked()
         {
             if (!Sync.Masks) return false;
             int ped = PLAYER.PLAYER_PED_ID();
             var me = Game.Player.Character;
-            if (me == null || !me.Exists()) return false;
-            return GivesAway(me.Position.DistanceTo(CoopScript.ToGame(at)), 0, Masked(ped));
+            if (me == null || !me.Exists())
+            {
+                long now = Environment.TickCount;
+                if (now - _lastNullLogMs > 60000)
+                {
+                    _lastNullLogMs = now;
+                    CoopScript.Log("law: no player to read the mask from: booking the crime as a known suspect");
+                }
+                return false;
+            }
+            return Masked(ped);
         }
 
         public void Booked(long now, Suspect seen, Vec3 at)
@@ -72,6 +87,16 @@ namespace RDR2Coop.Mod
             for (int i = _booked.Count - 1; i >= 0; i--)
                 if (now - _booked[i].AtMs > KeepMs) _booked.RemoveAt(i);
             while (_booked.Count > MaxBooked) _booked.RemoveAt(0);
+        }
+
+        // The mod turned off: forget every booking and the learnt mask positions.
+        public void Disable()
+        {
+            _booked.Clear();
+            _maskTags.Clear();
+            _lastLook = default;
+            _masked = -1;
+            _lastLookMs = _lastNullLogMs = -60000;
         }
 
         // Task 7 adds suspicion here; this only keeps a recent look so a mask toggle can
