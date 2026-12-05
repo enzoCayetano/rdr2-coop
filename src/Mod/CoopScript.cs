@@ -1518,9 +1518,20 @@ namespace RDR2Coop.Mod
                                 && _support.Phase == "idle" && !HudHidden();   // hidden while our own revive plays out
             if (revivePrompt)
             {
+                // Holding A for the prompt must not also jump or sprint through the revive animation.
+                PadInput.Quiet(eInputType.Sprint);
+                PadInput.Quiet(eInputType.Jump);
+                PadInput.Quiet(eInputType.Enter);
                 if (_revivePrompt.Show($"Revive {_link.NameOf(downed)}")) HandleSupportInteraction();
             }
             else _revivePrompt.Hide();
+            if (_support.Phase != "idle")
+            {
+                // The revive scenario owns the character until it ends.
+                PadInput.Quiet(eInputType.Sprint);
+                PadInput.Quiet(eInputType.Jump);
+                PadInput.Quiet(eInputType.Enter);
+            }
             if (downed != 0 && !revivePrompt && _support.Phase == "idle" && now - _lastRevivePrompt > 2000)
             {
                 _lastRevivePrompt = now;

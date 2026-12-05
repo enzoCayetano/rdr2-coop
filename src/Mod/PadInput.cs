@@ -81,6 +81,6 @@ namespace RDR2Coop.Mod
         static bool Down(eInputType input) => PAD.IS_DISABLED_CONTROL_PRESSED(0, (uint)input);
 
         // A disabled control still reports its button to us, so this only stops the game acting on it.
-        static void Quiet(eInputType input) => PAD.DISABLE_CONTROL_ACTION(0, (uint)input, false);
+        public static void Quiet(eInputType input) => PAD.DISABLE_CONTROL_ACTION(0, (uint)input, false);
     }
 }
