@@ -1,8 +1,6 @@
 // Masks in the law overhaul: whether the law can put a face to a crime, and how
 // close a lawman has to get before a mask makes him suspicious. Pure .NET so it
 // can be tested; the game side is Task 6 (bookings) and Task 7 (lawmen).
-using System;
-
 namespace RDR2Coop.Net
 {
     public static class Disguise
@@ -41,17 +39,17 @@ namespace RDR2Coop.Net
         int _stage = -1;   // -1 out of range, 0 in range, 1 warned, 2 confronted
         long _since;
 
-        // ambience is 0 in town; Task 7 passes a non-town ambience here so a
-        // lawman out in the wild does not bother about a mask.
+        // Reserved: Task 7 will pass a non-town ambience. Today only 0 is tested.
         public static bool ShouldStart(bool masked, bool wanted, float distToLawman, int ambience) =>
             masked && !wanted && distToLawman <= Range && ambience == 0;
 
-        // True on the first tick in range and each time the stage changes;
-        // leaving range is silent.
+        // True only when Line changes: the first tick in range is silent (Line is
+        // still null), and leaving range is silent too while it resets the clock.
+        // NaN counts as out of range.
         public bool Step(long now, float distToLawman)
         {
-            if (distToLawman > Range) { _stage = -1; return false; }
-            if (_stage < 0) { _stage = 0; _since = now; return true; }
+            if (!(distToLawman <= Range)) { _stage = -1; return false; }
+            if (_stage < 0) { _stage = 0; _since = now; return false; }
             long inRange = now - _since;
             int next = inRange >= ConfrontMs ? 2 : inRange >= WarnMs ? 1 : 0;
             if (next == _stage) return false;

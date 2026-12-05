@@ -24,7 +24,7 @@ static class DisguiseTests
         // Lawmen who get suspicious of a masked face.
         var s = new MaskSuspicion();
         check(!s.Step(0, 20f), "walking away starts nothing");
-        check(s.Step(0, 10f), "a lawman within 15 m starts watching");
+        check(!s.Step(0, 10f) && s.Line == null, "a lawman within 15 m starts watching, silently");
         check(!s.Step(19999, 10f) && s.Line == null, "no line before 20 s");
         check(s.Step(20000, 10f) && s.Line != null, "a warning after 20 s in range");
         check(!s.Step(25000, 10f), "the same warning does not fire again");
@@ -34,7 +34,15 @@ static class DisguiseTests
         var reset = new MaskSuspicion();
         reset.Step(0, 10f); reset.Step(10000, 10f);
         check(!reset.Step(10500, 16f) && reset.Line == null, "walking off resets the timer and the line");
-        check(reset.Step(11000, 10f) && !reset.Step(30999, 10f) && reset.Step(31000, 10f), "back in range, the 20 s starts over");
+        check(!reset.Step(11000, 10f) && reset.Line == null && !reset.Step(30999, 10f) && reset.Step(31000, 10f), "back in range, the 20 s starts over");
+
+        var edge = new MaskSuspicion();
+        check(!edge.Step(0, 15.01f) && !edge.Step(19999, 15.01f) && edge.Line == null, "just past 15 m: no watch");
+        check(!edge.Step(0, 15f) && !edge.Step(19999, 15f) && edge.Step(20000, 15f), "exactly 15 m counts as in range");
+
+        var nan = new MaskSuspicion();
+        check(!nan.Step(0, float.NaN) && nan.Line == null && !nan.Step(19999, float.NaN) && nan.Line == null, "a NaN distance is out of range");
+        check(!nan.Step(30000, 10f) && nan.Step(50000, 10f), "in range afterwards, the clock starts fresh");
 
         check(MaskSuspicion.ShouldStart(true, false, 10f, 0) && MaskSuspicion.ShouldStart(true, false, 15f, 0), "masked, not wanted, a lawman close, in town");
         check(!MaskSuspicion.ShouldStart(false, false, 10f, 0), "no mask, no suspicion");
