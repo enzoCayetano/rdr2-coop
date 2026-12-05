@@ -13,6 +13,15 @@ namespace RDR2Coop.Net
             var l = othersDown.ToList();
             return l.Count > 0 && l.All(d => d);
         }
+
+        /// <summary>Down in our own area (following: false, the host or a player on their own) while our own story mission
+        /// plays one of its cutscenes: a partner finished the fight and the mission has taken the player for its scene. We
+        /// get up at once, leaving the player's control and tasks to the scene. Before, the ragdoll was put back every
+        /// half second under the scene until 10 s of calm had passed, and a mission that waits for the player to be off
+        /// the ground before its scene waited that long too. A guest in the host's area isn't ours to decide here: the
+        /// host's cutscene covers them and the mission party brings them back.</summary>
+        public static bool UpForOwnScene(bool down, bool following, bool storyMission, bool inMissionScene) =>
+            down && !following && storyMission && inMissionScene;
     }
 
     /// <summary>DownState's game-death timer: the death goes ahead only after every other player has been down or
