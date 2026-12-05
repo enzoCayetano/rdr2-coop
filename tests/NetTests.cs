@@ -145,6 +145,7 @@ static partial class NetTests
         Run("mission hits: guests can't hurt mapped allies or bystanders the mission checks the killer of; enemies always", MissionHitRules);
         Run("clock: the host's sleep or time skip goes to the guests at once; the clock running, a pause or a lag doesn't", ClockSkipRules);
         Run("party down: the game's death waits 8 s of everyone down; anyone up resets it", PartyDownRules);
+        Run("party down: down when our own mission cuts to a cutscene, up at once; a guest in the host's area stays down", UpForOwnSceneRules);
         Run("relay: a dropped host who prefers hosting gets the role back on rejoin, not on a first join", RelayPreferHostRejoin);
         Run("relay: 4-player stale-slot rebind, lost-host name check, and keepalive roster self-heal", RelayFourPlayerStaleRebind);
         Run("relay: a NAT rebind replaces the old seat (same id and role, no ghost); same-name players on one network still get in", RelayNatRebind);
@@ -4356,6 +4357,15 @@ static partial class NetTests
         r.Tick(true, 0); r.Tick(false, 4000);
         Check(!r.Tick(true, 9000) && r.SecondsLeft(9000) == 8, "someone got up: the grace starts again");
         Check(new EveryoneDown().SecondsLeft(0) == -1, "nobody down: no countdown");
+    }
+
+    static void UpForOwnSceneRules()
+    {
+        // Down when our own mission cuts to a scene (a partner finished the fight): up, the scene has the player.
+        Check(PartyDown.UpForOwnScene(true, false, true, true), "the host down in its own mission's cutscene gets up");
+        Check(!PartyDown.UpForOwnScene(false, false, true, true), "not down: nothing to do");
+        Check(!PartyDown.UpForOwnScene(true, true, true, true), "a guest in the host's area: the mission party decides, not this");
+        Check(!PartyDown.UpForOwnScene(true, false, false, true) && !PartyDown.UpForOwnScene(true, false, true, false), "no story mission, or no scene: still down");
     }
 
     static void MissionTapeRecords()

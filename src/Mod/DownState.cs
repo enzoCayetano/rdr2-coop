@@ -79,6 +79,20 @@ namespace RDR2Coop.Mod
             CoopScript.Log("up: " + why);
         }
 
+        // Our own mission cut to a cutscene while we're down: up, quietly. No move, no CLEAR_PED_TASKS and no control
+        // handed back: the scene has the player and gives control back itself when it ends.
+        void UpForScene()
+        {
+            IsDown = false;
+            _effect.Stop();
+            _everyone.Reset();
+            _downSince = -1;
+            var me = Me;
+            ENTITY.SET_ENTITY_INVINCIBLE(me.Handle, false);
+            if (Health < MaxHealth / 2) ENTITY.SET_ENTITY_HEALTH(me.Handle, MaxHealth / 2, 0);
+            CoopScript.Log($"up: our mission cut to a cutscene ({MissionProbe.SceneLabel ?? "?"}) while we were down: up, the scene keeps the player");
+        }
+
         // For the downed panel (src/Net/DownedPanel.cs): the bleed-out clock and the get-up timer.
         public long BleedLeftMs(long now) => _downSince < 0 ? BleedOutMs : System.Math.Max(0, BleedOutMs - (now - _downSince));
         /// <summary>The get-up countdown; -1 while a fight keeps it from running.</summary>
@@ -97,6 +111,9 @@ namespace RDR2Coop.Mod
                 return;
             }
             var me = Me;
+            // Our own mission cut to a cutscene while we're down (a partner finished the fight): up, quietly. No move,
+            // no CLEAR_PED_TASKS and no control handed back: the scene has the player and gives control back itself.
+            if (PartyDown.UpForOwnScene(IsDown, following, MissionProbe.StoryMission, MissionProbe.InMissionScene)) { UpForScene(); return; }
             // Everyone down: the game's death waits EveryoneDown.GraceMs, so a partner still being brought back from
             // their game's death (up to 5 s) can get up first. Until then the death is still held back.
             bool everyoneDownEnded = partners > 0 && _everyone.Tick(allOthersDown, now);
