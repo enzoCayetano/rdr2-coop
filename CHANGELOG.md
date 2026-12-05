@@ -4,6 +4,9 @@ Servers and players must run the same protocol version; when it changes, update
 the server's relay.py together with the mod.
 
 ## Unreleased
+- The F10 panel (one press) is the co-op menu's own panel now: its ink edge, header plaque, title and body
+  fonts. It shows each partner's health and distance, and a host's join addresses under a rule, so the
+  status note no longer has to carry them (the full status goes to the log).
 - Partner visuals from zzyrrup's fork (`zzyrrup/rdr2-coop`), rebuilt here: a partner who was behind
   still climbs once they catch up (it used to skip that climb and stop walking); a reloading gun shows
   on their stand-in (once per reload, at most 5 s, in the saddle too); and their drunkenness shows on

@@ -25,7 +25,7 @@ namespace RDR2Coop.Mod
         const float HeaderH = 64f, RowH = 28f, ListBottom = Y0 + H - 176f;
         const int MaxRows = 11, MaxNoteLines = 3;
 
-        static readonly Color Cream = Color.FromArgb(255, 237, 233, 223), Text = Color.FromArgb(255, 220, 216, 206),
+        internal static readonly Color Cream = Color.FromArgb(255, 237, 233, 223), Text = Color.FromArgb(255, 220, 216, 206),
                               Dim = Color.FromArgb(255, 148, 143, 134), Faint = Color.FromArgb(255, 104, 100, 94),
                               Red = Color.FromArgb(255, 176, 26, 24), Back = Color.FromArgb(238, 10, 9, 8),
                               Glass = Color.FromArgb(140, 10, 9, 8), Chosen = Color.FromArgb(200, 58, 55, 50),
@@ -58,20 +58,32 @@ namespace RDR2Coop.Mod
         public static void Begin()
         {
             Ui.LeftSide(true);
-            bool ink = Ui.Sprite("generic_textures", "inkroller_1a", X0 - 16f, Y0 - 12f, W + 32f, H + 24f, Back);
-            Ui.Box(X0, Y0, W, H, ink ? Glass : Back);
+            Backdrop(X0, Y0, W, H);
             _y = Y0 + HeaderH;
             _noteLines = 0;
         }
 
         public static void End() => Ui.LeftSide(false);
 
+        /// <summary>The panel's own materials behind a box: the game's ink brush edge, its dark glass inside. Shared
+        /// with the F10 party panel so both look the same; the brush stays a plain dark box until it loads.</summary>
+        public static void Backdrop(float x, float y, float w, float h)
+        {
+            bool ink = Ui.Sprite("generic_textures", "inkroller_1a", x - 16f, y - 12f, w + 32f, h + 24f, Back);
+            Ui.Box(x, y, w, h, ink ? Glass : Back);
+        }
+
         public static void Header(string title)
         {
-            Ui.Sprite("generic_textures", "menu_header_1a", X0, Y0, W, HeaderH, Plaque);
             // A short name (cut at 18 characters, the width of the plaque) reads as the game's own menu titles.
-            string t = MenuLayout.Fit(title, 18);
-            Ui.TextAt(t, X0 + W / 2f, Y0 + 16f, 0.62f, Cream, Ui.TitleFont, TextSide.Centre);
+            HeaderBar(MenuLayout.Fit(title, 18), X0, Y0, W, HeaderH, 0.62f, 16f);
+        }
+
+        /// <summary>The game's header plaque with a centred title. textY: the title's top, from the plaque's top.</summary>
+        public static void HeaderBar(string title, float x, float y, float w, float h, float scale, float textY)
+        {
+            Ui.Sprite("generic_textures", "menu_header_1a", x, y, w, h, Plaque);
+            Ui.TextAt(title, x + w / 2f, y + textY, scale, Cream, Ui.TitleFont, TextSide.Centre);
         }
 
         /// <summary>The line under the title: who's here, or what the last action did. Two lines at most.</summary>

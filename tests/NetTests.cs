@@ -2351,21 +2351,24 @@ static partial class NetTests
         Check(PartyLines.HealthByte(600, 600) == 255 && PartyLines.HealthByte(300, 600) == 128 && PartyLines.HealthByte(0, 600) == 1
               && PartyLines.HealthByte(900, 600) == 255 && PartyLines.HealthByte(-5, 600) == 1 && PartyLines.HealthByte(50, 0) == 255, "health byte: 1..255, never 0");
         var st = new PlayerState { Position = Off(0, 12), Health = 128 };
-        Check(PartyLines.Line("Sam", false, false, st, o) == "Sam   50%   12 m N", PartyLines.Line("Sam", false, false, st, o));
-        Check(PartyLines.Line("Arthur", true, true, new PlayerState { Position = o, Health = 255 }, o) == "Arthur (you, host)   100%", "our own line");
+        Check(PartyLines.Row("Sam", false, false, st, o, false) == ("Sam", "50%   12 m"), "distance only");
+        Check(PartyLines.Row("Sam", false, false, st, o, true) == ("Sam", "50%   12 m N"), "compass when arrows are off");
+        Check(PartyLines.Row("Arthur", true, true, new PlayerState { Position = o, Health = 255 }, o, true) == ("Arthur (you, host)", "100%"), "our own row");
         st.Flags = StateFlags.Downed;
-        Check(PartyLines.Line("Sam", true, false, st, o) == "Sam (host)   DOWN   12 m N", "down");
+        Check(PartyLines.Row("Sam", true, false, st, o, false) == ("Sam (host)", "DOWN   12 m"), "down");
         st.Flags = StateFlags.Downed | StateFlags.Dead;
-        Check(PartyLines.Line("Sam", false, false, st, o) == "Sam   dead   12 m N", "dead beats down");
+        Check(PartyLines.Row("Sam", false, false, st, o, false).state == "dead   12 m", "dead beats down");
         st.Flags = StateFlags.InCutscene;
-        Check(PartyLines.Line("Sam", false, false, st, o) == "Sam   in a cutscene   12 m N", "cutscene");
-        st.Flags = StateFlags.None; st.Position = Off(-2300, 0);
-        Check(PartyLines.Line("Ann", false, false, st, o) == "Ann   50%   far away, 2.3 km W", PartyLines.Line("Ann", false, false, st, o));
-        st.Health = 0;   // 0.7.x players send no health
-        Check(PartyLines.Line("Old", false, false, st, o) == "Old   far away, 2.3 km W", "unknown health left out");
-        Check(PartyLines.Line("Tim", false, false, null, o) == "Tim   loading", "no state yet");
-        string bad = PartyLines.Line("~e~Evil\n<font>" + new string('x', 300), false, false, null, o);
-        Check(bad == "eEvilfont" + new string('x', 11) + "   loading" && PartyLines.Line("~~", false, false, null, o) == "?   loading", "names cleaned: " + bad);
+        Check(PartyLines.Row("Sam", false, false, st, o, false).state == "in a cutscene   12 m", "cutscene");
+        var far = new PlayerState { Position = Off(-2300, 0), Health = 128 };
+        Check(PartyLines.Row("Ann", false, false, far, o, false).state == "50%   2.3 km", "far away left to the arrows");
+        far.Health = 0;   // 0.7.x players send no health
+        Check(PartyLines.Row("Old", false, false, far, o, false).state == "2.3 km", "unknown health left out");
+        Check(PartyLines.Row("Tim", false, false, null, o, false) == ("Tim", "loading"), "no state yet");
+        string bad = PartyLines.Row("~e~Evil\n<font>" + new string('x', 300), false, false, null, o, false).who;
+        Check(bad == "eEvilfont" + new string('x', 11) && PartyLines.Row("~~", false, false, null, o, false).who == "?", "names cleaned: " + bad);
+        Check(PartyLines.JoinLines(1) == 3 && PartyLines.JoinLines(2) == 3 && PartyLines.JoinLines(3) == 2 && PartyLines.JoinLines(4) == 0, "no address when full");
+        for (int n = 1; n <= 4; n++) Check(40f + PartyLines.PanelHeight(n, PartyLines.JoinLines(n)) <= 200f, "ends above the scoreboard: " + n);
     }
 
     static void NameTagText()
