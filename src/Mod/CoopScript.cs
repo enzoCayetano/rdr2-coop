@@ -92,6 +92,7 @@ namespace RDR2Coop.Mod
         Keys _teleportKey, _statusKey, _spawnWagonKey, _spawnTrainKey, _partyKey, _clockKey, _pokerFoldKey, _pokerDeckKey, _pokerAwayKey;
         int _clockHour = 13;
         readonly MissionParty _party = new MissionParty();
+        readonly MissionCards _cards = new MissionCards();   // the card at the end of a story mission (src/Mod/MissionCards.cs)
         readonly DownState _down = new DownState();
         readonly RideDouble _ride = new RideDouble();   // sitting behind a partner on their horse
         readonly TableGames _tables = new TableGames();   // poker, blackjack...: co-op stands back while we play
@@ -157,6 +158,7 @@ namespace RDR2Coop.Mod
             Tick += OnTick;
             KeyDown += OnKeyDown;
             Aborted += OnAborted;
+            _party.Paid += _cards.Paid;   // a guest's share of the mission money is the card's money, per guest
 
             Log($"RDR2 Co-op (enzoCayetano fork) {BuildInfo.Version} (protocol {Protocol.Version}), ScriptHookRDR2DotNet {typeof(Script).Assembly.GetName().Version}, {Environment.OSVersion}");
             try { Start(); }
@@ -511,6 +513,8 @@ namespace RDR2Coop.Mod
                 if (n.Kind == NoticeKind.SlowMo) { SlowMo.OnNotice(from, n.Text, _clock.ElapsedMilliseconds); return; }
                 if (n.Kind == NoticeKind.Leash) { _leash.OnNotice(from, n.Text, _link, _clock.ElapsedMilliseconds); return; }
                 if (n.Kind == NoticeKind.Ready) { _ready.OnNotice(from, n.Text, _link, _party, _clock.ElapsedMilliseconds); return; }
+                if (n.Kind == NoticeKind.Drunk) { if (Visuals.Stance) Drunk.OnNotice(from, n.Text, _clock.ElapsedMilliseconds); return; }
+                if (n.Kind == NoticeKind.MissionCard) { _cards.OnNotice(from, n.Text, _link, _party.IsMember, _clock.ElapsedMilliseconds); return; }
                 if (n.Kind == NoticeKind.HorseStow)
                 {
                     int mp = PLAYER.PLAYER_PED_ID();
@@ -678,6 +682,8 @@ namespace RDR2Coop.Mod
             _dialogue.Stop("session ended");
             _leash.Clear();
             _ready.Clear();
+            Drunk.Clear();
+            _cards.Clear();
             PauseAll.Clear();   // a partner's pause must not outlive the session
             _mirror.Clear();
             ClearBubbleMirrors();
@@ -798,6 +804,7 @@ namespace RDR2Coop.Mod
                 if (_bubbleMirrors.TryGetValue(id, out var bm)) { bm.Clear(); _bubbleMirrors.Remove(id); }
                 _linked.Remove(id);
                 _doubles.Forget(id);
+                Drunk.Remove(id);
                 _remotes[id].Puppet?.Delete();
                 Blips.Remove(ref _remotes[id].FarBlip);
                 _remotes.Remove(id);
@@ -1338,6 +1345,7 @@ namespace RDR2Coop.Mod
             if (_link.IAmHost) _ready.HostTick(_link, _party, _assist.HostMarkers, readyFree, now);
             else _ready.GuestTick(_link, _party, !_down.IsDown && !Activities.Busy && !TableGames.Busy, now);
             _party.Tick(_link, TableGames.Busy || !hostAvailable ? null : hostState, now, sitOut, _ready.Asking(now) || _posseTravel.Voting, followTransition);   // one Y/N question at a time
+            _cards.HostTick(_link, _party, _missionProbe.Running, now);   // after the party's tick: the last payment is counted
             // The mission leash: the host's setting to the party, and our own stop round them in their mission.
             bool hostUnavailable = hostState.HasValue && (hostState.Value.Flags & (StateFlags.Dead | StateFlags.InCutscene | StateFlags.ScreenFaded)) != 0;
             bool vehiclePassenger = false;
@@ -1442,8 +1450,14 @@ namespace RDR2Coop.Mod
             _pings.Tick(_link, me, now); _gifts.Tick(_link, now);
             if (_localState.HasValue) _loot.Tick(_link, _localState.Value, PossePeer, now);
             _emotes.Tick(_link, me.Handle, _down.IsDown, puppets, now);
+            if (Visuals.Stance) Drunk.Tick(_link, me.Handle, puppets, now);   // being drunk: our level out, theirs on their stand-in
             _gamePoker.Tick(_link, myPos, id => _remotes.TryGetValue(id, out var gt) && gt.HasLast ? gt.Last.Position : (Vec3?)null, now);
             _modTables.Tick(_link, myPos, id => _remotes.TryGetValue(id, out var tr) && tr.HasLast ? tr.Last.Position : (Vec3?)null, _down.IsDown, _browser.IsOpen, now);
+            // The mission complete card: on top, and only where nothing covers the screen.
+            bool cardFree = !MissionProbe.InMissionScene && !Cutscenes.Playing && !HUD.IS_PAUSE_MENU_ACTIVE() && !PauseAll.Paused
+                && !CAM.IS_SCREEN_FADED_OUT() && !CAM.IS_SCREEN_FADING_OUT() && !CAM.IS_SCREEN_FADING_IN()
+                && !_party.Blacked && !TableGames.Busy && !_browser.IsOpen && !PickList.IsOpen;
+            _cards.Draw(cardFree, now);
             Trace("tick: end");
         }
 

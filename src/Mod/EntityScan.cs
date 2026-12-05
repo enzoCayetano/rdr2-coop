@@ -3,6 +3,7 @@
 // nothing for long stretches, so this asks the game itself: a sphere volume
 // around each point and the entities inside it, merged with the pool list
 // whenever that does work.
+using System;
 using System.Collections.Generic;
 using RDR2;
 using RDR2.Math;
@@ -12,6 +13,7 @@ namespace RDR2Coop.Mod
 {
     static class EntityScan
     {
+        static bool _noVolumeSaid;
         // _GET_ENTITIES_IN_VOLUME entity types.
         public const int PedType = 1, VehicleType = 2, ObjectType = 3;
 
@@ -39,7 +41,21 @@ namespace RDR2Coop.Mod
         static void InVolume(Vector3 centre, float radius, int type, HashSet<int> into)
         {
             float d = radius * 2f;   // volume scale is the full size, not the radius
-            int volume = VOLUME.CREATE_VOLUME_SPHERE(centre, new Vector3(0f, 0f, 0f), new Vector3(d, d, d));
+            int volume;
+            try { volume = VOLUME.CREATE_VOLUME_SPHERE(centre, new Vector3(0f, 0f, 0f), new Vector3(d, d, d)); }
+            catch (Exception e)
+            {
+                // One crash (4 Dec, a mission intro with the pause menu up) came out of this native: keep the
+                // caller and the point, so the next one can be placed. The pool list in Scan still covers it.
+                CoopScript.Log($"entity scan: volume r {radius:0.#} type {type} at {centre.X:0.0}, {centre.Y:0.0}, {centre.Z:0.0} threw {e.GetType().Name}: " +
+                    (e.StackTrace ?? "no managed stack").Replace("\r", " ").Replace("\n", " | "));
+                return;
+            }
+            if (volume == 0)
+            {
+                if (!_noVolumeSaid) { _noVolumeSaid = true; CoopScript.Log($"entity scan: no volume for r {radius:0.#} type {type} at {centre.X:0.0}, {centre.Y:0.0}, {centre.Z:0.0}"); }
+                return;
+            }
             int set = ItemSets.Get(ItemSets.Scan);
             try
             {

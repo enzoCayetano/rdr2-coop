@@ -33,6 +33,9 @@ Everything from upstream and Erekle's fork, plus:
   posse HUD, gang hideout and posse bounty jobs, shared free-roam loot, opt-in shared law, timed
   revives and supplies, the group rest/fast-travel vote, and the opt-in localhost dev bridge and
   watchdog. `FORK.md` has the defaults this fork keeps and the message numbers.
+- **Partners' reloads and drunkenness, and a mission complete card**: a partner's stand-in plays their
+  reload and sways when they are drunk; when the host's main story mission is completed, the party sees
+  a card with the time, the money each guest was paid, the kills and headshots (`[Visuals] MissionCard`).
 - **Four BigCheese 0.9.1-beta.4 fixes**, ported by hand: the short script read that threw every
   tick, partners stuck walking on the spot, story saves found outside Documents, and the
   mudtown3b recording that crashed the game. Thanks, BigCheese.

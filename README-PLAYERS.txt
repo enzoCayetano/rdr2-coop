@@ -156,6 +156,13 @@ IN GAME
   host if you're far), N sits this mission out (no leash and no prompts for
   it). The count shows, and the host can start any time; the co-op menu's
   "Ask who's ready" asks any time ([Gameplay] ReadyCheck=No: off).
+  A partner who reloads, or is drunk, looks it on your screen too, and a partner
+  who was behind when they climbed still climbs once they catch up (the last two
+  follow [Visuals] Stance). When the host's main story mission is completed, the
+  mission party sees one card with the time, the money each guest was paid, the
+  kills and headshots, and whether the host's honor rose or fell; it waits out a
+  cutscene and stays 12 s ([Visuals] MissionCard=No hides it). A failed, retried
+  or replayed mission gets no card.
   Any player's pause menu pauses every game too ("<name> paused the game"),
   and play goes on when they close it or stop answering ([Gameplay]
   HostPauseForAll=No: off).
