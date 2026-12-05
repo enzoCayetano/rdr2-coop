@@ -165,7 +165,7 @@ def main():
             wait(r"\Zx", 1)   # read what came
             got = wait(r"down: test bridge", 2)
             check("down-seen", bool(got), got or "no down line")
-            stayed = [l for l in since(mark) if "up: " in l]
+            stayed = [l for l in since(mark) if re.search(r"\bup: ", l)]
             check("down-stays-down", not stayed, stayed[0][-160:] if stayed else "still down after 6 s")
             got = wait(r"up: ", 60)
             check("down-gets-up", bool(got), got or "no get-up within 60 s")

@@ -34,6 +34,7 @@ namespace RDR2Coop.Mod
 
         public void Close()
         {
+            if (_postfx != null) { GRAPHICS.ANIMPOSTFX_STOP(_postfx); _postfx = null; }   // a test effect must not outlive the mod
             _http?.Dispose();
             _http = null;
             DevActions.Close();

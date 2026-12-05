@@ -99,6 +99,7 @@ namespace RDR2Coop.Mod
 
             if (me.IsDead)
             {
+                _effect.Stop();
                 if (_deadSince < 0) _deadSince = now;
                 if (canRevive && !_gaveUp && now - _deadSince < BringBackForMs) { BringBack(me, now); return; }
                 if (canRevive && !_gaveUp) { _gaveUp = true; Guard(false); CoopScript.Log("down: couldn't bring us back from the game's death in 5 s: its respawn goes ahead"); }

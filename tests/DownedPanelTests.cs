@@ -27,5 +27,9 @@ static class DownedPanelTests
         check(Math.Abs(DownedPanel.Mood(180000, 180000) - 0.25f) < 0.001f && Math.Abs(DownedPanel.Mood(90000, 180000) - 0.475f) < 0.001f
               && Math.Abs(DownedPanel.Mood(0, 180000) - 0.7f) < 0.001f && Math.Abs(DownedPanel.Mood(-5, 180000) - 0.7f) < 0.001f,
               "the picture fades as time runs out, never past 0.7");
+
+        var hold = new CalmHold();
+        check(hold.Tick(3000, 0) == 3000 && hold.Tick(-1, 300) == 2700 && hold.Tick(-1, 1501) == -1
+              && hold.Tick(-1, 2000) == -1, "a lull that ends in gunfire keeps the countdown for 1.5 s");
     }
 }

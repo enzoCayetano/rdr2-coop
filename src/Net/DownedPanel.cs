@@ -53,4 +53,22 @@ namespace RDR2Coop.Net
 
         static float Clamp(float v) => Math.Max(0f, Math.Min(1f, v));
     }
+
+    /// <summary>Keeps the get-up countdown up for a moment after a lull ends, so short bursts of gunfire don't
+    /// blink it away (the panel would drop back to the partner's distance).</summary>
+    public sealed class CalmHold
+    {
+        public const int HoldMs = 1500;
+        long _left = -1, _at;
+
+        /// <summary>The countdown to show now; -1 hides it.</summary>
+        public long Tick(long calmLeftMs, long now)
+        {
+            if (calmLeftMs >= 0) { _left = calmLeftMs; _at = now; return calmLeftMs; }
+            if (_left < 0) return -1;
+            long shown = _left - (now - _at);
+            if (now - _at > HoldMs || shown <= 0) { _left = -1; return -1; }
+            return shown;
+        }
+    }
 }
