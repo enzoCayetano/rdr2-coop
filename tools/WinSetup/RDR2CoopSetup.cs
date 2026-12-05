@@ -200,7 +200,6 @@ static class Setup
         if (Directory.Exists(Path.Combine(game, "RDR2Coop"))) Directory.Delete(Path.Combine(game, "RDR2Coop"), true);
 
         string lml = Path.Combine(game, "lml");
-        if (Directory.Exists(Path.Combine(lml, "rdr2coop_law"))) Directory.Delete(Path.Combine(lml, "rdr2coop_law"), true);
         try
         {
             if (File.Exists(Path.Combine(lml, "mods.xml")))
@@ -209,6 +208,14 @@ static class Setup
         catch (Exception e)
         {
             log("Warning: could not remove the law overhaul from lml\\mods.xml (" + e.Message + ").");
+        }
+        try
+        {
+            if (Directory.Exists(Path.Combine(lml, "rdr2coop_law"))) Directory.Delete(Path.Combine(lml, "rdr2coop_law"), true);
+        }
+        catch (Exception e)
+        {
+            log("Warning: could not delete lml\\rdr2coop_law (" + e.Message + ").");
         }
 
         foreach (var f in new[] { "RDR2Coop.dll", "RDR2Coop.ini", "RDR2Coop.log", "RDR2Coop.Host.log", "RDR2Coop.Core.log" })
@@ -259,7 +266,8 @@ static class Setup
         }
     }
 
-    // Crime and Law Rebalance is a manual install (LML + the mod), so this only tunes it when present.
+    // Crime and Law Rebalance is a manual install (LML + the mod), so this only tunes it when present;
+    // when either is missing it logs what to get and opens the download page.
     // Every failure is a log line: the co-op mod installs either way.
     static void CheckLawMods(string game, Action<string> log)
     {
@@ -280,14 +288,27 @@ static class Setup
         string crimeLaw = Path.Combine(lml, "crime_law");
         if (!Directory.Exists(crimeLaw) && Directory.Exists(lml))
         {
-            var nested = Directory.GetDirectories(lml)
-                .Select(d => Path.Combine(d, "crime_law"))
-                .Where(d => File.Exists(Path.Combine(d, "install.xml")))
-                .ToList();
-            if (nested.Count == 1)
+            try
             {
-                Directory.Move(nested[0], crimeLaw);
-                log("Law overhaul: moved crime_law up into lml\\.");
+                var nested = Directory.GetDirectories(lml)
+                    .Select(d => Path.Combine(d, "crime_law"))
+                    .Where(d => File.Exists(Path.Combine(d, "install.xml")))
+                    .ToList();
+                if (nested.Count > 1)
+                {
+                    log("Law overhaul: found more than one crime_law under lml\\; keep one and retry.");
+                    return;
+                }
+                if (nested.Count == 1)
+                {
+                    Directory.Move(nested[0], crimeLaw);
+                    log("Law overhaul: moved crime_law up into lml\\.");
+                }
+            }
+            catch (Exception e)
+            {
+                log("Law overhaul tuning skipped: " + e.Message + " (co-op still works)");
+                return;
             }
         }
 
