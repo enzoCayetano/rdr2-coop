@@ -965,6 +965,7 @@ namespace RDR2Coop.Mod
         void TickBody()
         {
             HostMove.Tick(_clock.ElapsedMilliseconds);   // a move to the host must finish even if the link goes
+            MoveTo.Tick(_clock.ElapsedMilliseconds);     // and a travel the player asked for keeps the tick alive
             if (_link == null)
             {
                 // Start failed: nothing of the session runs, but the bodyguard is for exactly this kind of game.
@@ -1435,7 +1436,8 @@ namespace RDR2Coop.Mod
                     positions.Add(_remotes[kv.Key].Last.Position);
                 }
                 Trace("tick: owned area");
-                _owned.Tick(_link, followers, puppets.Values, positions, now, id => _remotes.TryGetValue(id, out var pr) && pr.HasLast ? pr.Last.Pose : PoseFlags.None);
+                _owned.Tick(_link, followers, puppets.Values, positions, now, id => _remotes.TryGetValue(id, out var pr) && pr.HasLast ? pr.Last.Pose : PoseFlags.None,
+                            id => _remotes.TryGetValue(id, out var lh) ? lh.HeardMs : 0);
                 _law.OwnerTick(_link, followers, now);
                 _doors.Tick(_link, owner, positions, now);
                 Trace("tick: posse combat");
@@ -1562,8 +1564,8 @@ namespace RDR2Coop.Mod
                     && Vec3.Distance(pr.Last.Position, myPos) <= Authority.LeaveRadius).ToList();
             }
             bool allOthersDown = partnerIds.Count > 0 && PartyDown.AllDown(partnerIds.Select(id => _remotes.TryGetValue(id, out var dr) && dr.HasLast && (dr.Last.Flags & (StateFlags.Downed | StateFlags.Dead)) != 0));
-            bool fight = bubble ? _owned.ArmedCombatNear(me.Position, 60f, now) || _bubbleMirrors.Values.Any(m => m.CombatNear(me.Position, 150f))
-                       : owner != myId ? _mirror.CombatNear(me.Position, 150f) : _owned.ArmedCombatNear(me.Position, 60f, now);   // fist fights don't keep anyone down
+            bool fight = bubble ? _owned.ArmedCombatNear(me.Position, 60f, now) || _bubbleMirrors.Values.Any(m => m.CombatNear(me.Position, 150f, now))
+                       : owner != myId ? _mirror.CombatNear(me.Position, 150f, now) : _owned.ArmedCombatNear(me.Position, 60f, now);   // fist fights don't keep anyone down
             if (!TableGames.Busy) _down.Tick(owner != myId, ownerPos, fight, ownerHidden, _link.NameOf(owner), partnerIds.Count, allOthersDown, now);
             if (_localState.HasValue) _support.Tick(_link, _localState.Value, PossePeer, _down, now);
             _jobs.Tick(_link, _owned, JobPeer, id => _remotes.TryGetValue(id, out var peer) ? peer.Puppet : null, _down.IsDown, now, HostCopyId);
@@ -1727,7 +1729,8 @@ namespace RDR2Coop.Mod
             foreach (var m in _bubbleMirrors.Values) OwnedWorld.Skip.UnionWith(m.MadeHandles());
             OwnedWorld.Skip.UnionWith(_doubles.Hidden);   // our people hidden as doubles: never sent either
             Trace("tick: owned (bubbles)");
-            _owned.Tick(_link, linkedPuppets, puppets.Values, positions, now, id => _remotes.TryGetValue(id, out var pr) && pr.HasLast ? pr.Last.Pose : PoseFlags.None);
+            _owned.Tick(_link, linkedPuppets, puppets.Values, positions, now, id => _remotes.TryGetValue(id, out var pr) && pr.HasLast ? pr.Last.Pose : PoseFlags.None,
+                        id => _remotes.TryGetValue(id, out var lh) ? lh.HeardMs : 0);
             if (_link.IAmHost) TickPosseCombat(linkedPuppets, myId, now);
             else _posse.Clear();
             foreach (var kv in linkedPuppets)
@@ -2210,21 +2213,7 @@ namespace RDR2Coop.Mod
         }
 
         // Testing aid: there in one go, horse and all, on the ground.
-        internal static unsafe void TravelTo(Vector3 at, string name)
-        {
-            var me = Game.Player.Character;
-            int mover = RideDouble.Mover(me);
-            CAM.DO_SCREEN_FADE_OUT(300);
-            for (int i = 0; i < 20 && !CAM.IS_SCREEN_FADED_OUT(); i++) Yield();
-            STREAMING.REQUEST_COLLISION_AT_COORD(at);
-            ENTITY.SET_ENTITY_COORDS(mover, at, false, false, false, false);
-            for (int i = 0; i < 120 && !ENTITY.HAS_COLLISION_LOADED_AROUND_ENTITY(mover); i++) Yield();
-            float z = 0f;
-            if (MISC.GET_GROUND_Z_FOR_3D_COORD(at.X, at.Y, at.Z + 20f, &z, false))
-                ENTITY.SET_ENTITY_COORDS(mover, new Vector3(at.X, at.Y, z + 0.5f), false, false, false, false);
-            CAM.DO_SCREEN_FADE_IN(600);
-            Say("Co-op: travelled to " + name);
-        }
+        internal static void TravelTo(Vector3 at, string name) => MoveTo.Start(at, "Co-op: travelled to " + name);
 
         // A partner's stand-in that something else hid stays hidden for good: a tester's guest was gone from the host's
         // screen after mudtown2's last cutscene (4 Dec), fast travel didn't bring them back and only a restart of the

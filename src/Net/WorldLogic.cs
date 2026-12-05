@@ -150,7 +150,15 @@ namespace RDR2Coop.Net
 
         public bool Push(WorldSnapshot w, long arrivedMs)
         {
-            if (_buffer.Count > 0 && w.Seq <= _buffer[_buffer.Count - 1].Seq) return false;
+            if (_buffer.Count > 0)
+            {
+                uint last = _buffer[_buffer.Count - 1].Seq;
+                if (w.Seq <= last)
+                {
+                    if (last - w.Seq <= WorldAssembler.SeqResetGap) return false;   // ordinary reordering
+                    _buffer.Clear();   // the sender restarted with the same id: start from its seq 1
+                }
+            }
             var d = new Dictionary<ushort, EntityState>();
             foreach (var e in w.Entities ?? new List<EntityState>()) d[e.Id] = e;
             var v = new Dictionary<ushort, VehicleState>();

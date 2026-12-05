@@ -64,7 +64,7 @@ namespace RDR2Coop.Mod
         public int LastSentVehicles { get; private set; }
 
         // followers: the players showing our area, with their puppets here; everyone: every player's puppet here.
-        public void Tick(ServerLink link, IDictionary<byte, Puppet> followers, IEnumerable<Puppet> everyone, IList<Vec3> followerPositions, long now, Func<byte, PoseFlags> poseOf = null)
+        public void Tick(ServerLink link, IDictionary<byte, Puppet> followers, IEnumerable<Puppet> everyone, IList<Vec3> followerPositions, long now, Func<byte, PoseFlags> poseOf = null, Func<byte, long> lastHeardMs = null)
         {
             _lastIdsNow = now;
             _link = link;
@@ -74,8 +74,6 @@ namespace RDR2Coop.Mod
                         || _migratedTo.ContainsKey(rope.Value.id) || !_tracked.Contains(rope.Value.ped) || _ids.HandleFor(rope.Value.id) != rope.Value.ped)
                         EndGuestRope(rope.Key);
             ReconcileLethalHits(followers, now);
-            CoopScript.Trace("owned: shots");
-            CountShots(now);
             CoopScript.Trace("owned: stealth");
             if (MissionProbe.StoryMission) WatchForGuests(followers, poseOf, now);
             CoopScript.Trace("owned: scan");
@@ -83,6 +81,8 @@ namespace RDR2Coop.Mod
             _forceNext = false;
             _lastSendMs = now;
             _impactBurst.Prune(now);
+            CoopScript.Trace("owned: shots");
+            CountShots(now);   // only the snapshot uses it: no need to read a native per ped every frame
 
             var me = Game.Player.Character;
             int meH = me.Handle;
@@ -130,7 +130,7 @@ namespace RDR2Coop.Mod
             // Migration (bubbles, [Gameplay] EntityMigration): an ambient person a follower brawls with is
             // granted to them; out on loan, it leaves our stream (the holder's world carries it).
             if (MirrorWorld.Bubbles && Sync.EntityMigration && followers.Count > 0)
-                picked = MigrationTick(link, picked, candidates, followers, now);
+                picked = MigrationTick(link, picked, candidates, followers, now, lastHeardMs);
 
             CoopScript.Trace("owned: vehicles");
             // Vehicles: ours and the followers' first, then those carrying NPCs we send.
@@ -191,9 +191,15 @@ namespace RDR2Coop.Mod
         // One migration round: lapse stale grants, keep loans out of the stream, maybe grant one.
         // The granted entity KEEPS streaming until the Taken arrives (Net/Migration.cs: the follower's
         // copy of it is what its OnGrant promotes).
-        List<int> MigrationTick(ServerLink link, List<int> picked, List<Candidate> candidates, IDictionary<byte, Puppet> followers, long now)
+        List<int> MigrationTick(ServerLink link, List<int> picked, List<Candidate> candidates, IDictionary<byte, Puppet> followers, long now, Func<byte, long> lastHeardMs)
         {
             foreach (var id in _migration.Expired(now)) CoopScript.Log($"migration: the grant of {id} was never answered: stays ours");
+            if (lastHeardMs != null)
+                foreach (var id in _migration.Abandoned(lastHeardMs, now))
+                {
+                    _migratedTo.Remove(id);
+                    CoopScript.Log($"migration: {id}'s holder went quiet: the loan ends, it streams again");
+                }
             picked = picked.Where(h => !(_ids.TryGet(h, out var oid) && _migration.IsOut(oid))).ToList();
             var byHandle = new Dictionary<int, Candidate>();
             foreach (var c in candidates) byHandle[c.Handle] = c;
@@ -227,7 +233,7 @@ namespace RDR2Coop.Mod
         {
             int ped = _ids.HandleFor(a.EntityId);
             if (ped == 0) return 0;
-            _migration.Taken(a.EntityId, from, now);
+            if (!_migration.Taken(a.EntityId, from, now)) return 0;   // not the guest it was granted to, or the grant lapsed
             _migratedTo[a.EntityId] = (from, a.Extra);
             CoopScript.Log($"migration: {a.EntityId} taken by {from} (their id {a.Extra})");
             return ped;
@@ -237,7 +243,7 @@ namespace RDR2Coop.Mod
         // Returns the holder's id for it, for the caller to unbind in the holder's mirror world.
         public ushort OnReturn(byte from, GuestAction a, long now)
         {
-            _migration.Returned(a.EntityId, now);
+            if (!_migration.Returned(a.EntityId, from, now)) return 0;   // only the holder hands it back
             ushort gid = _migratedTo.TryGetValue(a.EntityId, out var m) ? m.gid : (ushort)0;
             _migratedTo.Remove(a.EntityId);
             CoopScript.Log($"migration: {a.EntityId} returned by {from}");
