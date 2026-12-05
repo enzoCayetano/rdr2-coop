@@ -1,0 +1,8 @@
+Unofficial co-op patch for enRage (Nexus mod 10967,
+https://www.nexusmods.com/reddeadredemption2/mods/10967), all credit for enRage
+to its author. Not made or supported by the enRage author. Free.
+The patch only works on your own copy of the official enRage download; it
+contains no enRage files. The co-op mod applies it in memory each time the
+game starts, leaving your enRage file as it is (the installers, for the
+ScriptHookRDR2DotNet version of co-op, apply it to the file and keep your
+official copy as scripts/NemesisMod.dll.official).

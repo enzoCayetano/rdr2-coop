@@ -9,7 +9,8 @@ game folder's install, which has to be the same as the release this fork is base
 unchanged); the script refuses when those folders changed since then. The mod is built here; the ini
 and docs come from the repository, never from the game folder (that ini holds your own settings).
 The Windows installer (RDR2CoopSetup.exe, tools/WinSetup) goes into the mod zip beside the files it installs.
-Not packed: the ScriptHookRDR2DotNet build and the enRage co-op patch.
+Not packed from the game folder: the ScriptHookRDR2DotNet build and any stale enRage co-op patch;
+the patch this repo ships comes from enrage-coop-patch/ (tools/make-enrage-patch.py).
 
 Uploads: RDR2-Coop-<v>.zip + .sig, RDR2-Coop-Server-<v>.zip, RDR2-Coop-Linux-Installer-<v>.zip,
 RDR2Coop.net9.dll + .sig and latest.txt (the in-game update reads these; src/Mod/Updater.cs).
@@ -34,6 +35,7 @@ STAGE = os.path.join(REPO, "release", ".stage")
 UP = os.path.join(REPO, "release", "upload")
 BUILT = os.path.join(REPO, "src", "bin", "Release", "net9.0", "RDR2Coop.dll")
 BUILT_CORE = os.path.join(REPO, "api", "Core", "bin", "Release", "net9.0", "RDR2Coop.Core.dll")
+PATCH_DIR = os.path.join(REPO, "enrage-coop-patch")
 SETUP = os.path.join(REPO, "tools", "WinSetup", "bin", "Release", "net48")
 SKIP = {"RDR2Coop.dll.orig", "RDR2Coop.dll.prev", "RDR2Coop.Core.dll.prev", "enrage-coop-patch", "backup"}   # backup: the player's own checkpoint, never shipped
 OPENSSL = shutil.which("openssl") or (r"C:\Program Files\Git\usr\bin\openssl.exe" if os.path.exists(r"C:\Program Files\Git\usr\bin\openssl.exe") else "openssl")
@@ -129,6 +131,11 @@ def main():
                     ignore=lambda d, names: [n for n in names if n in SKIP or ".old-" in n or n.endswith((".log", ".bak", ".orig", ".prev", ".version", ".state"))])
     shutil.copy2(BUILT, os.path.join(main_dir, "RDR2Coop", "RDR2Coop.dll"))
     shutil.copy2(BUILT_CORE, os.path.join(main_dir, "RDR2Coop", "RDR2Coop.Core.dll"))
+    patch = os.path.join(PATCH_DIR, "NemesisMod.coop.patch")
+    if not os.path.isfile(patch):
+        sys.exit("enrage-coop-patch/NemesisMod.coop.patch is missing: run tools/make-enrage-patch.py")
+    check_private(patch)
+    shutil.copytree(PATCH_DIR, os.path.join(main_dir, "RDR2Coop", "enrage-coop-patch"))
     shutil.copy2(os.path.join(REPO, "RDR2Coop.ini"), os.path.join(main_dir, "scripts", "RDR2Coop.ini"))
     shutil.copy2(os.path.join(REPO, "README-PLAYERS.txt"), main_dir)
     shutil.copy2(os.path.join(REPO, "INSTALL-GUIDE.md"), os.path.join(main_dir, "INSTALL-GUIDE.txt"))

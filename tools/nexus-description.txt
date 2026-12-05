@@ -6,7 +6,7 @@ It's early access. The core works, but expect bugs, and please report them so th
 
 enRage compatibility (read this before downloading enRage)
 
-- enRage 0.9.6: co-op works on the stable 0.8.1 and the beta (0.9.0-beta.8.7), co-op patch 0.5.0 built in: put the official enRage files in the game's scripts folder and the mod applies the patch itself, in memory, each time the game starts. No installer, your enRage file is never changed, and scripts\RDR2Coop.Core.log says whether the patch went on.
+- enRage 0.9.7.1: co-op works on the stable 0.8.1 and the beta (0.9.0-beta.8.7), co-op patch 0.6.0 built in: put the official enRage files in the game's scripts folder and the mod applies the patch itself, in memory, each time the game starts. No installer, your enRage file is never changed, and scripts\RDR2Coop.Core.log says whether the patch went on.
 - Another enRage version runs as normal, without the co-op link.
 - Don't install ScriptHookRDR2DotNet (ScriptHookRDRDotNet.asi): with it there, it runs enRage instead and the co-op link is off. The installers switch it off for you.
 
@@ -90,7 +90,7 @@ Requirements
 - Red Dead Redemption 2 on PC (Steam, Rockstar Games Launcher or Epic), up to date.
 - Windows 10/11, or Linux with Steam and Proton.
 - ScriptHookRDR2 (dev-c.com). Most script-mod users have it already; the installers set it up if not. No ScriptHookRDR2DotNet and no .NET needed: the mod brings its own.
-- For the optional enRage co-op (host only): exactly enRage 0.9.6 from Nexus (mod 10967).
+- For the optional enRage co-op (host only): exactly enRage 0.9.7.1 from Nexus (mod 10967).
 
 Shout outs
 
