@@ -78,9 +78,13 @@ namespace RDR2Coop.Mod
         }
 
         // As the mod reads the game's own buttons: pressing a player's control still works while we're minding the pad.
-        static bool Down(eInputType input) => PAD.IS_DISABLED_CONTROL_PRESSED(0, (uint)input);
+        public static bool Down(eInputType input) => PAD.IS_DISABLED_CONTROL_PRESSED(0, (uint)input);
 
         // A disabled control still reports its button to us, so this only stops the game acting on it.
         public static void Quiet(eInputType input) => PAD.DISABLE_CONTROL_ACTION(0, (uint)input, false);
+
+        /// <summary>Genuine stick or keyboard movement, not the buttons a prompt holds.</summary>
+        public static bool Moving() => Down(eInputType.MoveUpOnly) || Down(eInputType.MoveDownOnly)
+                                    || Down(eInputType.MoveLeftOnly) || Down(eInputType.MoveRightOnly);
     }
 }

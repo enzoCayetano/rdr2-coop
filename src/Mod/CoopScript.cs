@@ -1518,14 +1518,22 @@ namespace RDR2Coop.Mod
                                 && _support.Phase == "idle" && !HudHidden();   // hidden while our own revive plays out
             if (revivePrompt)
             {
-                // Holding A for the prompt must not also jump or sprint into the revive. Once it starts, movement
-                // is the player's again, so sprinting or jumping cancels the revive like any other action.
+                // Holding A for the prompt must not also jump or sprint into the revive...
                 PadInput.Quiet(eInputType.Sprint);
                 PadInput.Quiet(eInputType.Jump);
                 PadInput.Quiet(eInputType.Enter);
                 if (_revivePrompt.Show($"Revive {_link.NameOf(downed)}")) HandleSupportInteraction();
             }
             else _revivePrompt.Hide();
+            // ...and A still held after the hold lands must not break the crouch. Once A is released, movement cancels it.
+            if (_support.Phase != "idle" && PadInput.Down(eInputType.FrontendAccept))
+            {
+                PadInput.Quiet(eInputType.Sprint);
+                PadInput.Quiet(eInputType.Jump);
+                PadInput.Quiet(eInputType.Enter);
+            }
+            // Walking away cancels a revive that is already playing, the way any other task is broken by movement.
+            if (_support.Phase == "helping" && _support.ElapsedMs > 300 && PadInput.Moving()) _support.Interrupt();
             if (downed != 0 && !revivePrompt && _support.Phase == "idle" && now - _lastRevivePrompt > 2000)
             {
                 _lastRevivePrompt = now;

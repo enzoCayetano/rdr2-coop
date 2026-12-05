@@ -107,6 +107,9 @@ namespace RDR2Coop.Mod
             if (notify && _link != null) { Signal(_target, 'X', _token); CoopScript.Note("Revive interrupted"); }
             EndAnimation(); _target = 0; _token = 0;
         }
+
+        /// <summary>The helper moved: stop reviving and tell the partner (movement cancels mid-animation).</summary>
+        public void Interrupt() => Cancel(true);
         void Succeeded(byte peer)
         {
             LastCompletedMs = _now - _started;
