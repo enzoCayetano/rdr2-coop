@@ -5,6 +5,12 @@ the server's relay.py together with the mod.
 
 ## Unreleased
 
+## 0.10.0-beta.11 (beta, 5 Dec 2026) - protocol 14
+- enRage: the unofficial co-op patch now works with enRage 0.9.7.1 and ships with the mod
+  (`RDR2Coop\enrage-coop-patch\`, patch 0.6.0): install the official enRage 0.9.7.1 from Nexus and the
+  loader applies the patch in memory each time the game starts. Ported from BigCheeseThe3st's enRage
+  co-op patch 0.5.0. enRage 0.9.6 now runs without the co-op link: update enRage.
+
 ## 0.10.0-beta.10.1 (beta, 5 Dec 2026) - protocol 14
 - No game changes: the offline tests run on PRs and nightly, a workflow checks VERSION/CHANGELOG/protocol, and a weekly one lists upstream commits missing from this fork.
 
