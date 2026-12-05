@@ -160,9 +160,15 @@ No release has been published yet. When you make one:
 3. Test in game: `python tools/ingame.py ff` (it builds, deploys, reloads and checks, with no keys
    to press).
 4. Commit, then push main and an annotated `v<version>` tag.
-5. Run `python tools/pack-release.py --draft`, look over the draft, then publish it.
+5. Run `python tools/pack-release.py --draft` (Windows), look over the draft, then publish it. It
+   packs the mod built here, plus the loader and runtime from an installed 0.9.0-beta.8.7, signed
+   with the release key. Upstream's `tools/make-release.sh` builds the Linux zips instead and needs
+   the private enRage build for the .NET 4.8 mod.
 6. Put the download on the repository's Releases page and keep the release notes honest: the
-   fork does not update itself, so players must install the new build by hand.
+   fork does not update itself, so players must install the new build by hand. The download holds
+   `RDR2-Coop-<version>.zip` (the mod and the Windows installer `RDR2CoopSetup.exe`),
+   `RDR2-Coop-Server-<version>.zip` (standalone server) and
+   `RDR2-Coop-Linux-Installer-<version>.zip` (`python3 setup.py`).
 
 ## The release key
 

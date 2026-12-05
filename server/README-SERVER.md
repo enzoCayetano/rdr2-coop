@@ -1,9 +1,24 @@
 # Running your own RDR2 co-op server
 
 Most groups don't need this: the host's game can run the server itself
-(`RunServer=Yes` in RDR2Coop.ini, see README-PLAYERS.txt). This separate server
+(`RunServer=Yes` in RDR2Coop.ini). This separate server
 is for an always-on room on a Pi, VPS or spare PC, which keeps running when the
 host's game closes.
+
+## The host's game as the server
+
+`RunServer=Yes` in the host's `RDR2Coop.ini` (`src/Net/Relay.cs`, with UPnP from
+`src/Net/Upnp.cs`); friends point `Server=` at the host, or find it with the in-game
+server browser (F10 twice): servers on their network answer a broadcast, and with
+`ListServer=` set to an online room list (`list-server/`, a Cloudflare Worker you can deploy
+yourself; `src/Net/RoomList.cs` is the game's side), hosts with `Public=Yes` appear there too.
+There is no default list: without one, games are found on the LAN.
+
+The first player in hosts (`PreferHost=Yes` takes over when the host leaves, and gets the role
+back after dropping out, unless the stand-in prefers hosting too); every game runs the area
+around its player and shares it when players are within 150 m (the host's game first).
+
+## The standalone server
 
 The server is a small relay: every player's game connects to it, and it passes
 messages between them. It never runs the game itself, needs almost nothing
