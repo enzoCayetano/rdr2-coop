@@ -85,6 +85,7 @@ static partial class NetTests
         Run("trains round trip with NPCs and vehicles", TrainsRoundTrip);
         Run("train match: exact wins, else same engine with most cars in place, loose cars none", TrainMatchPicks);
         Run("party messages round trip", PartyRoundTrip);
+        Run("party: mission money's one repeat is dropped when it goes out late, and the guest dedups around it", RewardDedupRules);
         Run("an online room is a room, not a feature row", OnlineRoomIsNotExtra);
         Run("party: going to the host asks first, N holds it off, Y goes now", FollowPromptRules);
         Run("leash: armed only near the host, warns, slows, stops, lets go past 300 m", LeashZones);
@@ -4045,6 +4046,15 @@ static partial class NetTests
         Check(popped && head == 7952, "the oldest kept item comes out first: " + head);
         int seen = 0;
         Check(many.Drain(_ => seen++, 512) == 512 && seen == 512, "one poll handles at most 512: " + seen);
+    }
+
+    static void RewardDedupRules()
+    {
+        Check(RewardDedup.ShouldResend(1000, 1000 + RewardDedup.ResendLateMs), "a repeat 750 ms late still goes");
+        Check(!RewardDedup.ShouldResend(1000, 1000 + RewardDedup.ResendLateMs + 1), "a repeat 751 ms late is dropped (the host was paused)");
+        Check(RewardDedup.IsDuplicate(500, 500, 1300, 1000) && !RewardDedup.IsDuplicate(500, 500, 1000 + RewardDedup.DedupMs, 1000),
+              "the same amount 300 ms later is the repeat; at 1000 ms it is a new payout");
+        Check(!RewardDedup.IsDuplicate(500, 501, 1100, 1000), "a different amount is always a new payout");
     }
 
     // ---- the relay's logic, no sockets ----
