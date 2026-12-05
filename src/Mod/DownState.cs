@@ -33,6 +33,7 @@ namespace RDR2Coop.Mod
         const int ClearScreenMs = 30000;   // after bringing us back from the game's death: its respawn screen is lifted for this long
         bool _wasDead, _returnAfterDeath, _held, _guarding, _clearLogged, _bledOut, _letGo, _gaveUp;
         readonly DownedEffect _effect = new DownedEffect();
+        readonly EveryoneDown _everyone = new EveryoneDown();
         static readonly uint[] KeepWhileDown = { 0xA987235F, 0xD2047988, 0xD82E0BD2, 0x4A903C11 };   // INPUT_LOOK_LR, INPUT_LOOK_UD, INPUT_FRONTEND_PAUSE(_ALTERNATE): down we can still look around and pause
 
         static Ped Me => Game.Player.Character;
@@ -48,6 +49,7 @@ namespace RDR2Coop.Mod
             IsDown = true;
             Episode++;
             _calmSince = -1;
+            _everyone.Reset();
             var me = Me;
             ENTITY.SET_ENTITY_HEALTH(me.Handle, System.Math.Max(1, (int)(MaxHealth * 0.1f)), 0);
             ENTITY.SET_ENTITY_INVINCIBLE(me.Handle, true);
@@ -61,6 +63,7 @@ namespace RDR2Coop.Mod
             if (!IsDown) return;
             IsDown = false;
             _effect.Stop();
+            _everyone.Reset();
             _downSince = -1;
             var me = Me;
             if (at.HasValue)
@@ -74,6 +77,20 @@ namespace RDR2Coop.Mod
             TASK.CLEAR_PED_TASKS(me.Handle, false, false);
             Feed.Say("Co-op: " + why);
             CoopScript.Log("up: " + why);
+        }
+
+        // Our own mission cut to a cutscene while we're down: up, quietly. No move, no CLEAR_PED_TASKS and no control
+        // handed back: the scene has the player and gives control back itself when it ends.
+        void UpForScene()
+        {
+            IsDown = false;
+            _effect.Stop();
+            _everyone.Reset();
+            _downSince = -1;
+            var me = Me;
+            ENTITY.SET_ENTITY_INVINCIBLE(me.Handle, false);
+            if (Health < MaxHealth / 2) ENTITY.SET_ENTITY_HEALTH(me.Handle, MaxHealth / 2, 0);
+            CoopScript.Log($"up: our mission cut to a cutscene ({MissionProbe.SceneLabel ?? "?"}) while we were down: up, the scene keeps the player");
         }
 
         // For the downed panel (src/Net/DownedPanel.cs): the bleed-out clock and the get-up timer.
@@ -94,7 +111,13 @@ namespace RDR2Coop.Mod
                 return;
             }
             var me = Me;
-            bool canRevive = partners > 0 && !allOthersDown && !_bledOut;
+            // Our own mission cut to a cutscene while we're down (a partner finished the fight): up, quietly. No move,
+            // no CLEAR_PED_TASKS and no control handed back: the scene has the player and gives control back itself.
+            if (!me.IsDead && PartyDown.UpForOwnScene(IsDown, following, MissionProbe.StoryMission, MissionProbe.InMissionScene)) { UpForScene(); return; }
+            // Everyone down: the game's death waits EveryoneDown.GraceMs, so a partner still being brought back from
+            // their game's death (up to 5 s) can get up first. Until then the death is still held back.
+            bool everyoneDownEnded = partners > 0 && _everyone.Tick(allOthersDown, now);
+            bool canRevive = partners > 0 && !everyoneDownEnded && !_bledOut;
             Guard(canRevive && !_letGo && !_gaveUp);   // once given up on a death, the hold stays off until we're alive: switched back on every tick it held the game's respawn forever (players stuck dead, 31 Oct)
 
             if (me.IsDead)
@@ -113,6 +136,7 @@ namespace RDR2Coop.Mod
 
             if (!IsDown)
             {
+                _everyone.Reset();
                 if (partners > 0 && Health <= MaxHealth * DownAt) GoDown("low health");
                 else if (_returnAfterDeath && ownerPos.HasValue)
                 {
@@ -131,11 +155,13 @@ namespace RDR2Coop.Mod
             if (partners == 0) { GetUp(null, "your partners have left"); return; }
             if (_downSince < 0) _downSince = now;
             bool bleedOut = now - _downSince > BleedOutMs;
-            if (allOthersDown || bleedOut)
+            if (everyoneDownEnded || bleedOut)
             {
                 // Everyone's down, or nobody came: the game's own death (a story mission fails; the game respawns us).
                 IsDown = false;
                 _effect.Stop();
+                // No reset here: while everyone is still down, EveryoneDown keeps saying the grace is over, so the
+                // death isn't held again and BringBack can't loop it (one reset made the party cycle every 8 s).
                 _downSince = -1;
                 _bledOut = bleedOut;
                 ENTITY.SET_ENTITY_INVINCIBLE(me.Handle, false);

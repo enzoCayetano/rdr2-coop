@@ -67,6 +67,13 @@ it, so the parts below are where this fork goes its own way.
   lose each other's pause and slow motion. Erekle's fork and this one both use 32 and 33.
 - `PoseFlags.FriendlyFire = 512` advertises the setting. Friendly fire applies only when both
   players have it on.
+- `PoseFlags.Cover = 16384` and `PoseFlags.CoverLeft = 8192`, taken from the top down after `Reloading`.
+  Upstream 0.9.1-beta.5 uses 512 for cover, which is our friendly fire, so mixing builds loses cover
+  (our 512 reads as friendly fire to them, and their cover reads as friendly fire here). Renumbering
+  friendly fire would break Erekle's fork, which sends 512 too.
+- After every player goes down, the game's own death waits 8 s (`EveryoneDown.GraceMs`) so a partner
+  still being brought back from their death can get up. This fork's DownState holds the death back
+  through the whole grace.
 - The protocol is still 14. Upstream 0.9.0-beta.8.7 players can join, and the newer features
   simply don't show for them.
 - Nothing of ours sets the time scale while `SceneQuiet.Now` is true (story scene, fade, loading, our

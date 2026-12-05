@@ -26,6 +26,8 @@ namespace RDR2Coop.Mod
 
         /// <summary>Ally or Enemy when the map is sure about this entity, else None.</summary>
         public static MissionRole Side(int handle) => _roles.TryGetValue(handle, out var r) ? MissionMap.Side(r) : MissionRole.None;
+        /// <summary>Everything the map says of this entity (Neutral, KillerChecked too), None when it isn't mapped.</summary>
+        public static MissionRole Role(int handle) => _roles.TryGetValue(handle, out var r) ? r : MissionRole.None;
         public static bool AllowsCombatOverride(int handle, bool scriptOwned)
         {
             bool mapped = _roles.TryGetValue(handle, out var roles);
