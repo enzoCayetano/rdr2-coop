@@ -5,6 +5,10 @@ the server's relay.py together with the mod.
 
 ## Unreleased
 
+## 0.10.0-beta.9.3 (beta, 5 Dec 2026) - protocol 14
+- Logs: quitting the game normally no longer shows the crash note on the next start. It now needs a crash line
+  in the previous session's log; otherwise the log only says, quietly, that the game closed without stopping the mod.
+
 ## 0.10.0-beta.9.2 (beta, 5 Dec 2026) - protocol 14
 - Masks: a raised bandana is detected properly, so a solo masked crime leaves no bounty in your name.
 - Law overhaul: the installer checks for Lenny's Mod Loader and Crime and Law Rebalance, adds tuned law values, and warns when a partner's law files differ ([Gameplay] LawFilesCheck).
