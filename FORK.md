@@ -78,6 +78,10 @@ it, so the parts below are where this fork goes its own way.
   `PED.SET_PED_MAX_MOVE_BLEND_RATIO` 0 on them (or their horse) and by blocking the forward controls
   while they face away: writing their velocity or their coordinates did nothing (or launched them),
   measured 4 Dec 2026. Driven vehicles keep warnings only.
+- Every automatic move to the host (the party fetch, after the host's scene, the story restore) goes through
+  `src/Mod/HostMove.cs`: it waits for collision at the host before releasing the guest
+  (`src/Net/LandingWait.cs`, 2 s with collision but no floor, 10 s at most) and refuses while the guest's own
+  story mission runs or for 3 s after it ends (`src/Net/OwnMissionHold.cs`).
 - The ready check is soft: it never stops the host starting. Answers last until the next check, so a
   mission that starts without a marker reuses them.
 - Two Y/N questions never share a key press: the mission ready check goes first, and while it is up
