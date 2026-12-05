@@ -22,13 +22,13 @@ namespace RDR2Coop.Mod
             "A_M_M_GriFancyTravellers_01", "A_M_M_ByNFancyTravellers_01", "A_M_M_HtlFancyTravellers_01", "A_M_M_RkrFancyTravellers_01",
         };
         const string HorseModel = "A_C_Horse_KentuckySaddle_Black";
-        static readonly uint Revolver = MISC.GET_HASH_KEY("WEAPON_REVOLVER_CATTLEMAN"), Repeater = MISC.GET_HASH_KEY("WEAPON_REPEATER_CARBINE");
+        static readonly uint Repeater = MISC.GET_HASH_KEY("WEAPON_REPEATER_CARBINE");
 
         int _ped, _horse, _blip, _target;
         uint _model;
         bool _hiring, _leaving, _dead, _combatOn = true;
         long _hireAt = -1, _leftAt, _diedAt, _lastTask, _lastGuard, _lastSeat, _lastFight, _lastHealth = -1;
-        long _engagedUntil, _loggedFightAt = -10000;
+        long _engagedUntil, _loggedFightAt = -10000, _lastRide;
         int _loggedFightTarget;
         long _cooldownUntil, _now, _lastAimMs = -1;
         int _lastAim;
@@ -80,6 +80,7 @@ namespace RDR2Coop.Mod
             int aimed = AimedAt();
             if (aimed != 0) { _lastAim = aimed; _lastAimMs = now; }
             if (!Peds.Exists(_horse)) TryHorse();
+            TickRide(PLAYER.PLAYER_PED_ID(), now);
             TickSeats(now);
             TickMission(now);
             TickOrder(now);
@@ -141,9 +142,9 @@ namespace RDR2Coop.Mod
             ENTITY.SET_ENTITY_MAX_HEALTH(ped, 250);   // the player's own 250: a hired gun shouldn't fold to two shots
             ENTITY.SET_ENTITY_HEALTH(ped, 250, 0);
             WEAPON.SET_PED_DROPS_WEAPONS_WHEN_DEAD(ped, false);
-            Give(ped, Revolver);
+            // The carbine in his hands: he was reaching for the revolver too often (the author, 4 Dec).
             Give(ped, Repeater);
-            WEAPON.SET_CURRENT_PED_WEAPON(ped, Revolver, true, 0, false, false);
+            WEAPON.SET_CURRENT_PED_WEAPON(ped, Repeater, true, 0, false, false);
         }
 
         static void Give(int ped, uint weapon)
@@ -156,7 +157,12 @@ namespace RDR2Coop.Mod
         {
             int myPed = PLAYER.PLAYER_PED_ID();
             Vector3 at = ENTITY.GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS(myPed, 2.5f, -2.5f, 0f);
-            _horse = Peds.TrySpawn(MISC.GET_HASH_KEY(HorseModel), at, ENTITY.GET_ENTITY_HEADING(myPed));
+            int horse = Peds.TrySpawn(MISC.GET_HASH_KEY(HorseModel), at, ENTITY.GET_ENTITY_HEADING(myPed));
+            if (horse == 0) return;
+            _horse = horse;
+            // A temporary player horse: the game saddles it and puts reins on, and it follows us like a spare horse.
+            bool temp = PLAYER.SET_PED_AS_TEMP_PLAYER_HORSE(PLAYER.PLAYER_ID(), horse);
+            CoopScript.Log($"bodyguard: horse {horse} made a temporary player horse: {temp}");
         }
 
         void DeleteHorse()
@@ -233,6 +239,19 @@ namespace RDR2Coop.Mod
                     if (!fighting) Follow(_order == BodyguardOrder.Close ? 2f : 3.5f, now);
                     break;
             }
+        }
+
+        // He rides when we ride, and steps down when we do (asked for by the author, 4 Dec).
+        void TickRide(int myPed, long now)
+        {
+            if (now - _lastRide < 1000) return;
+            _lastRide = now;
+            bool meOn = PED.IS_PED_ON_MOUNT(myPed);
+            bool himOn = PED.IS_PED_ON_MOUNT(_ped);
+            if (meOn && !himOn && _order != BodyguardOrder.Hold && Peds.Exists(_horse))
+                PED.SET_PED_ONTO_MOUNT(_ped, _horse, -1, true);
+            else if (!meOn && himOn)
+                TASK.TASK_DISMOUNT_ANIMAL(_ped, 0, 0, 0, 0, 0);
         }
 
         // The group alone doesn't make him defend us (seen in game, 4 Dec: it stood by while we were shot), so:
