@@ -17,6 +17,8 @@ static partial class NetTests
         Run("NPC copies: trap health floor, fresh spawn after repeated deaths", CopyHealthRules);
         Run("world gate: no spawning while the story swaps or a loading screen is up", () => WorldGateTests.Run(Check));
         Run("stand-in missed after a load or a model change is made again", () => StandInRulesTests.Run(Check));
+        Run("landing: wait for the ground at the host", () => LandingWaitTests.Run(Check));
+        Run("party: moves wait until our own mission has ended", () => OwnMissionHoldTests.Run(Check));
         Run("posse combat: living participants, guarded difficulty and fair quad targets", () => PosseDifficultyTests.Run(Check));
         Run("nearby posse loot, capped grants and duplicate suppression", () => PosseLootTests.Run(Check));
         Run("witnessed crimes and opt-in posse law", () => PosseLawTests.Run(Check));
@@ -26,7 +28,9 @@ static partial class NetTests
         Run("pad map: buttons to co-op commands", () => PadMapTests.Run(Check));
         Run("posse job stages, scoped payouts and seat changes", () => PosseJobTests.Run(Check));
         Run("posse job routes and bounty custody messages", () => BountyCarryTests.Run(Check));
+        Run("bodyguard: who may hire, when it leaves, whom it may shoot", () => BodyguardTests.Run(Check));
         Run("posse HUD: partner health, role, direction and revive state", () => PosseHudTests.Run(Check));
+        Run("HUD motion: reveal, glide, angle, stack shift, line fade", () => MotionTests.Run(Check));
         Run("partner visuals: reloads play once, drunkenness is sent and lapses", () => PartnerVisualTests.Run(Check));
         Run("mission card: won, failed, retried, replayed, message and timing", () => MissionCardTests.Run(Check));
         Run("downed panel: timer, revive, getting up, nearest partner", () => DownedPanelTests.Run(Check));
@@ -141,6 +145,10 @@ static partial class NetTests
         Run("cutscene end survives loss of both initial notices", () => CutsceneEndTests.Run(Check));
         Run("cutscene cast: complete cast bound, incomplete non-host cast falls back to native actors and suppresses copies", CutsceneCastPlan);
         Run("mission map: entries, ranges, roles and cutscene names parsed, odd entries dropped; the table has mudtown3", MissionMapParsed);
+        Run("mission hits: guests can't hurt mapped allies or bystanders the mission checks the killer of; enemies always", MissionHitRules);
+        Run("clock: the host's sleep or time skip goes to the guests at once; the clock running, a pause or a lag doesn't", ClockSkipRules);
+        Run("party down: the game's death waits 8 s of everyone down; anyone up resets it", PartyDownRules);
+        Run("party down: down when our own mission cuts to a cutscene, up at once; a guest in the host's area stays down", UpForOwnSceneRules);
         Run("relay: a dropped host who prefers hosting gets the role back on rejoin, not on a first join", RelayPreferHostRejoin);
         Run("relay: 4-player stale-slot rebind, lost-host name check, and keepalive roster self-heal", RelayFourPlayerStaleRebind);
         Run("relay: a NAT rebind replaces the old seat (same id and role, no ghost); same-name players on one network still get in", RelayNatRebind);
@@ -279,6 +287,14 @@ static partial class NetTests
         Check(tv.location == "http://10.0.0.20:8080/desc.xml" && !tv.gateway, "another device's answer");
         Check(Upnp.ParseReply("HTTP/1.1 200 OK\r\nST: upnp:rootdevice\r\nLOCATION: file:///etc/passwd\r\n\r\n").location == null, "only http locations");
         Check(Upnp.ParseReply("garbage").location == null, "garbage");
+        Check(Upnp.ExternalAddress(null, "<NewExternalIPAddress>185.193.212.247</NewExternalIPAddress>") == "185.193.212.247", "the router's address");
+        Check(Upnp.ExternalAddress(null, "<NewExternalIPAddress></NewExternalIPAddress>") == null, "an empty address is no address");
+        Check(Upnp.ExternalAddress(null, "<somethingElse>1.2.3.4</somethingElse>") == null, "a reply with no address in it");
+        Check(Upnp.ExternalAddress(null, null) == null && Upnp.ExternalAddress(null, "garbage") == null, "no reply");
+        Check(Upnp.ExternalAddress("UPnP error 501 ActionFailed", "<NewExternalIPAddress>1.2.3.4</NewExternalIPAddress>") == null, "a failed call gives no address, even if the reply names one");
+        Check(Upnp.ExternalAddress(null, "<NewExternalIPAddress>0.0.0.0</NewExternalIPAddress>") == null, "0.0.0.0 is no address (the router's WAN is down)");
+        Check(Upnp.ExternalAddress(null, "<NewExternalIPAddress>not-an-ip</NewExternalIPAddress>") == null, "junk text is no address");
+        Check(Upnp.ExternalAddress(null, "<NewExternalIPAddress>::1</NewExternalIPAddress>") == null, "an IPv6 answer is no IPv4 join address");
     }
 
     static void BrowserSearch()
@@ -2314,6 +2330,9 @@ static partial class NetTests
         Check(r.Pose == (PoseFlags.Crouching | PoseFlags.Aiming) && r.Shots == 7 && r.Scenario == 0xAABBCCDD && r.Carrying == 0x11223344
               && r.CarryKind == 1 && r.Wet == 200 && r.Dirt == 50 && r.Health == 180 && r.RidingWith == 3, "pose block");
         Check(r.VehicleOwner == 2, "vehicle owner (bubbles)");
+        s.Pose = PoseFlags.Cover | PoseFlags.CoverLeft | PoseFlags.Aiming;   // #44
+        var coverBytes = Protocol.State(s);
+        Check(Protocol.Read(coverBytes, coverBytes.Length).State.Pose == (PoseFlags.Cover | PoseFlags.CoverLeft | PoseFlags.Aiming), "in cover, facing left, aiming from it");
         Check(r.Honor == HonorTag.Pack(-5), "honor on the end");
         var v080 = Protocol.Read(bytes, bytes.Length - 2);   // a 0.8.0 - 0.9.0-beta.8 state: no vehicle owner or honor on the end
         Check(v080 != null && v080.State.RidingWith == 3 && v080.State.VehicleOwner == 0 && v080.State.Honor == 0, "a state without the new bytes reads them as 0");
@@ -4308,6 +4327,66 @@ static partial class NetTests
         Check(mud != null && mud.Exists(s => s.Start == 194 && s.Role == MissionRole.Ally && Array.IndexOf(s.Names, "CS_Uncle") >= 0), "the table: Uncle in slot 194 of mudtown3 (as recorded in the game)");
     }
 
+    static void MissionHitRules()
+    {
+        MissionRole ally = MissionRole.Ally, enemy = MissionRole.Enemy | MissionRole.KillerChecked, watched = MissionRole.Neutral | MissionRole.KillerChecked;
+        Check(MissionHit.ByMap(ally, false) == true && MissionHit.ByMap(ally | MissionRole.KillerChecked, false) == true, "a mapped ally is protected");
+        Check(MissionHit.ByMap(ally, true) == false, "an ally that turned on us isn't");
+        Check(MissionHit.ByMap(enemy, false) == false && MissionHit.ByMap(MissionRole.Enemy, false) == false, "a mapped enemy never is, fighting or not");
+        Check(MissionHit.ByMap(watched, false) == true, "a bystander the mission checks the killer of is protected");
+        Check(MissionHit.ByMap(watched, true) == false, "... until they fight us");
+        Check(MissionHit.ByMap(MissionRole.Neutral, false) == null && MissionHit.ByMap(MissionRole.None, false) == null
+              && MissionHit.ByMap(MissionRole.Ally | MissionRole.Enemy, false) == null, "a plain bystander, someone unmapped or a slot that changes side: the relationship decides");
+        Check(MissionHit.ByMap(MissionRole.KillerChecked, false) == null, "a killer check with no side: the relationship decides");
+        Check(MissionHit.Protected(MissionRole.None, false, true) && !MissionHit.Protected(MissionRole.None, false, false) && !MissionHit.Protected(MissionRole.None, true, true),
+              "unmapped: liked and calm is protected, disliked or fighting isn't");
+        Check(MissionHit.Protected(watched, false, false) && !MissionHit.Protected(enemy, false, true), "the map wins over the guess");
+        // The table: mob1's street kids (299, 9 of them) are watched bystanders, mudtown3's duellist an enemy.
+        var mob1 = MissionMap.Slots("mob1");
+        Check(mob1 != null && mob1.Exists(s => s.Start == 299 && MissionHit.ByMap(s.Role, false) == true), "the table: mob1 slot 299 is protected");
+        var mud3 = MissionMap.Slots("mudtown3");
+        Check(mud3 != null && mud3.Exists(s => s.Start == 218 && MissionHit.ByMap(s.Role, false) == false), "the table: mudtown3's duellist is fair game");
+    }
+
+    static void ClockSkipRules()
+    {
+        int noon = 12 * 3600;
+        Check(!ClockSkip.Jumped(noon, noon + 15, 500), "half a second: 15 game seconds on");
+        Check(!ClockSkip.Jumped(noon, noon, 60000), "a paused game or a mission holding the clock: no skip");
+        Check(!ClockSkip.Jumped(noon, noon + 300, 10000), "a lag: 10 s between readings, 5 game minutes on");
+        Check(ClockSkip.Jumped(noon, noon + 8 * 3600, 500), "slept 8 hours");
+        Check(ClockSkip.Jumped(22 * 3600, 6 * 3600, 500), "slept through midnight");
+        Check(!ClockSkip.Jumped(86400 - 5, 10, 500), "midnight passing by itself");
+        Check(ClockSkip.Jumped(noon, noon - 3600, 500), "a mission set the hour back");
+        Check(!ClockSkip.Jumped(noon, noon - 60, 500), "a small step back (a lag in reading): no skip");
+    }
+
+    static void PartyDownRules()
+    {
+        var e = new EveryoneDown();
+        Check(!e.Tick(true, 0) && e.SecondsLeft(0) == 8, "everyone just went down: wait");
+        Check(!e.Tick(true, 7999), "still inside the grace");
+        Check(e.Tick(true, 8000), "8 s of everyone down: the game's death");
+        var r = new EveryoneDown();
+        r.Tick(true, 0); r.Tick(false, 4000);
+        Check(!r.Tick(true, 9000) && r.SecondsLeft(9000) == 8, "someone got up: the grace starts again");
+        Check(new EveryoneDown().SecondsLeft(0) == -1, "nobody down: no countdown");
+        // Once the grace is over it stays over while everyone stays down, so DownState can't re-hold the death and
+        // bring the dead partner back in a loop.
+        var once = new EveryoneDown();
+        Check(!once.Tick(true, 0) && once.Tick(true, 8000), "the grace ends");
+        Check(once.Tick(true, 20000) && once.Tick(true, 60000), "and stays over while nobody gets up");
+    }
+
+    static void UpForOwnSceneRules()
+    {
+        // Down when our own mission cuts to a scene (a partner finished the fight): up, the scene has the player.
+        Check(PartyDown.UpForOwnScene(true, false, true, true), "the host down in its own mission's cutscene gets up");
+        Check(!PartyDown.UpForOwnScene(false, false, true, true), "not down: nothing to do");
+        Check(!PartyDown.UpForOwnScene(true, true, true, true), "a guest in the host's area: the mission party decides, not this");
+        Check(!PartyDown.UpForOwnScene(true, false, false, true) && !PartyDown.UpForOwnScene(true, false, true, false), "no story mission, or no scene: still down");
+    }
+
     static void MissionTapeRecords()
     {
         var lines = new System.Collections.Generic.List<string>();
@@ -5628,6 +5707,7 @@ static partial class NetTests
         var flags = Enum.GetValues(typeof(PoseFlags)).Cast<PoseFlags>().Select(f => (int)f).Where(f => f != 0).ToArray();
         Check(flags.Distinct().Count() == flags.Length && flags.All(f => (f & (f - 1)) == 0), "pose flags: one bit each, none twice");
         Check((int)PoseFlags.FriendlyFire == 512, "friendly fire flag stays 512");
+        Check((int)PoseFlags.Cover == 16384 && (int)PoseFlags.CoverLeft == 8192, "cover flags are the fork's own, from the top (upstream's 512 is our friendly fire)");
         Check((int)PoseFlags.Reloading == 32768, "reloading is the fork's own flag, from the top");
         Check(Protocol.Version == 14, "protocol stays 14");
     }

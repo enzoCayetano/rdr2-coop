@@ -28,7 +28,8 @@ namespace RDR2Coop.Mod
         internal static string RoleBadge => _badge;
         static int _revision = -1, _textWidth;
         static string _visibleBadge;
-        static readonly List<(string text, Color color)> _rows = new List<(string, Color)>();
+        static readonly List<(string text, Color color, long until, long seq)> _rows = new List<(string, Color, long, long)>();
+        static readonly StackShift _shift = new StackShift(50f);   // the rows ease up when the top note goes
         static readonly System.Diagnostics.Stopwatch _clock = System.Diagnostics.Stopwatch.StartNew();
 
         /// <summary>A co-op note: the game's own notification, or the box. standing: a question or a countdown that
@@ -94,16 +95,21 @@ namespace RDR2Coop.Mod
             {
                 _revision = _lines.Revision; _visibleBadge = badge; _textWidth = textWidth;
                 _rows.Clear();
-                if (badge != null) foreach (string s in FeedLines.Wrap(badge, textWidth).Take(2)) _rows.Add((s, Badge));
-                foreach (string s in _lines.VisibleRows(textWidth, MaxRows - _rows.Count)) _rows.Add((s, Text));
+                if (badge != null) foreach (string s in FeedLines.Wrap(badge, textWidth).Take(2)) _rows.Add((s, Badge, long.MaxValue, long.MaxValue));
+                foreach (var r in _lines.VisibleLines(textWidth, MaxRows - _rows.Count)) _rows.Add((r.text, Text, r.until, r.seq));
             }
             if (_rows.Count == 0) return;
             float width = 28f + _rows.Max(r => FeedLines.Width(r.text)) / horizontal;
             float x = Right - width + 12f;   // the text's left edge: the box starts 12 px further left
             float h = Line * _rows.Count + 14f;
-            GRAPHICS.DRAW_RECT((x - 12f + width / 2f) / 1280f, (Top - 7f + h / 2f) / 720f, width / 1280f, h / 720f, 0, 0, 0, 160, true, false);
-            for (int i = 0; i < _rows.Count; i++)
-                Ui.Text(_rows[i].text, x / 1280f, (Top + i * Line) / 720f, 0.34f, _rows[i].color);
+            float shift = _shift.Update(_rows[0].seq, Line, now, Visuals.Animations);
+            using (Ui.Motion("feed", SlideFrom.Right))
+            {
+                Ui.Rect((x - 12f + width / 2f) / 1280f, (Top - 7f + h / 2f) / 720f, width / 1280f, h / 720f, Color.FromArgb(160, 0, 0, 0));
+                for (int i = 0; i < _rows.Count; i++)
+                    Ui.Text(_rows[i].text, x / 1280f, (Top + i * Line + shift) / 720f, 0.34f,
+                            Ui.Fade(_rows[i].color, Motion.LineAlpha(_rows[i].until, now, Visuals.Animations)));
+            }
         }
     }
 }

@@ -67,6 +67,13 @@ it, so the parts below are where this fork goes its own way.
   lose each other's pause and slow motion. Erekle's fork and this one both use 32 and 33.
 - `PoseFlags.FriendlyFire = 512` advertises the setting. Friendly fire applies only when both
   players have it on.
+- `PoseFlags.Cover = 16384` and `PoseFlags.CoverLeft = 8192`, taken from the top down after `Reloading`.
+  Upstream 0.9.1-beta.5 uses 512 for cover, which is our friendly fire, so mixing builds loses cover
+  (our 512 reads as friendly fire to them, and their cover reads as friendly fire here). Renumbering
+  friendly fire would break Erekle's fork, which sends 512 too.
+- After every player goes down, the game's own death waits 8 s (`EveryoneDown.GraceMs`) so a partner
+  still being brought back from their death can get up. This fork's DownState holds the death back
+  through the whole grace.
 - The protocol is still 14. Upstream 0.9.0-beta.8.7 players can join, and the newer features
   simply don't show for them.
 - Nothing of ours sets the time scale while `SceneQuiet.Now` is true (story scene, fade, loading, our
@@ -78,6 +85,10 @@ it, so the parts below are where this fork goes its own way.
   `PED.SET_PED_MAX_MOVE_BLEND_RATIO` 0 on them (or their horse) and by blocking the forward controls
   while they face away: writing their velocity or their coordinates did nothing (or launched them),
   measured 4 Dec 2026. Driven vehicles keep warnings only.
+- Every automatic move to the host (the party fetch, after the host's scene, the story restore) goes through
+  `src/Mod/HostMove.cs`: it waits for collision at the host before releasing the guest
+  (`src/Net/LandingWait.cs`, 2 s with collision but no floor, 10 s at most) and refuses while the guest's own
+  story mission runs or for 3 s after it ends (`src/Net/OwnMissionHold.cs`).
 - The ready check is soft: it never stops the host starting. Answers last until the next check, so a
   mission that starts without a marker reuses them.
 - Two Y/N questions never share a key press: the mission ready check goes first, and while it is up

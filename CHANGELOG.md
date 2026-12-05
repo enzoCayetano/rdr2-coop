@@ -8,6 +8,42 @@ the server's relay.py together with the mod.
   goes back and LB/RB switch tabs. Holding D-pad Up or Down answers a yes/no question, and
   revive, teleport and chat are rows in the menu. The hints show button names while a pad is
   in use ([Convenience] Controller=No turns it off).
+- Fixes ported from IceMunkz's community fork (github.com/IceMunkz/rdr2-coop), two of them also in
+  BigCheeseThe3st 0.9.1-beta.5:
+  - Guests can't hurt the people a story mission watches the killer of (mob1's street kids, mudtown3's
+    store owner, marston4's ranch hands): a guest's shot used to land on the host's game credited to
+    their stand-in, which could stall or fail the mission. Mapped allies are protected as before, and
+    mission enemies are still fair game.
+  - Doors: a door unlocked and open in the host's game now swings open on guests' screens too, and a
+    door locked only in the guest's game that no script holds in the host's is unlocked there.
+  - Partners take cover: their stand-in goes into cover where they do, facing the same way, and leaves
+    it when they do. Both players need this version to see it.
+  - Down when your own story mission cuts to a cutscene: you're up at once and the scene keeps the
+    player, instead of being knocked back to the ground under it every half second.
+  - The game's death after a whole party goes down now waits 8 s, so a partner still being brought back
+    from their own death can get up first.
+  - The host's sleep, a wait or a mission setting the hour reaches guests at once, so their clock is set
+    behind the black screen instead of the sky jumping seconds after it lifts.
+  - Back in your own story after a session with a host in Guarma, its horizon and sea are switched off
+    again where you stand.
+  - The built-in server never shows an empty or stale router address: a failed address lookup keeps the
+    last good one, and 0.0.0.0 or junk counts as no address. Its notes queue instead of replacing one
+    you haven't read.
+  Not yet checked with two players.
+- A bodyguard for a player with nobody else in their game: hire him from the co-op menu (or
+  `[Keys] Bodyguard`), and he follows on foot or horseback, fights whoever fights you and takes
+  cover. The orders are follow, hold this spot, attack my target, stay close, mount up and
+  dismiss. In story missions he holds fire until you start the fight and never targets a known
+  mission ally; he never takes a wagon, boat or train seat. He leaves, and is removed, when a
+  partner joins, and can be hired again after a minute once he dies. `[Gameplay] Bodyguard=No`
+  turns him off. The rules are unit tested; the in-game checks (follow, cover, missions, the
+  leave on join) have not been done yet.
+- Joining a partner mid-mission is safe again: a guest whose own save is in a story mission (a chapter 1 save,
+  or one saved mid-mission) is not moved until that mission has ended, so being brought to the host can't fail
+  them for leaving it. F9 waits too, and a guest whose mission keeps starting again is told to rejoin from a
+  save outside one. Every move to the host (the party fetch, after a cutscene, the story restore) now waits for
+  the ground there to load before the guest stands: 2 s to give up once collision has loaded with no clear
+  floor, 10 s at most. Unit tests are in `tests/`; not yet checked with two players.
 - The F10 panel (one press) is the co-op menu's own panel now: its ink edge, header plaque, title and body
   fonts. It shows each partner's health and distance, and a host's join addresses under a rule, so the
   status note no longer has to carry them (the full status goes to the log).
