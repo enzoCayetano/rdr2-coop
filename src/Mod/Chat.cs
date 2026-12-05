@@ -23,6 +23,7 @@ namespace RDR2Coop.Mod
 
         public Keys Key = Keys.T;
         readonly ChatLog _log = new ChatLog();
+        static readonly StackShift _shift = new StackShift(50f);   // the lines ease up when the top one goes
         static bool _typing;
         bool _shown;
 
@@ -62,14 +63,16 @@ namespace RDR2Coop.Mod
                     if (!_shown) Feed.Say("Co-op: the game's keyboard didn't open for chat");
                 }
             }
-            var lines = _log.Visible(now, _typing);
+            var lines = _log.VisibleLines(now, _typing);
             if (!_typing && (lines.Count == 0 || menuOpen)) return;   // the side panel has the left edge: chat waits under it
             var panel = new List<(string, Color)>
             {
                 (_typing ? "Chat to everyone: type, then Enter (Esc cancels)" : $"Chat   ({Key} to talk)", Color.FromArgb(255, 200, 40, 40))
             };
-            panel.AddRange(lines.Select(l => (l, Color.White)));
-            using (Ui.Motion("chat", SlideFrom.Left)) Ui.Panel(panel, 640f, y: _typing ? TypingTop : Top);
+            float shift = _shift.Update(lines.Count == 0 ? 0 : lines[0].seq, 22f, now, Visuals.Animations);
+            foreach (var l in lines)
+                panel.Add((l.text, Ui.Fade(Color.White, Motion.LineAlpha(l.until, now, Visuals.Animations && !_typing))));
+            using (Ui.Motion("chat", SlideFrom.Left)) Ui.Panel(panel, 640f, y: (_typing ? TypingTop : Top) + shift);
         }
 
         void Send(ServerLink link, string typed, long now)

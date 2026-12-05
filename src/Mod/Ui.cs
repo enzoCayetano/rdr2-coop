@@ -155,6 +155,9 @@ namespace RDR2Coop.Mod
         static Color Tint(Color c, float a) =>
             a >= 1f ? c : Color.FromArgb(Math.Max(0, Math.Min(255, (int)(c.A * a + 0.5f))), c.R, c.G, c.B);
 
+        /// <summary>The same colour at part of its alpha, for a line fading out.</summary>
+        public static Color Fade(Color c, float a) => Tint(c, a);
+
         // A filled box on screen fractions; inside a scope it moves and fades with the panel.
         static void RectF(float cx, float cy, float w, float h, Color c)
         {

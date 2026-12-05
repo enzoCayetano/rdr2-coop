@@ -71,5 +71,14 @@ static class MotionTests
               && Motion.LineAlpha(1000, 1000, true) == 0f && Motion.LineAlpha(1000, 1005, true) == 0f,
               "line fade: over its last 300 ms");
         check(Motion.LineAlpha(1000, 700, false) == 1f, "line fade: off shows it at full");
+
+        var notes = new FeedLines();
+        notes.Post("one", 0); notes.Post("two", 10);
+        var feedRows = notes.VisibleLines(480, 6);
+        check(feedRows.Count == 2 && feedRows[1].seq == feedRows[0].seq + 1, "notes: each one has the next place in the list");
+        var chat = new ChatLog();
+        chat.Add("Bea", "hi", 0); chat.Add("Alex", "yo", 10);
+        var chatLines = chat.VisibleLines(10, false);
+        check(chatLines.Count == 2 && chatLines[1].seq == chatLines[0].seq + 1, "chat: each line has the next place in the list");
     }
 }
