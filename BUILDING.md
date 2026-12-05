@@ -19,7 +19,9 @@ Everything compiled in the download comes from this repository:
 - ScriptHookRDR2 by Alexander Blade, https://www.dev-c.com/rdr2/scripthookrdr2/
 - ScriptHookRDR2DotNet V2 2.2.0 (only the enRage version of the mod needs it),
   https://github.com/Halen84/ScriptHookRDR2DotNet-V2/releases/tag/2.2.0
-The installers fetch them if missing and check their SHA-256.
+The installers fetch them if missing and check their SHA-256. Only the enRage (.NET 4.8) build
+needs ScriptHookRDR2DotNet V2's `lib/ScriptHookRDRNetAPI.dll`; `build.sh` downloads it, and `lib/`
+is not in git.
 
 ## Build (Linux, the way releases are made)
 
@@ -60,6 +62,12 @@ mod built with a new key.
 `./build.sh` runs them all: `tests/NetTests` (mod and network protocol) under mono
 and under dotnet, `api/CoreTests` (the script host) under dotnet, and the server's
 `python3 -m unittest test_relay` in `server/`.
+
+## Solo test
+
+Start the game as host, then
+`mono build/FakePlayer.exe 127.0.0.1 27460 <password> partner walk|run|ride` (more modes at the
+top of `tools/FakePlayer.cs`). Insert (or Ctrl+Shift+R) reloads scripts in-game.
 
 ## Dev bridge (automated in-game testing)
 
