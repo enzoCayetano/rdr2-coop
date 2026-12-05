@@ -8,6 +8,12 @@ the server's relay.py together with the mod.
   last session didn't close cleanly and an on-screen note points to Save logs. Each game start begins a fresh
   `RDR2Coop.log` and keeps the last one as `RDR2Coop.prev.log`, which Save logs now zips too. Real errors are
   tagged `[ERROR]`, so a report's log can be searched for them.
+- Crash trace (from BigCheeseThe3st 0.9.1-beta.7): when the game hits a native fault, the log says which of the
+  mod's steps it was in (`native fault: ... the tick's last steps: ...`), so a crash in the loader's own call
+  can be traced to where it happened. It can also appear for a native error the mod already handles safely.
+- From BigCheeseThe3st 0.9.1-beta.7 too: a missing .NET runtime file of the mod is named on screen, with what to
+  do (run RDR2CoopSetup.exe again), instead of a bare error every few seconds. A malformed shared-world packet
+  can no longer use up memory.
 
 ## 0.10.0-beta.8.2 (beta, 5 Dec 2026) - protocol 14
 - No game changes: every merge into main now gets its own version, and the earlier fork work is
