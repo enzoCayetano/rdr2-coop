@@ -8,6 +8,17 @@ namespace RDR2Coop.Net
         public const float UnmaskRange = 50f;
         public const long UnmaskMs = 60000;
 
+        // RDR2 has no BANDANA component category. A raised bandana is reported as
+        // these components instead (probed in game, 0.10.0-beta.9).
+        public static readonly uint[] MaskComponents = { 0x4A9DA893u, 0x733849E4u, 0x9C5D9C90u };
+
+        public static bool IsMaskComponent(uint component)
+        {
+            for (int i = 0; i < MaskComponents.Length; i++)
+                if (MaskComponents[i] == component) return true;
+            return false;
+        }
+
         public struct Suspect
         {
             public uint Outfit;

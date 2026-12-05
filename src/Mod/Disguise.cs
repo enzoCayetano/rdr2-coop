@@ -21,14 +21,14 @@ namespace RDR2Coop.Mod
             public bool GivenAway;
         }
 
-        static readonly uint Bandana = LawRules.Joaat("BANDANA");
+        static readonly uint Masks = LawRules.Joaat("MASKS");
         const int LookMs = 2000;        // the look is read this often, so a mask toggle has a recent one to diff against
         const int LawReadMs = 250;      // the nearest lawman is measured this often; suspicion runs every tick on that
         const int KeepMs = 600000;      // a booked crime's description lives 10 minutes
         const int MaxBooked = 4;        // the last four, all regions together
 
         readonly List<Booking> _booked = new List<Booking>();
-        readonly HashSet<int> _maskTags = new HashSet<int>();   // tag positions the mask itself changes
+        readonly HashSet<uint> _maskDrawables = new HashSet<uint>();   // drawables the mask itself changes
         readonly MaskSuspicion _suspicion = new MaskSuspicion();
         Appearance _lastLook;
         int _masked = -1;
@@ -37,7 +37,7 @@ namespace RDR2Coop.Mod
         float _lawDist = float.PositiveInfinity;
         int _bountySeen = -1;           // the bounty we last saw (-1: not read yet), so a masked crime can be put back
         long _lastLookMs = -60000, _lastNullLogMs = -60000, _lastLawMs = -60000, _lastDescLogMs = -60000, _lastDescCheckMs = -60000, _lastMaskedLogMs = -60000;
-        long _lastDiagMs = -60000;
+        int _diagMasked = -1;           // the mask state the last log line showed
 
         // The tick and the notice read the live descriptions; expired ones are dropped first.
         internal IReadOnlyList<Booking> Bookings(long now)
@@ -47,8 +47,14 @@ namespace RDR2Coop.Mod
             return _booked;
         }
 
-        // The game's own flag for the bandana component.
-        public static bool Masked(int ped) => PED._IS_META_PED_USING_COMPONENT(ped, Bandana);
+        // A raised bandana or mask: the game's own component flags.
+        public static bool Masked(int ped)
+        {
+            if (PED._IS_META_PED_USING_COMPONENT(ped, Masks)) return true;
+            foreach (uint c in MaskComponents)
+                if (PED._IS_META_PED_USING_COMPONENT(ped, c)) return true;
+            return false;
+        }
 
         // Who the law would describe: outfit and horse, never the mask itself.
         public Suspect Describe(int ped)
@@ -100,7 +106,7 @@ namespace RDR2Coop.Mod
         // The mod turned off: forget every booking and the learnt mask positions.
         public void Disable()
         {
-            _maskTags.Clear();
+            _maskDrawables.Clear();
             _lastLook = default;
             Reset();
         }
@@ -135,10 +141,10 @@ namespace RDR2Coop.Mod
             int ped = PLAYER.PLAYER_PED_ID();
             bool live = ped != 0 && ENTITY.DOES_ENTITY_EXIST(ped);
             bool maskedNow = live && Masked(ped);
-            if (now - _lastDiagMs >= 10000)
+            if ((maskedNow ? 1 : 0) != _diagMasked)
             {
-                _lastDiagMs = now;
-                CoopScript.Log($"law: masks {(Sync.Masks ? "on" : "off")}, wearing {(maskedNow ? "mask" : "no mask")}, mission {(mission ? "yes" : "no")}, wanted {PLAYER.GET_PLAYER_WANTED_LEVEL(PLAYER.PLAYER_ID())}, bounty {LAW.GET_BOUNTY(PLAYER.PLAYER_ID())}");
+                _diagMasked = maskedNow ? 1 : 0;
+                CoopScript.Log($"law: masks on, wearing {(maskedNow ? "mask" : "no mask")}, mission {(mission ? "yes" : "no")}, wanted {PLAYER.GET_PLAYER_WANTED_LEVEL(PLAYER.PLAYER_ID())}, bounty {LAW.GET_BOUNTY(PLAYER.PLAYER_ID())}");
             }
             if (mission)
             {
@@ -251,10 +257,14 @@ namespace RDR2Coop.Mod
                 }
                 if (_lastLook.Tags != null && look.Tags != null)
                 {
-                    _maskTags.Clear();
-                    int n = Math.Min(_lastLook.Tags.Count, look.Tags.Count);
-                    for (int i = 0; i < n; i++)
-                        if (_lastLook.Tags[i].Drawable != look.Tags[i].Drawable) _maskTags.Add(i);
+                    // By drawable, not by position: the game's tag order is not stable.
+                    _maskDrawables.Clear();
+                    var before = new HashSet<uint>();
+                    var after = new HashSet<uint>();
+                    foreach (var t in _lastLook.Tags) before.Add(t.Drawable);
+                    foreach (var t in look.Tags) after.Add(t.Drawable);
+                    foreach (uint d in before) if (!after.Contains(d)) _maskDrawables.Add(d);
+                    foreach (uint d in after) if (!before.Contains(d)) _maskDrawables.Add(d);
                 }
             }
             _masked = masked;
@@ -270,7 +280,7 @@ namespace RDR2Coop.Mod
             if (tags == null) return h;
             for (int i = 0; i < tags.Count; i++)
             {
-                if (skipMask && _maskTags.Contains(i)) continue;
+                if (skipMask && _maskDrawables.Contains(tags[i].Drawable)) continue;
                 var t = tags[i];
                 uint p = 2166136261u;
                 foreach (uint v in new[] { t.Drawable, t.Albedo, t.Normal, t.Material, t.Palette, (uint)(t.Tint0 | t.Tint1 << 8 | t.Tint2 << 16) })

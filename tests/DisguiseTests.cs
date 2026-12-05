@@ -49,5 +49,11 @@ static class DisguiseTests
         check(!MaskSuspicion.ShouldStart(true, true, 10f, 0), "already wanted: the law has bigger worries");
         check(!MaskSuspicion.ShouldStart(true, false, 16f, 0), "no lawman within 15 m");
         check(!MaskSuspicion.ShouldStart(true, false, 10f, 1), "out of town, nobody cares");
+
+        // A raised bandana is these RDR2 components; other clothing is not a mask.
+        check(Disguise.IsMaskComponent(0x4A9DA893u) && Disguise.IsMaskComponent(0x733849E4u) && Disguise.IsMaskComponent(0x9C5D9C90u),
+            "the bandana-up components count as a mask");
+        check(!Disguise.IsMaskComponent(0xB8F8D0AEu) && !Disguise.IsMaskComponent(0x5FC29285u) && !Disguise.IsMaskComponent(0),
+            "the bandana-down and neckwear components do not");
     }
 }
