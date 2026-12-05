@@ -878,7 +878,13 @@ namespace RDR2Coop.Mod
         void TickBody()
         {
             HostMove.Tick(_clock.ElapsedMilliseconds);   // a move to the host must finish even if the link goes
-            if (_link == null) return;
+            if (_link == null)
+            {
+                // Start failed: nothing of the session runs, but the bodyguard is for exactly this kind of game.
+                Peds.Gate.Update(_clock.ElapsedMilliseconds, HostWorld.Swapping || DLC.GET_IS_LOADING_SCREEN_ACTIVE());
+                _bodyguard.Tick(true, Peds.Gate.Open, _clock.ElapsedMilliseconds);
+                return;
+            }
             if (_travelPending) { _travelPending = false; TravelTo(_travelTo, _travelName); }
             if (_roomByName != null) JoinRoomByName();
             long now = _clock.ElapsedMilliseconds;
@@ -1846,7 +1852,8 @@ namespace RDR2Coop.Mod
             TableGames.Answering = true;   // what our keys answer shows even at a card table
             if (_link == null)
             {
-                // Start failed: the status key says why.
+                // Start failed: the status key says why. The bodyguard still works (solo is the point).
+                if (_bodyguard.OnKey(e.KeyCode, true, _down.IsDown, _clock.ElapsedMilliseconds)) return;
                 if (e.KeyCode == (_statusKey == Keys.None ? Keys.F10 : _statusKey) && _status.Length > 0) Say(_status);
                 return;
             }

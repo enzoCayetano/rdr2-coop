@@ -24,19 +24,19 @@ namespace RDR2Coop.Mod
         const string HorseModel = "A_C_Horse_KentuckySaddle_Black";
         static readonly uint Revolver = MISC.GET_HASH_KEY("WEAPON_REVOLVER_CATTLEMAN"), Repeater = MISC.GET_HASH_KEY("WEAPON_REPEATER_CARBINE");
 
-        int _ped, _horse, _blip;
+        int _ped, _horse, _blip, _target;
         uint _model;
-        bool _hiring, _leaving, _dead;
-        long _hireAt = -1, _leftAt, _diedAt, _lastTask, _lastGuard, _lastSeat, _lastMission, _lastHealth = -1;
-        long _cooldownUntil;
+        bool _hiring, _leaving, _dead, _combatOn = true;
+        long _hireAt = -1, _leftAt, _diedAt, _lastTask, _lastGuard, _lastSeat, _lastHealth = -1;
+        long _cooldownUntil, _now, _lastAimMs = -1;
+        int _lastAim;
         BodyguardOrder _order = BodyguardOrder.Follow;
-        int _target;
-        readonly HoldFire _hold = new HoldFire();
+        HoldFire _hold = new HoldFire();
 
         public bool Exists => Peds.Exists(_ped);
 
         public static bool AloneNow(ServerLink link) =>
-            BodyguardRules.Alone(link != null, link != null && link.State == LinkState.Connected, link != null ? link.Roster.Count : 0);
+            BodyguardRules.Alone(link != null, link != null && link.State == LinkState.Connected, link != null && link.IAmHost, link != null ? link.Roster.Count : 0);
 
         public string MenuLabel(bool alone, bool playerDown) =>
             !Sync.Bodyguard || !alone ? null : playerDown ? null : Exists || _hiring ? "Bodyguard" : "Hire a bodyguard";
@@ -45,7 +45,7 @@ namespace RDR2Coop.Mod
         {
             if (MenuLabel(alone, playerDown) == null) return;   // not offered here
             if (Exists || _hiring) { Open(); return; }
-            if (!BodyguardRules.CanHire(Sync.Bodyguard, alone, false, playerDown, now, _cooldownUntil))
+            if (!BodyguardRules.CanHire(Sync.Bodyguard, alone, Exists || _hiring, playerDown, now, _cooldownUntil))
             {
                 if (now < _cooldownUntil) CoopScript.Say("Your last bodyguard is still dead.");
                 return;
@@ -64,16 +64,19 @@ namespace RDR2Coop.Mod
         /// <summary>Every frame, connected or not (being alone is the point); only spawns while the world gate is open.</summary>
         public void Tick(bool alone, bool gateOpen, long now)
         {
+            _now = now;
             if (!Sync.Bodyguard) { if (Exists || _hiring || _leaving) Clear(); return; }
             if (_hiring) { TryHire(now); return; }
-            if (!Exists) { _ped = 0; _hiring = false; _leaving = false; _dead = false; return; }
+            if (!Exists) { Clear(); return; }
             if (!gateOpen) return;
             if (PLAYER.PLAYER_PED_ID() == 0) return;   // no character yet: loading or respawning
 
             if (PED.IS_PED_DEAD_OR_DYING(_ped, true) || ENTITY.IS_ENTITY_DEAD(_ped)) { TickDead(now); return; }
-            if (BodyguardRules.ShouldLeave(alone) && !_leaving) Leave();
+            if (BodyguardRules.ShouldLeave(alone) && !_leaving) Leave("a partner is in the game");
             if (_leaving) { TickLeaving(now); return; }
 
+            int aimed = AimedAt();
+            if (aimed != 0) { _lastAim = aimed; _lastAimMs = now; }
             if (!Peds.Exists(_horse)) TryHorse();
             TickSeats(now);
             TickMission(now);
@@ -86,7 +89,7 @@ namespace RDR2Coop.Mod
             DeleteHorse();
             Blips.Remove(ref _blip);
             _ped = 0; _hiring = false; _leaving = false; _dead = false; _target = 0;
-            _order = BodyguardOrder.Follow; _lastHealth = -1;
+            _order = BodyguardOrder.Follow; _lastHealth = -1; _combatOn = true; _hold = new HoldFire();
         }
 
         void Hire(long now)
@@ -114,8 +117,10 @@ namespace RDR2Coop.Mod
 
             _ped = ped; _hiring = false;
             SetUp(ped);
+            _blip = MAP.BLIP_ADD_FOR_ENTITY(MISC.GET_HASH_KEY("BLIP_STYLE_FRIENDLY"), ped);
+            if (_blip != 0) { MAP._SET_BLIP_NAME(_blip, "Bodyguard"); Blips.Note(_blip); }
             TryHorse();
-            _lastTask = _lastGuard = _lastSeat = _lastMission = 0; _lastHealth = -1;
+            _lastTask = _lastGuard = _lastSeat = 0; _lastHealth = -1; _combatOn = true;
             CoopScript.Say("Bodyguard hired: he'll follow and fight for you.");
             CoopScript.Log($"bodyguard: hired {_model:X8} ({ped})");
         }
@@ -169,7 +174,7 @@ namespace RDR2Coop.Mod
             Clear();
         }
 
-        void Leave()
+        void Leave(string why)
         {
             _leaving = true; _leftAt = -1;   // the game clock's now, set on the next tick
             PED.REMOVE_PED_FROM_GROUP(_ped);
@@ -178,7 +183,7 @@ namespace RDR2Coop.Mod
             Blips.Remove(ref _blip);
             DeleteHorse();
             CoopScript.Say("Your bodyguard heads off.");
-            CoopScript.Log("bodyguard: leaving: a partner is in the game");
+            CoopScript.Log("bodyguard: leaving: " + why);
         }
 
         void TickLeaving(long now)
@@ -254,8 +259,16 @@ namespace RDR2Coop.Mod
             _lastHealth = health;
             bool inMission = MissionProbe.StoryMission;
             _hold.Update(inMission, PED.IS_PED_SHOOTING(myPed) || hurt || PED.IS_PED_IN_COMBAT(myPed, 0));
-            if (!inMission || now - _lastMission < BodyguardRules.MissionCheckMs) return;
-            _lastMission = now;
+
+            bool mayFight = _hold.MayEngage;
+            if (mayFight != _combatOn)
+            {
+                _combatOn = mayFight;
+                PED.SET_PED_COMBAT_ATTRIBUTES(_ped, 5, mayFight);
+                PED.SET_PED_COMBAT_ATTRIBUTES(_ped, 46, mayFight);   // CA_ALWAYS_FIGHT: off = it won't start ones
+                CoopScript.Log($"bodyguard: {(mayFight ? "free to open fire" : "holding fire until you start the fight")}");
+            }
+            if (!inMission) return;
 
             int target = _order == BodyguardOrder.Attack ? _target : PED.GET_CURRENT_TARGET_FOR_PED(_ped);
             if (target != 0 && Peds.Exists(target) && !MayTarget(target))
@@ -265,9 +278,8 @@ namespace RDR2Coop.Mod
                 CoopScript.Log($"bodyguard: stopped firing on {target}: a mission ally");
                 return;
             }
-            if (!_hold.MayEngage)
+            if (!mayFight && PED.IS_PED_IN_COMBAT(_ped, 0))
             {
-                if (!PED.IS_PED_IN_COMBAT(_ped, 0)) return;
                 TASK.CLEAR_PED_TASKS(_ped, false, true);
                 Order(_order);
             }
@@ -279,7 +291,7 @@ namespace RDR2Coop.Mod
         void Order(BodyguardOrder order)
         {
             _order = order;
-            _target = 0;
+            if (order != BodyguardOrder.Attack) _target = 0;   // an Attack re-asserted in a mission keeps its man
             _lastTask = 0; _lastGuard = 0;
             if (order == BodyguardOrder.Hold)
             {
@@ -299,13 +311,14 @@ namespace RDR2Coop.Mod
                 ("Attack my target", Attack),
                 ("Stay close", () => Order(BodyguardOrder.Close)),
                 (PED.IS_PED_ON_MOUNT(_ped) ? "Get down" : "Mount up", () => Order(BodyguardOrder.Mount)),
-                ("Dismiss", Leave),
+                ("Dismiss", () => Leave("dismissed")),
             });
         }
 
         void Attack()
         {
             int target = AimedAt();
+            if (target == 0 && _now - _lastAimMs <= 5000 && Peds.Exists(_lastAim)) target = _lastAim;   // just stopped aiming
             if (target == 0 || !Peds.Exists(target) || ENTITY.IS_ENTITY_DEAD(target)) { CoopScript.Say("Aim at someone first."); return; }
             if (!MayTarget(target)) { CoopScript.Say("Your bodyguard won't shoot them."); return; }
             Order(BodyguardOrder.Attack);

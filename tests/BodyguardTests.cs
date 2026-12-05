@@ -5,9 +5,10 @@ static class BodyguardTests
 {
     public static void Run(Action<bool, string> check)
     {
-        check(BodyguardRules.Alone(false, false, 0) && BodyguardRules.Alone(true, false, 3) && BodyguardRules.Alone(true, true, 1),
-            "no link, a dropped link, or a roster of one counts as alone");
-        check(!BodyguardRules.Alone(true, true, 2), "a second player in the roster is not alone");
+        check(BodyguardRules.Alone(false, false, false, 0) && BodyguardRules.Alone(true, false, false, 3) && BodyguardRules.Alone(true, true, true, 1),
+            "no link, a dropped link, or a host with a roster of one counts as alone");
+        check(!BodyguardRules.Alone(true, true, false, 1), "a guest is never alone, even as the only one in the session");
+        check(!BodyguardRules.Alone(true, true, true, 2), "a second player in the roster is not alone");
 
         check(!BodyguardRules.CanHire(true, true, exists: true, false, 0, 0), "no hire while one exists");
         check(!BodyguardRules.CanHire(false, true, false, false, 0, 0), "no hire with the setting off");
@@ -16,8 +17,8 @@ static class BodyguardTests
         check(!BodyguardRules.CanHire(true, true, false, false, 59999, 60000), "no hire during the rehire cooldown");
         check(BodyguardRules.CanHire(true, true, false, false, 60000, 60000), "hire once the cooldown is over");
 
-        check(BodyguardRules.ShouldLeave(BodyguardRules.Alone(true, true, 2)), "leaves when a partner joins, whatever it is doing");
-        check(!BodyguardRules.ShouldLeave(BodyguardRules.Alone(true, true, 1)), "stays with a roster of one");
+        check(BodyguardRules.ShouldLeave(BodyguardRules.Alone(true, true, true, 2)), "leaves when a partner joins, whatever it is doing");
+        check(!BodyguardRules.ShouldLeave(BodyguardRules.Alone(true, true, true, 1)), "stays with a roster of one");
 
         check(!BodyguardRules.MayTarget(MissionRole.Ally, false), "never targets a mapped ally");
         check(!BodyguardRules.MayTarget(MissionRole.None, true), "a guessed ally is not a target");
