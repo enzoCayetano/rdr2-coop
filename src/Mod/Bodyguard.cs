@@ -161,12 +161,14 @@ namespace RDR2Coop.Mod
             int horse = Peds.TrySpawn(MISC.GET_HASH_KEY(HorseModel), at, ENTITY.GET_ENTITY_HEADING(myPed));
             if (horse == 0) return;
             _horse = horse;
-            // The saddle bow: horses spawned by script come bare. Copy the outfit of our own saddle horse, which is
-            // where the game keeps the saddle and reins; the log names both hashes so a failure is visible.
-            int theirs = PLAYER._GET_ACTIVE_HORSE_FOR_PLAYER(PLAYER.PLAYER_ID());
-            uint outfit = theirs != 0 && Peds.Exists(theirs) ? PED._GET_PED_META_OUTFIT_HASH(theirs) : 0;
-            if (outfit != 0) PED._EQUIP_META_PED_OUTFIT(horse, outfit);
-            CoopScript.Log($"bodyguard: horse {horse}: outfit {outfit:X8} copied from our horse {theirs}");
+            // Saddle and reins: the outfit copy did nothing (bare horse, rope bridle). The game dresses the horse
+            // when it becomes the player's saddle horse, so lend it the pointer for one variation update, then give
+            // the pointer back to the horse that had it.
+            int theirs = PLAYER._GET_SADDLE_HORSE_FOR_PLAYER(PLAYER.PLAYER_ID());
+            PLAYER._SET_PED_AS_SADDLE_HORSE_FOR_PLAYER(PLAYER.PLAYER_ID(), horse);
+            PED._UPDATE_PED_VARIATION(horse, true, true, true, true, true);
+            if (theirs != 0 && Peds.Exists(theirs)) PLAYER._SET_PED_AS_SADDLE_HORSE_FOR_PLAYER(PLAYER.PLAYER_ID(), theirs);
+            CoopScript.Log($"bodyguard: horse {horse}: dressed as saddle horse, pointer returned to {theirs}");
         }
 
         void DeleteHorse()
