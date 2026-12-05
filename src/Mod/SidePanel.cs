@@ -46,6 +46,8 @@ namespace RDR2Coop.Mod
 
         static float _y;   // the next row's top
         static int _noteLines;
+        static readonly Glide FrameY = new Glide(40f);   // the red selection frame eases to its row in about 120 ms
+        static int _lastTab = -1;
 
         public static void Play(Sound s)
         {
@@ -101,6 +103,7 @@ namespace RDR2Coop.Mod
         /// <summary>The tabs: the open one's name between the Q and E caps, a dot for each tab under it.</summary>
         public static void Tabs(string[] names, int current)
         {
+            if (current != _lastTab) { _lastTab = current; FrameY.Snap(); }   // a new tab's rows are a new page, not a move
             float y = _y;
             Cap("Q", X0 + Pad, y - 2f);
             Cap("E", X0 + W - Pad - 24f, y - 2f);
@@ -160,13 +163,15 @@ namespace RDR2Coop.Mod
             _y += RowH;
             if (state == RowState.Chosen)
             {
-                // The game's crafting-menu selection: a dark row with its red ink frame around it.
+                // The game's crafting-menu selection: a dark row with its red ink frame around it. The frame eases to
+                // the row (the dark row stays put: passing it over the rows above would cover their text).
                 float bx = X0 + 8f, bw = W - 16f, bh = RowH - 2f;
+                float gy = FrameY.Update(y, Ui.Now, Visuals.Animations);
                 Ui.Sprite("generic_textures", "selection_box_bg_1d", bx, y, bw, bh, Chosen);
-                bool ink = Ui.Sprite("menu_textures", "crafting_highlight_l", bx - 8.5f, y - 0.5f, 13f, bh + 1f, Frame);
-                ink &= Ui.Sprite("menu_textures", "crafting_highlight_r", bx + bw - 4.5f, y - 0.5f, 13f, bh + 1f, Frame);
-                ink &= Ui.Sprite("menu_textures", "crafting_highlight_t", bx - 2.5f, y - 2.5f, bw + 5f, 10f, Frame);
-                ink &= Ui.Sprite("menu_textures", "crafting_highlight_b", bx - 2.5f, y + bh - 10f, bw + 5f, 10f, Frame);
+                bool ink = Ui.Sprite("menu_textures", "crafting_highlight_l", bx - 8.5f, gy - 0.5f, 13f, bh + 1f, Frame);
+                ink &= Ui.Sprite("menu_textures", "crafting_highlight_r", bx + bw - 4.5f, gy - 0.5f, 13f, bh + 1f, Frame);
+                ink &= Ui.Sprite("menu_textures", "crafting_highlight_t", bx - 2.5f, gy - 2.5f, bw + 5f, 10f, Frame);
+                ink &= Ui.Sprite("menu_textures", "crafting_highlight_b", bx - 2.5f, gy + bh - 10f, bw + 5f, 10f, Frame);
                 if (!ink) { Ui.Box(bx, y, bw, bh, Chosen); Ui.Box(bx, y, 3f, bh, Red); }
             }
             var c = state == RowState.Off ? Faint : state == RowState.Alert ? Red : state == RowState.Chosen ? Cream : Text;
