@@ -416,10 +416,12 @@ namespace RDR2Coop.Mod
                 CoopScript.Log("host world: no answer about the last session's checkpoint: left as it is (kept aside in RDR2Coop\\backup)");
                 return;
             }
-            if (now - _lastRecoverSay > 3000) { _lastRecoverSay = now; CoopScript.Say("Co-op: you left the host's story unsaved. Bring back your money, horse and items? Y / N", true); }
+            if (now - _lastRecoverSay > 3000) { _lastRecoverSay = now; CoopScript.Say("Co-op: you left the host's story unsaved. Bring back your money, horse and items? " + PadInput.Label("Y / N", "hold Up / Down"), true); }
         }
 
         /// <summary>Y or N while the checkpoint question is up. True when the key was ours.</summary>
+        public bool AskingRecover => _askRecoverMs >= 0;
+
         public bool OnKey(System.Windows.Forms.Keys key)
         {
             if (_askRecoverMs < 0 || (key != System.Windows.Forms.Keys.Y && key != System.Windows.Forms.Keys.N)) return false;
@@ -561,12 +563,16 @@ namespace RDR2Coop.Mod
                     *(int*)Ptr(Flags) &= ~4096;
                     CopyFlowToLive();
                     CoopScript.Log($"host world: restore finished in {t} ms (camp {MissionProbe.GInt(Camp)})");
-                    if (!_pendingOwn && _stateOf(_host) is PlayerState host) MissionParty.MoveTo(host, link?.MyId ?? (byte)0);
-                    CAM.DO_SCREEN_FADE_IN(800);
+                    if (!_pendingOwn && _stateOf(_host) is PlayerState host) HostMove.Start(host, link?.MyId ?? (byte)0, now);
+                    if (!HostMove.Busy) CAM.DO_SCREEN_FADE_IN(800);
                     Swapping = false;
                     _pending = null;
                     if (_pendingOwn)
                     {
+                        // Our own story's world zone where we stand now: back from a host in Guarma, its horizon and sea
+                        // were left on over the mainland (only co-op's moves set it). Nothing when it's right already.
+                        var me = Game.Player.Character;
+                        if (me != null && me.Exists()) HostMove.EnsureWorldZone(me.Position);
                         _leftRepeats = 3;   // tell the host a few times (UDP)
                         try { File.Delete(LeaveFile); } catch (Exception) { }
                         if (_guard != null) EndGuard(null);

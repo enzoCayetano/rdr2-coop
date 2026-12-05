@@ -74,6 +74,7 @@ namespace RDR2Coop.Mod
         }
 
         public bool IsOpen => _mode != Mode.Closed;
+        public bool Typing => _mode == Mode.Password || _mode == Mode.Search;
 
         public void Toggle()
         {
@@ -359,7 +360,7 @@ namespace RDR2Coop.Mod
                 var rows = RowsIn(_tab, rooms);
                 if (Tabs[_tab] == Games)
                 {
-                    if (_filter.Length > 0) SidePanel.Note($"Showing names with \"{_filter}\". Press F to change it.");
+                    if (_filter.Length > 0) SidePanel.Note($"Showing names with \"{_filter}\". Press {PadInput.Label("F", "X")} to change it.");
                     if (_message != null) SidePanel.Note(_message);
                 }
                 if (rows.Count == 0 && _filter.Length == 0 && _message == null)
@@ -383,9 +384,9 @@ namespace RDR2Coop.Mod
                     SidePanel.Details(title, body);
                 }
 
-                var keys = new List<(string what, string key)> { ("Select", "ENTER") };
-                if (Tabs[_tab] == Games) { keys.Add(("Find a game", "F")); keys.Add(("Look again", "R")); }
-                keys.Add(("Close", _closeKey.ToString()));
+                var keys = new List<(string what, string key)> { ("Select", PadInput.Label("ENTER", "A")) };
+                if (Tabs[_tab] == Games) { keys.Add(("Find a game", PadInput.Label("F", "X"))); keys.Add(("Look again", PadInput.Label("R", "Y"))); }
+                keys.Add(("Close", PadInput.Label(_closeKey.ToString(), "B")));
                 SidePanel.Footer(keys, BuildInfo.Version + " - enzoCayetano fork");
             }
             finally { SidePanel.End(); }
@@ -434,7 +435,7 @@ namespace RDR2Coop.Mod
         (string title, string body) Details(Room r)
         {
             if (r.Update) return ("Update", "Downloads the new version (only ones signed by the mod), keeps your settings, and loads it for you.");
-            if (r.Party) return ("Mission party", "When you start a story mission, your partners are asked to join it and come along. Only the host can switch this. Enter switches it on or off.");
+            if (r.Party) return ("Mission party", "When you start a story mission, your partners are asked to join it and come along. Only the host can switch this. " + PadInput.Label("Enter", "A") + " switches it on or off.");
             if (r.HostHere) return ("Host here", "Start your own co-op game on this PC: your story, your world. Friends join you from their co-op menu (give them the password).");
             if (r.Extra >= 0 && r.Extra < Extras.Count)
             {
@@ -445,7 +446,7 @@ namespace RDR2Coop.Mod
             string where = r.Lan ? "on your home network" : "online";
             string can = r.Version != Protocol.Version ? $"It runs another co-op version (protocol {r.Version}, yours {Protocol.Version}): you can't join it."
                        : r.Players >= r.Max ? "It's full right now."
-                       : "Enter joins it (you'll be asked for the room's password).";
+                       : PadInput.Label("Enter joins it (you'll be asked for the room's password).", "A joins it (you'll be asked for the room's password).");
             string name = r.Name ?? "";
             return (name, $"{r.Players} of {r.Max} players, {where}.\n{can}");
         }

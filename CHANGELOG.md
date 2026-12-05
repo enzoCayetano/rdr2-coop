@@ -8,6 +8,69 @@ the server's relay.py together with the mod.
   last session didn't close cleanly and an on-screen note points to Save logs. Each game start begins a fresh
   `RDR2Coop.log` and keeps the last one as `RDR2Coop.prev.log`, which Save logs now zips too. Real errors are
   tagged `[ERROR]`, so a report's log can be searched for them.
+
+## 0.10.0-beta.8.2 (beta, 5 Dec 2026) - protocol 14
+- No game changes: every merge into main now gets its own version, and the earlier fork work is
+  listed by version below.
+
+## 0.10.0-beta.8.1 (beta, 5 Dec 2026) - protocol 14
+- Name tags: the overhead marker is round instead of a stretched dot, a name near a screen edge shows only
+  the marker instead of breaking up letter by letter, and the tag follows smoothly instead of shivering
+  or stepping while the camera moves.
+
+## 0.10.0-beta.8 (beta, 4 Dec 2026) - protocol 14
+- Reviving: moving now cancels it at once, even mid kneel-in, instead of leaving you locked in the
+  crouch for the rest of the scenario.
+- Reviving a partner takes 1.8 s instead of 2.8 s.
+- Controller support: holding RB+Y (about half a second, or [Convenience] ControllerMenu) opens the co-op
+  menu; the D-pad moves, A picks, B goes back and LB/RB switch tabs. The game's own prompts show
+  "Revive <name>" next to a downed partner and Yes/No on D-pad Up/Down for a question, and
+  revive, teleport and chat are rows in the menu. The hints show button names while a pad is
+  in use ([Convenience] Controller=No turns it off).
+
+## 0.10.0-beta.7 (beta, 4 Dec 2026) - protocol 14
+- A bodyguard for a player with nobody else in their game: hire him from the co-op menu (or
+  `[Keys] Bodyguard`), and he follows on foot or horseback, fights whoever fights you and takes
+  cover. The orders are follow, hold this spot, attack my target, stay close, mount up and
+  dismiss. In story missions he holds fire until you start the fight and never targets a known
+  mission ally; he never takes a wagon, boat or train seat. He leaves, and is removed, when a
+  partner joins, and can be hired again after a minute once he dies. `[Gameplay] Bodyguard=No`
+  turns him off. The rules are unit tested; the in-game checks (follow, cover, missions, the
+  leave on join) have not been done yet.
+
+## 0.10.0-beta.6 (beta, 4 Dec 2026) - protocol 14
+- Fixes ported from IceMunkz's community fork (github.com/IceMunkz/rdr2-coop), two of them also in
+  BigCheeseThe3st 0.9.1-beta.5:
+  - Guests can't hurt the people a story mission watches the killer of (mob1's street kids, mudtown3's
+    store owner, marston4's ranch hands): a guest's shot used to land on the host's game credited to
+    their stand-in, which could stall or fail the mission. Mapped allies are protected as before, and
+    mission enemies are still fair game.
+  - Doors: a door unlocked and open in the host's game now swings open on guests' screens too, and a
+    door locked only in the guest's game that no script holds in the host's is unlocked there.
+  - Partners take cover: their stand-in goes into cover where they do, facing the same way, and leaves
+    it when they do. Both players need this version to see it.
+  - Down when your own story mission cuts to a cutscene: you're up at once and the scene keeps the
+    player, instead of being knocked back to the ground under it every half second.
+  - The game's death after a whole party goes down now waits 8 s, so a partner still being brought back
+    from their own death can get up first.
+  - The host's sleep, a wait or a mission setting the hour reaches guests at once, so their clock is set
+    behind the black screen instead of the sky jumping seconds after it lifts.
+  - Back in your own story after a session with a host in Guarma, its horizon and sea are switched off
+    again where you stand.
+  - The built-in server never shows an empty or stale router address: a failed address lookup keeps the
+    last good one, and 0.0.0.0 or junk counts as no address. Its notes queue instead of replacing one
+    you haven't read.
+  Not yet checked with two players.
+
+## 0.10.0-beta.5 (beta, 4 Dec 2026) - protocol 14
+- Joining a partner mid-mission is safe again: a guest whose own save is in a story mission (a chapter 1 save,
+  or one saved mid-mission) is not moved until that mission has ended, so being brought to the host can't fail
+  them for leaving it. F9 waits too, and a guest whose mission keeps starting again is told to rejoin from a
+  save outside one. Every move to the host (the party fetch, after a cutscene, the story restore) now waits for
+  the ground there to load before the guest stands: 2 s to give up once collision has loaded with no clear
+  floor, 10 s at most. Unit tests are in `tests/`; not yet checked with two players.
+
+## 0.10.0-beta.4 (beta, 4 Dec 2026) - protocol 14
 - The F10 panel (one press) is the co-op menu's own panel now: its ink edge, header plaque, title and body
   fonts. It shows each partner's health and distance, and a host's join addresses under a rule, so the
   status note no longer has to carry them (the full status goes to the log).
@@ -34,6 +97,8 @@ the server's relay.py together with the mod.
     earlier.
   - A host's active horse that isn't their last mount is no longer treated as their waiting horse.
   - Thanks, Erekle.
+
+## 0.10.0-beta.3 (beta, 4 Dec 2026) - protocol 14
 - Stability fixes from Erekle's fork (0.9.0-beta.25, beta.26 and beta.27):
   - Story scenes no longer stop the mod. The mod made a new search area every scan, and in a busy
     mission scene the game ran out and stopped the mod (or closed). It now moves one area, and if the
@@ -60,6 +125,8 @@ the server's relay.py together with the mod.
   none, a retry that wins does, and a replayed mission gets none: the card needs the save's own
   record to say the mission was won
   (`src/Net/MissionCard.cs`, `src/Mod/MissionCards.cs`). Everyone needs this version to see it.
+
+## 0.10.0-beta.2 (beta, 4 Dec 2026) - protocol 14
 - Fixes from BigCheeseThe3st's upstream (0.9.0-beta.8.8 to 0.9.1-beta.4): a story cutscene whose script memory
   read came back short no longer throws every tick (0.9.0-beta.8.7); a partner or NPC that walks on the spot
   against something only this game has (a door, a cart) is moved to where it should be after 1.5 s (#98); story
@@ -76,6 +143,8 @@ the server's relay.py together with the mod.
   asked if they're coming (Y: ready, and brought to the host if far; N: sits this mission out, with no leash
   or prompts for it). The count shows and the host can start any time. "Ask who's ready" in the co-op menu
   asks any time ([Gameplay] ReadyCheck=No turns the automatic asks off).
+
+## 0.10.0-beta.1 (beta, 3 Dec 2026) - protocol 14
 - Shared slow motion no longer includes the weapon wheel and satchel: a partner switching weapons never
   slows your game. Dead Eye is still shared. With both slow-motion settings off, the wheel's own
   slow-down comes back without restarting the game.
@@ -104,15 +173,6 @@ the server's relay.py together with the mod.
   - A crash while saving a setting is much less likely to leave a half-written RDR2Coop.ini: the file is
     written beside the old one and swapped in.
 
-## 0.9.0-beta.21.1 (beta, 3 Dec 2026) - protocol 14
-- Shared slow motion (off by default): one player's Dead Eye and weapon wheel slow every game;
-  a partner's slow motion lapses 1.5 s after their last word.
-- Partners see me as: pick the character your partners see from the F10 Settings tab; you still
-  see yourself as usual.
-- Settings in the F10 menu: a Settings tab lists the everyday ini settings, and a change is saved
-  in place (the menu stays open).
-- This fork installs updates and keeps logs by hand: no update check, no automatic install
-  and no default log upload address.
 ## 0.9.0-beta.22 (upstream features, 4 Dec 2026) - protocol 14
 
 - Bigger gunfights for guests: up to 192 of the host's people (was 48), out to 424 m (was 120 m). People in a
@@ -132,6 +192,16 @@ the server's relay.py together with the mod.
   watchdog, drive test clients over standard input, and run clean and lossy four-player checks.
 - Our own parts stay ours: the side-panel F10 menu and the game's notifications for co-op notes, the mission
   leash, the mission ready check, and shared slow motion without the weapon wheel.
+
+## 0.9.0-beta.21.1 (beta, 3 Dec 2026) - protocol 14
+- Shared slow motion (off by default): one player's Dead Eye and weapon wheel slow every game;
+  a partner's slow motion lapses 1.5 s after their last word.
+- Partners see me as: pick the character your partners see from the F10 Settings tab; you still
+  see yourself as usual.
+- Settings in the F10 menu: a Settings tab lists the everyday ini settings, and a change is saved
+  in place (the menu stays open).
+- This fork installs updates and keeps logs by hand: no update check, no automatic install
+  and no default log upload address.
 
 ## 0.9.0-beta.21 (beta, 4 Dec 2026) - protocol 14
 - Dropped connections: a guest now waits 10 s of silence before leaving the session (was

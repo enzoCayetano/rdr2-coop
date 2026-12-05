@@ -66,7 +66,7 @@ namespace RDR2Coop.Mod
         {
             if (!Enabled) return null;
             string what = LogShare.Label(_version).ToLowerInvariant();
-            if (_consent != LogShare.Consent.Yes) return what + ": off (F10 twice to switch on)";
+            if (_consent != LogShare.Consent.Yes) return what + ": off (" + PadInput.Label("F10 twice to switch on", $"hold {PadInput.MenuCombo} to switch on") + ")";
             string r = _lastResult;
             return r == null ? what + ": on, first send soon"
                  : r.Length == 0 ? $"{what}: on, last sent {Math.Max(0, (now - _lastResultMs) / 60000)} min ago"

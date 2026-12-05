@@ -18,8 +18,9 @@ namespace RDR2Coop.Net
         public const int MaxLines = 4;     // the newest lines kept, and shown
         const int PerSecond = 3;           // from one partner (a game sends 1 a second): more is a flood, dropped
 
-        readonly List<(string text, long until)> _lines = new List<(string, long)>();
+        readonly List<(string text, long until, long seq)> _lines = new List<(string, long, long)>();
         readonly Dictionary<byte, (long start, int count)> _heard = new Dictionary<byte, (long, int)>();
+        long _nextSeq;
 
         // Puts a message on screen for ShowMs; returns it as shown ("name: text"), or null when nothing is left of it.
         public string Add(string name, string text, long now)
@@ -28,13 +29,17 @@ namespace RDR2Coop.Net
             if (text.Length == 0) return null;
             string who = Clean(name);
             string line = (who.Length > 0 ? who : "?") + ": " + text;
-            foreach (var l in Wrap(line, Width)) _lines.Add((l, now + ShowMs));
+            foreach (var l in Wrap(line, Width)) _lines.Add((l, now + ShowMs, ++_nextSeq));
             if (_lines.Count > MaxLines) _lines.RemoveRange(0, _lines.Count - MaxLines);
             return line;
         }
 
         // The lines to draw, oldest first: those still showing, or every kept one (while typing a reply).
         public List<string> Visible(long now, bool all) => _lines.Where(l => all || l.until > now).Select(l => l.text).ToList();
+
+        // The same with each line's time and place: src/Mod/Chat.cs fades the last moment and slides the rest up.
+        public List<(string text, long until, long seq)> VisibleLines(long now, bool all) =>
+            _lines.Where(l => all || l.until > now).ToList();
 
         // False once a partner has said PerSecond things within a second: a flood can't fill the log or stall the game.
         public bool Allow(byte from, long now)

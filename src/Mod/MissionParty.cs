@@ -22,10 +22,8 @@ namespace RDR2Coop.Mod
         enum Mode { None, Hosting, Member }
 
         const float FarDistance = Authority.LeaveRadius;   // past this we're out of the host's world anyway
-        const float GuarmaY = -4500f;
         const int MaxRewardCents = 2500000;   // one payment: covers late-game story heist payouts up to $25,000
         const int InviteResendMs = 5000, RewardResendMs = 250, RewardDedupMs = 1500;
-        static bool _inGuarmaZone;
 
         Mode _mode;
         uint _partyId;
@@ -35,9 +33,7 @@ namespace RDR2Coop.Mod
         int _rewardResendAmount, _lastRewardAmount;
         long _rewardResendAt, _lastRewardMs = -RewardDedupMs;
         bool _pendingMove;
-        long _fadeUntilMs, _settleUntilMs;
-        int _settlingMover;
-        Vector3 _settleTarget;
+        long _fadeUntilMs;
         bool _hostOff;         // the host switched the party off: don't start it again until they switch it on
         bool _forced;          // the ready check said yes: go to the host without asking
         readonly FollowPrompt _prompt = new FollowPrompt();
@@ -62,7 +58,7 @@ namespace RDR2Coop.Mod
         /// <summary>Y on the ready check: brought to the host without the question (as if accepted).</summary>
         public void BringToHost() { _forced = true; }
         public string Status => _mode == Mode.Hosting ? $"mission party on ({_members.Count} with you)"
-                              : _mode == Mode.Member ? (_prompt.Asking ? "asked to go to the host (Y/N)" : "in the host's mission party")
+                              : _mode == Mode.Member ? (_prompt.Asking ? PadInput.Label("asked to go to the host (Y/N)", "asked to go to the host (hold D-pad Up/Down)") : "in the host's mission party")
                               : _hostOff ? "mission party off" : "no mission party";
 
         // Host (co-op menu, F10 twice): switches the party off (nobody follows you) or back on.
@@ -82,7 +78,7 @@ namespace RDR2Coop.Mod
             _members.Clear();
             _lastInviteMs = _lastNow;
             link.SendParty(new PartyMsg { Kind = PartyKind.Invite, PartyId = _partyId });
-            CoopScript.Note(auto ? "Co-op: mission party on - everyone follows you into missions (switch it off from the co-op menu, F10 twice)"
+            CoopScript.Note(auto ? "Co-op: mission party on - everyone follows you into missions (" + PadInput.Label("switch it off from the co-op menu, F10 twice", $"switch it off in the co-op menu, hold {PadInput.MenuCombo}")
                      : "Co-op: mission party on - everyone follows you into missions");
             CoopScript.Log($"party {_partyId}: on{(auto ? " (a second player is here)" : "")}");
         }
@@ -212,6 +208,7 @@ namespace RDR2Coop.Mod
 
             if (_mode != Mode.Member) return;
             if (link.HostId != _host) { Leave(); return; }
+            if (HostMove.Busy) return;   // a move to the host is landing: the screen and the player are its
             if (!hostState.HasValue || Activities.Busy)
             {
                 Near = false;
@@ -227,33 +224,39 @@ namespace RDR2Coop.Mod
             bool far = me.Position.DistanceTo(CoopScript.ToGame(host.Position)) > FarDistance;
             if (sitOut && far) { CancelMove(); Show(); return; }   // said no to this mission: no prompt, no black screen, no move
             if (!far) _forced = false;
-            // Non-blocking teleport settle / fade-out progression so OnTick never stalls on Script.Yield().
-            if (_settlingMover != 0)
-            {
-                if (Peds.Exists(_settlingMover) && !ENTITY.HAS_COLLISION_LOADED_AROUND_ENTITY(_settlingMover) && now < _settleUntilMs) return;
-                if (Peds.Exists(_settlingMover))
-                {
-                    Settle(_settlingMover, _settleTarget);
-                    ENTITY.FREEZE_ENTITY_POSITION(_settlingMover, false);
-                }
-                _settlingMover = 0;
-                CAM.DO_SCREEN_FADE_IN(800);
-                CoopScript.Note($"Co-op: brought you back to {link.NameOf(_host)}");
-                return;
-            }
+            // Non-blocking fade-out progression so OnTick never stalls on Script.Yield().
             if (_pendingMove)
             {
                 if (!CAM.IS_SCREEN_FADED_OUT() && now < _fadeUntilMs) return;
+                if (HostMove.Held) { CancelMove(); return; }   // our own mission started ending during the fade
                 _pendingMove = false;
-                _settleTarget = MoveTo(host, link.MyId);
-                _settlingMover = RideDouble.Mover(Game.Player.Character);
-                if (Peds.Exists(_settlingMover)) ENTITY.FREEZE_ENTITY_POSITION(_settlingMover, true);
-                _settleUntilMs = now + 1000;
+                HostMove.Start(host, link.MyId, now, $"Co-op: brought you back to {link.NameOf(_host)}");
                 return;
             }
             // A host who's down or dead isn't in a cutscene, whatever their screen shows: we stay free to revive them.
             bool hostHidden = FollowPrompt.HostTransition(host.Flags);
             Near = !far;
+
+            // Our own story mission is being ended (CoopScript.OwnMissionWarning): nothing moves us meanwhile,
+            // not even a fade out: the move that ran while it was live is the one that failed them (5 Dec).
+            if (HostMove.Held)
+            {
+                if (hostHidden)
+                {
+                    Hide();
+                    if (Cutscenes.Playing) return;   // the host's cutscene plays here too (Cutscenes.cs): no black screen
+                    DrawWaiting(link.NameOf(_host), (host.Flags & StateFlags.InCutscene) != 0);
+                    return;
+                }
+                if (_hidden) Show();
+                _prompt.Tick(false, now);
+                if (far && now - _lastSay > 10000)
+                {
+                    _lastSay = now;
+                    Say($"Co-op: waiting for your own mission to end before going to {link.NameOf(_host)}");
+                }
+                return;
+            }
 
             // Far from the host and about to be faded out or moved: ask first. Close by, we're in their world already.
             // While the ready question is up its Y/N are the only answers: the party waits (no prompt, no fade, no
@@ -267,7 +270,7 @@ namespace RDR2Coop.Mod
                 if (_prompt.Asking && now - _lastSay > 2500)   // keep the question on screen: other subtitles would replace it
                 {
                     _lastSay = now;
-                    Say($"Co-op: going to {link.NameOf(_host)} in {_prompt.SecondsLeft(now)} s - press N to stay here, Y to go now", true);
+                    Say($"Co-op: going to {link.NameOf(_host)} in {_prompt.SecondsLeft(now)} s - " + PadInput.Label("press N to stay here, Y to go now", "hold D-pad Down to stay, Up to go now"), true);
                 }
                 return;
             }
@@ -281,9 +284,11 @@ namespace RDR2Coop.Mod
             }
             if (_hidden)
             {
-                // The cutscene or transition is over: join the host, then show.
-                if (me.Position.DistanceTo(CoopScript.ToGame(host.Position)) > 20f) MoveTo(host, link.MyId);
-                Show();
+                // The cutscene or transition is over: join the host, then show. No fade in when a move follows:
+                // Start fades out again the same frame (a flash of the scene otherwise).
+                bool moved = me.Position.DistanceTo(CoopScript.ToGame(host.Position)) > 20f;
+                Show(!moved);
+                if (moved) HostMove.Start(host, link.MyId, now);
                 return;
             }
             if (far)
@@ -305,7 +310,7 @@ namespace RDR2Coop.Mod
             PLAYER.SET_PLAYER_CONTROL(Game.Player.Handle, false, 0, false);
         }
 
-        void Show()
+        void Show(bool fadeIn = true)
         {
             if (!_hidden) return;
             _hidden = false;
@@ -313,7 +318,7 @@ namespace RDR2Coop.Mod
             ENTITY.FREEZE_ENTITY_POSITION(me.Handle, false);
             ENTITY.SET_ENTITY_INVINCIBLE(me.Handle, false);
             PLAYER.SET_PLAYER_CONTROL(Game.Player.Handle, true, 0, false);
-            CAM.DO_SCREEN_FADE_IN(800);   // only does anything if the game itself faded us meanwhile
+            if (fadeIn) CAM.DO_SCREEN_FADE_IN(800);   // only does anything if the game itself faded us meanwhile
             CoopScript.Log("mission party: the host's cutscene or loading is over: screen back, us free");
         }
 
@@ -330,12 +335,9 @@ namespace RDR2Coop.Mod
 
         void CancelMove()
         {
-            if (!_pendingMove && _settlingMover == 0) return;
-            if (_settlingMover != 0 && Peds.Exists(_settlingMover))
-                ENTITY.FREEZE_ENTITY_POSITION(_settlingMover, false);
+            if (!_pendingMove) return;
             _pendingMove = false;
-            _settlingMover = 0;
-            CAM.DO_SCREEN_FADE_IN(800);
+            if (!HostMove.Busy) CAM.DO_SCREEN_FADE_IN(800);
         }
 
         public void Leave()
@@ -350,60 +352,6 @@ namespace RDR2Coop.Mod
             Show();
             _members.Clear();
             _prompt.Reset();
-        }
-
-        // Next to the host: the first clear spot round them at their own level (Mod/Landing.cs: behind first, fanned out
-        // by player id so guests don't pile up), never on a table, wagon, horse, roof or the host. From far away the
-        // collision there isn't loaded yet: we go to the spot behind them first and land properly once it is (Settle).
-        internal static Vector3 MoveTo(PlayerState host, byte slot = 0)
-        {
-            var me = Game.Player.Character;
-            var hostAt = CoopScript.ToGame(host.Position);
-            var at = CoopScript.ToGame(Landing.At(host.Position, host.Heading, (slot == 0 ? 0f : ((slot % 3) - 1) * 2f, -2.5f)));
-            EnsureWorldZone(at);
-            STREAMING.REQUEST_COLLISION_AT_COORD(at);
-            int mover = RideDouble.Mover(me);
-            _landHost = hostAt; _landHeading = host.Heading; _landSlot = slot;
-            if (!LandingSpot.Land(mover, hostAt, host.Heading, slot, "party"))
-            {
-                ENTITY.SET_ENTITY_COORDS(mover, at, false, false, false, false);
-                SnapToGround(mover, at);
-            }
-            CoopScript.Log($"party: moved next to the host at {Peds.Position(mover)}");
-            return at;
-        }
-
-        static Vector3 _landHost;
-        static float _landHeading;
-        static byte _landSlot;
-
-        // Once the collision round the host has loaded: a clear spot, else the ground under where we are.
-        static void Settle(int mover, Vector3 target)
-        {
-            if (!LandingSpot.Land(mover, _landHost, _landHeading, _landSlot, "party")) SnapToGround(mover, target);
-        }
-
-        internal static void EnsureWorldZone(Vector3 target)
-        {
-            bool guarma = target.Y < GuarmaY;
-            int wantWater = guarma ? 1 : 0;
-            if (guarma == _inGuarmaZone && WATER._GET_WORLD_WATER_TYPE() == wantWater) return;
-            _inGuarmaZone = guarma;
-            STREAMING._SET_GUARMA_WORLDHORIZON_ACTIVE(guarma);
-            WATER._SET_WORLD_WATER_TYPE(wantWater);
-            CoopScript.Log($"party: switched world zone to {(guarma ? "Guarma" : "mainland")}");
-        }
-
-        static unsafe void SnapToGround(int mover, Vector3 target)
-        {
-            float gz = 0f;
-            // From just above the host's height, not 20 m up: that found the highest surface (a roof, a tree, a shelf).
-            if (MISC.GET_GROUND_Z_FOR_3D_COORD(target.X, target.Y, target.Z + 1f, &gz, false))
-            {
-                var cur = Peds.Position(mover);
-                if (cur.Z < gz - 0.5f || Math.Abs(cur.Z - gz) > 5f)
-                    ENTITY.SET_ENTITY_COORDS(mover, new Vector3(target.X, target.Y, gz + 0.5f), false, false, false, false);
-            }
         }
 
         static void Say(string text, bool standing = false) { if (!TableGames.Hold(text)) Feed.Say(text, standing); }

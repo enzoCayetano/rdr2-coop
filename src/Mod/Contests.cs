@@ -104,7 +104,7 @@ namespace RDR2Coop.Mod
                 var lines = _run.Lines(now).Take(12).Select(l => (l.text, Tones[Math.Max(0, Math.Min(Tones.Length - 1, l.tone))])).ToList();   // a title, a winner and 4 players fit; a host's text is only bounded by the notice size
                 if (lines.Count == 0) return;
                 float width = Math.Min(640f, 32f + 10f * lines.Max(l => l.Item1.Length));   // ~10 px a character, as the party list reckons
-                Ui.Panel(lines, width, 1264f - width, Top);
+                using (Ui.Motion("contests", SlideFrom.Right)) Ui.Panel(lines, width, 1264f - width, Top);
             }
             catch (Exception e) { Fail(link, e); }
         }

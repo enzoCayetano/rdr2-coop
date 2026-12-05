@@ -39,12 +39,17 @@ static class TeamSupportTests
         clock.Tick(true,6000);
         check(clock.Helper == 0, "silence beyond the heartbeat window interrupts");
         key++;
-        for (int t = 6500; t <= 9100; t += 200) clock.Observe(1,key,'B',true,t);
-        check(!clock.Observe(2,key,'F',true,9200) && !clock.Observe(1,key,'F',true,9200)
-            && clock.Observe(1,key,'F',true,9300) && !clock.Observe(1,key,'F',true,9400), "only the uninterrupted helper completes at the exact threshold and once");
+        long baseMs = 6500;
+        for (long t = baseMs; t <= baseMs + SupportRules.ReviveMs - 300; t += 200) clock.Observe(1,key,'B',true,t);
+        check(!clock.Observe(1,key,'F',true,baseMs + SupportRules.ReviveMs - 100)
+            && clock.Observe(1,key,'F',true,baseMs + SupportRules.ReviveMs)
+            && !clock.Observe(1,key,'F',true,baseMs + SupportRules.ReviveMs + 100), "only the uninterrupted helper completes at the exact threshold and once");
         key++;
-        for (int t = 10000; t <= 15600; t += 200) clock.Observe(1,key,'B',true,t);
-        check(clock.Helper == 0 && !clock.Observe(1,key,'F',true,15700), "an endless heartbeat cannot hold the downed player past the attempt deadline");
+        long startMs = 10000;
+        for (long t = startMs; t <= startMs + SupportRules.ReviveMs + 2200 + 600; t += 200) clock.Observe(1,key,'B',true,t);
+        check(clock.Helper == 0 && !clock.Observe(1,key,'F',true,startMs + SupportRules.ReviveMs + 2200 + 700), "an endless heartbeat cannot hold the downed player past the attempt deadline");
+        check(SupportRules.Mine(7,7,true,1000,1500) && !SupportRules.Mine(7,7,true,1000,5200),
+            "the crouch is ours from the kneel-in until its own length ends");
 
         ulong nonce = 10;
         var sender = new SupplyExchange(1, () => ++nonce); var receiver = new SupplyExchange(2, () => ++nonce);
