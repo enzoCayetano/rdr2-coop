@@ -13,6 +13,7 @@ namespace RDR2Coop.Mod
 {
     static class EntityScan
     {
+        static bool _noVolumeSaid;
         // _GET_ENTITIES_IN_VOLUME entity types.
         public const int PedType = 1, VehicleType = 2, ObjectType = 3;
 
@@ -50,7 +51,11 @@ namespace RDR2Coop.Mod
                     (e.StackTrace ?? "no managed stack").Replace("\r", " ").Replace("\n", " | "));
                 return;
             }
-            if (volume == 0) { CoopScript.Log($"entity scan: no volume for r {radius:0.#} type {type} at {centre.X:0.0}, {centre.Y:0.0}, {centre.Z:0.0}"); return; }
+            if (volume == 0)
+            {
+                if (!_noVolumeSaid) { _noVolumeSaid = true; CoopScript.Log($"entity scan: no volume for r {radius:0.#} type {type} at {centre.X:0.0}, {centre.Y:0.0}, {centre.Z:0.0}"); }
+                return;
+            }
             int set = ItemSets.Get(ItemSets.Scan);
             try
             {
