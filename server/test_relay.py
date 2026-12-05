@@ -309,6 +309,17 @@ class RelayTest(unittest.TestCase):
         self.join("Host", h)
         self.assertTrue(any(p.name == "Host" for p in self.r.players.values()), "real players still get in")
 
+    def test_hello_flood_keeps_one_list_and_the_table_bounded(self):
+        flood = ("10.1.1.1", 5001)
+        for _ in range(10000):
+            self.r.handle(hello("x"), flood)
+        self.assertLessEqual(len(self.r.hello_times["10.1.1.1"]), 20, "one source keeps at most its 20 Hello times")
+        self.clock.t += 10.01
+        self.assertNotEqual(self.r.handle(hello("x"), flood), [], "after the window a blocked source is answered again")
+        for i in range(5000):
+            self.r.handle(hello("y"), (f"10.2.{i // 250}.{i % 250 + 1}", 6000))
+        self.assertLessEqual(len(self.r.hello_times), R.MAX_HELLO_IPS, "the rate table never passes its cap")
+
     def test_browser_query_answered_only_when_padded(self):
         self.join("Host", ("1.1.1.1", 1))
         self.assertEqual(self.r.handle(R.QUERY + bytes(20), ("9.9.9.9", 5)), [], "short query: no answer (amplification)")

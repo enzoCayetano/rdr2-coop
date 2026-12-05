@@ -154,6 +154,7 @@ static partial class NetTests
         Run("relay: a dropped host who prefers hosting gets the role back on rejoin, not on a first join", RelayPreferHostRejoin);
         Run("relay: 4-player stale-slot rebind, lost-host name check, and keepalive roster self-heal", RelayFourPlayerStaleRebind);
         Run("relay: a NAT rebind replaces the old seat (same id and role, no ghost); same-name players on one network still get in", RelayNatRebind);
+        Run("relay: a Hello flood keeps one source's times and the whole rate table bounded", RelayHelloFlood);
         Run("connect help: refusals and drops say what to do", ConnectHelpTexts);
         Run("hidden people: gone ones forgotten, far ones let go, near ones kept", HiddenPeopleFates);
         Run("tables: our game goes out at the start, every 5 s, and as \"\" once at the end", TableNotices);
@@ -4591,6 +4592,21 @@ static partial class NetTests
         Check(RoomList.ErrorText("{\"error\":\"your internet provider shares your address\"}") == "your internet provider shares your address", "the sentence only");
         Check(RoomList.ErrorText("Bad Gateway") == "Bad Gateway", "not JSON: as it came");
         Check(RoomList.ErrorText("{}") == "{}", "JSON without an error: as it came");
+    }
+
+    static void RelayHelloFlood()
+    {
+        double t = 0;
+        var r = new Relay("pw", () => t, m => { });
+        var flood = System.Net.IPAddress.Parse("10.1.1.1");
+        var from = new System.Net.IPEndPoint(flood, 5001);
+        for (int i = 0; i < 10000; i++) r.Handle(Protocol.Hello("x", false), from);
+        Check(r.HelloTimesFor(flood) <= 20, "one source keeps at most its 20 Hello times: " + r.HelloTimesFor(flood));
+        t = 10.01;
+        Check(r.Handle(Protocol.Hello("x", false), from).Count > 0, "after the window a blocked source is answered again");
+        for (int i = 0; i < 5000; i++)
+            r.Handle(Protocol.Hello("y", false), new System.Net.IPEndPoint(System.Net.IPAddress.Parse($"10.2.{i / 250}.{i % 250 + 1}"), 6000));
+        Check(r.HelloSenders <= Relay.MaxHelloIps, "the rate table never passes its cap: " + r.HelloSenders);
     }
 
     static void RelayJoinLogsBuild()

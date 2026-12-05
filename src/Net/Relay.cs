@@ -16,6 +16,8 @@ namespace RDR2Coop.Net
     public sealed class Relay
     {
         const int MaxPlayers = 4, MaxPending = 256, MaxPacket = 1400, MaxName = 32;
+        // Sources remembered for the Hello limit: a forged-source flood can't grow the table without bound.
+        public const int MaxHelloIps = 4096;
         const double TimeoutS = 15.0, ChallengeTtlS = 10.0, StaleRebindS = 2.0;   // longer than a guest waits for us (ServerLink.TimeoutMs): the guest's own view decides
         // A player whose address changed (a NAT rebind: CGNAT, mobile data) joins again from a new port while its old seat
         // was heard under StaleRebindS ago: held off this long (it retries every second) so the old seat goes stale and is
@@ -64,6 +66,9 @@ namespace RDR2Coop.Net
         }
 
         public int PlayerCount => _players.Count;
+        // For the flood test: how many sources the rate table holds, and one source's recent Hello times.
+        public int HelloSenders => _helloTimes.Count;
+        public int HelloTimesFor(IPAddress ip) => _helloTimes.TryGetValue(ip, out var times) ? times.Count : 0;
 
         static byte[] Header(PacketType t, byte sender, byte to) =>
             new byte[] { (byte)'R', (byte)'D', (byte)'C', (byte)'O', (byte)t, sender, to };
@@ -109,11 +114,17 @@ namespace RDR2Coop.Net
 
         bool RateLimited(IPAddress ip, double now)
         {
-            if (!_helloTimes.TryGetValue(ip, out var times)) _helloTimes[ip] = times = new List<double>();
-            times.RemoveAll(t => now - t >= 10);
-            times.Add(now);
             int limit = IPAddress.IsLoopback(ip) ? 20 * MaxPlayers : 20;   // Playit / local tunnels share loopback across all players
-            return times.Count > limit;
+            if (!_helloTimes.TryGetValue(ip, out var times))
+            {
+                if (_helloTimes.Count >= MaxHelloIps) return true;   // the table is full: only known sources may retry
+                times = new List<double>();
+                _helloTimes[ip] = times;
+            }
+            times.RemoveAll(t => now - t >= 10);
+            if (times.Count >= limit) return true;   // a blocked flooder must not grow its own list
+            times.Add(now);
+            return false;
         }
 
         // One packet in, the packets to send back out.
