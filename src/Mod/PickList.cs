@@ -42,6 +42,9 @@ namespace RDR2Coop.Mod
 
         public static void Close() { Current = null; if (_ask != null) { MISC.CANCEL_ONSCREEN_KEYBOARD(); _ask = null; } }
 
+        /// <summary>The game's keyboard is open for a typed answer (a pad press mustn't answer it).</summary>
+        public static bool Typing => _ask != null;
+
         /// <summary>True when the key was ours (the game and the other features shouldn't act on it).</summary>
         public static bool OnKey(Keys key)
         {

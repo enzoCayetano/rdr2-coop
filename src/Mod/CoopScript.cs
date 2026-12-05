@@ -99,6 +99,7 @@ namespace RDR2Coop.Mod
         readonly DownState _down = new DownState();
         readonly CalmHold _calmHold = new CalmHold();   // the panel's get-up line, held briefly through bursts of gunfire
         readonly RideDouble _ride = new RideDouble();   // sitting behind a partner on their horse
+        readonly PadInput _pad = new PadInput();   // controller buttons as the keys the rest of the mod reads
         readonly TableGames _tables = new TableGames();   // poker, blackjack...: co-op stands back while we play
         Keys _reviveKey, _travelKey, _nemesisKey, _followWaypointKey;
         readonly CutsceneTest _cutsceneTest = new CutsceneTest();
@@ -323,6 +324,7 @@ namespace RDR2Coop.Mod
                 Visuals.Load(fresh);
                 Sync.Load(fresh);
                 Extras.Load(fresh);
+                PadInput.Enabled = SettingsTab.IsOn(fresh.Get("Convenience", "Controller", ""), true);
                 Games.Load(fresh);
                 PosseHudSettings.Load(fresh);
                 Punch.Enabled = !fresh.Get("Coop", "HolePunch", "Yes").StartsWith("n", StringComparison.OrdinalIgnoreCase);
@@ -352,6 +354,7 @@ namespace RDR2Coop.Mod
             Visuals.Load(ini);
             Sync.Load(ini);
             Extras.Load(ini);
+            PadInput.Enabled = SettingsTab.IsOn(ini.Get("Convenience", "Controller", ""), true);
             Games.Load(ini);
             TraceOn = ini.Get("Testing", "TraceJoins", "No").StartsWith("y", StringComparison.OrdinalIgnoreCase);
 
@@ -872,6 +875,8 @@ namespace RDR2Coop.Mod
             if (_travelPending) { _travelPending = false; TravelTo(_travelTo, _travelName); }
             if (_roomByName != null) JoinRoomByName();
             long now = _clock.ElapsedMilliseconds;
+            // A pad press becomes the key it stands for, so the menu, its lists and the Y/N questions need no mapping.
+            _pad.Tick(CurrentPadContext(), now, k => OnKeyDown(this, new KeyEventArgs(k)), () => { if (!_browser.IsOpen) _browser.Toggle(); });
             long gap = _lastTickMs == 0 ? 0 : now - _lastTickMs;
             _lastTickMs = now;
             if (gap > 2000)
@@ -2142,6 +2147,17 @@ namespace RDR2Coop.Mod
             || MissionProbe.InMissionScene || Activities.Busy || TableGames.Busy || Chat.Typing || PickList.IsOpen
             || _party.Asking || _assist.Asking || (_logs?.Asking ?? false)
             || _ready.Asking(_clock.ElapsedMilliseconds) || _ready.HostAsking;   // never two Y/N questions at once
+
+        // Some Y/N question is on screen: the pad's hold answers it.
+        bool QuestionUp => _party.Asking || _assist.Asking || (_logs?.Asking ?? false)
+            || _ready.Asking(_clock.ElapsedMilliseconds) || _ready.HostAsking || _posseTravel.Voting || (_hostWorld?.AskingRecover ?? false);
+
+        PadContext CurrentPadContext()
+        {
+            if (Chat.Typing || PickList.Typing || _browser.Typing) return PadContext.Typing;   // the game's keyboard answers
+            if (_browser.IsOpen || PickList.IsOpen) return PadContext.Menu;
+            return QuestionUp ? PadContext.Question : PadContext.Play;
+        }
 
         internal static void Note(string text) { if (!TableGames.Hold(text, routine: true)) Feed.Note(text); }
         internal static void Say(string text, bool standing = false) { if (!TableGames.Hold(text, standing)) Feed.Say(text, standing); }

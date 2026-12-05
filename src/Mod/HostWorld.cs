@@ -420,6 +420,8 @@ namespace RDR2Coop.Mod
         }
 
         /// <summary>Y or N while the checkpoint question is up. True when the key was ours.</summary>
+        public bool AskingRecover => _askRecoverMs >= 0;
+
         public bool OnKey(System.Windows.Forms.Keys key)
         {
             if (_askRecoverMs < 0 || (key != System.Windows.Forms.Keys.Y && key != System.Windows.Forms.Keys.N)) return false;

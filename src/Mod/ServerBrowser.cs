@@ -74,6 +74,7 @@ namespace RDR2Coop.Mod
         }
 
         public bool IsOpen => _mode != Mode.Closed;
+        public bool Typing => _mode == Mode.Password || _mode == Mode.Search;
 
         public void Toggle()
         {
