@@ -31,7 +31,7 @@ namespace RDR2Coop.Mod
         long _engagedUntil, _loggedFightAt = -10000, _lastRide;
         int _loggedFightTarget;
         long _cooldownUntil, _now, _lastAimMs = -1;
-        int _lastAim;
+        int _lastAim, _myTarget;
         BodyguardOrder _order = BodyguardOrder.Follow;
         HoldFire _hold = new HoldFire();
 
@@ -91,7 +91,7 @@ namespace RDR2Coop.Mod
             if (Peds.Exists(_ped)) Peds.Delete(_ped);
             DeleteHorse();
             Blips.Remove(ref _blip);
-            _ped = 0; _hiring = false; _leaving = false; _dead = false; _target = 0;
+            _ped = 0; _hiring = false; _leaving = false; _dead = false; _target = 0; _myTarget = 0;
             _order = BodyguardOrder.Follow; _lastHealth = -1; _combatOn = true; _hold = new HoldFire();
         }
 
@@ -216,7 +216,7 @@ namespace RDR2Coop.Mod
                 && !PED.IS_PED_GROUP_MEMBER(_ped, group, false))
                 PED.SET_PED_AS_GROUP_MEMBER(_ped, group);   // the game's follow and combat data live in the group
 
-            bool fighting = TickFight(now);
+            bool fighting = TickAttackMine(now) || TickFight(now);
             switch (_order)
             {
                 case BodyguardOrder.Mount:
@@ -252,6 +252,34 @@ namespace RDR2Coop.Mod
                 PED.SET_PED_ONTO_MOUNT(_ped, _horse, -1, true);
             else if (!meOn && himOn)
                 TASK.TASK_DISMOUNT_ANIMAL(_ped, 0, 0, 0, 0, 0);
+        }
+
+        // The man we shoot is his too, without an order: aimed at or locked on, then fired on.
+        bool TickAttackMine(long now)
+        {
+            if (!_hold.MayEngage) return false;
+            int myPed = PLAYER.PLAYER_PED_ID();
+            bool attacking = PED.IS_PED_SHOOTING(myPed) || PED.IS_PED_IN_MELEE_COMBAT(myPed);
+            int target = PlayerTarget();
+            if (!attacking || target == 0 || target == _ped || !Peds.Exists(target)
+                || ENTITY.IS_ENTITY_DEAD(target) || !PED.IS_PED_HUMAN(target))
+            {
+                if (target == 0 || !Peds.Exists(target) || ENTITY.IS_ENTITY_DEAD(target)) _myTarget = 0;
+                return false;
+            }
+            if (target == _myTarget || !MayTarget(target)) return false;
+            _myTarget = target;
+            TASK.TASK_COMBAT_PED(_ped, target, 0, 16);
+            _engagedUntil = now + 3000;
+            CoopScript.Log($"bodyguard: joining in against {target}");
+            return true;
+        }
+
+        static unsafe int PlayerTarget()
+        {
+            int entity = 0;
+            if (PLAYER.GET_PLAYER_TARGET_ENTITY(PLAYER.PLAYER_ID(), &entity) && entity != 0) return entity;
+            return AimedAt();
         }
 
         // The group alone doesn't make him defend us (seen in game, 4 Dec: it stood by while we were shot), so:
