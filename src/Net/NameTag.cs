@@ -49,5 +49,17 @@ namespace RDR2Coop.Net
         // The name fits whole on the screen. Centred text near an edge gets a box narrower than the name
         // (the game's box runs to the screen's right edge), and it breaks up per word or letter there.
         public static bool Fits(HudRect label) => label.Left >= 0f && label.Left + label.Width <= 1f;
+
+        // The tag's anchor: the ped's animation and a partner's interpolation nudge it every frame, which a still
+        // camera turns into a shiver. Close most of the gap over Lag seconds; a real move (spawn, teleport,
+        // remount) is not sway and snaps.
+        public const float Lag = 0.08f;
+        public const float Snap = 1.5f;
+        public static Vec3 Smooth(Vec3 shown, Vec3 target, float dt)
+        {
+            if (dt <= 0f) return shown;
+            if (Vec3.Distance(shown, target) > Snap) return target;
+            return Vec3.Lerp(shown, target, 1f - (float)Math.Exp(-dt / Lag));
+        }
     }
 }

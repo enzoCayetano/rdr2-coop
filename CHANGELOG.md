@@ -5,7 +5,8 @@ the server's relay.py together with the mod.
 
 ## Unreleased
 - Name tags: the overhead marker is round instead of a stretched dot, a name near a screen edge shows only
-  the marker instead of breaking up letter by letter, and the tag no longer shivers while the camera is still.
+  the marker instead of breaking up letter by letter, and the tag follows smoothly instead of shivering
+  or stepping while the camera moves.
 - Reviving: moving now cancels it at once, even mid kneel-in, instead of leaving you locked in the
   crouch for the rest of the scenario.
 - Reviving a partner takes 1.8 s instead of 2.8 s.

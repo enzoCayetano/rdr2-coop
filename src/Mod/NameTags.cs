@@ -45,26 +45,23 @@ namespace RDR2Coop.Mod
             menusOpen || HUD.IS_PAUSE_MENU_ACTIVE() || MissionProbe.InMissionScene
             || CAM.IS_SCREEN_FADED_OUT() || CAM.IS_SCREEN_FADING_OUT();
 
-        // A still camera should give a still tag: the ped's own animation and a partner's interpolation move the
-        // projected point a pixel or two every frame. Hold the last spot until it really moves.
-        const float Steady = 0.0015f;
-        static readonly Dictionary<int, (float x, float y)> Held = new Dictionary<int, (float x, float y)>();
+        // The smoothed anchor per ped, so a still camera gives a still tag without delaying the camera itself.
+        static readonly Dictionary<int, Vec3> Anchors = new Dictionary<int, Vec3>();
 
         static unsafe void DrawOne(int handle, string rawName, bool down, byte honor, Vector3 me)
         {
-            var at = Peds.Position(handle) + new Vector3(0f, 0f, 1.1f);   // just over their head, on foot or riding
-            float d = at.DistanceTo(me);
+            var spot = Peds.Position(handle) + new Vector3(0f, 0f, 1.1f);   // just over their head, on foot or riding
+            float d = spot.DistanceTo(me);
             var level = NameTag.Level(d, down);
             if (level == TagLevel.Hidden || !ENTITY.IS_ENTITY_ON_SCREEN(handle)) return;
+            var target = new Vec3(spot.X, spot.Y, spot.Z);
+            if (!Anchors.TryGetValue(handle, out var shown)) shown = target;
+            else shown = NameTag.Smooth(shown, target, MISC.GET_FRAME_TIME());
+            if (Anchors.Count > 64) Anchors.Clear();   // handles come and go: bounded, one frame's worth of snaps
+            Anchors[handle] = shown;
+            var at = new Vector3(shown.X, shown.Y, shown.Z);
             float x = 0f, y = 0f;
             if (!GRAPHICS.GET_SCREEN_COORD_FROM_WORLD_COORD(at, &x, &y)) return;
-            if (Held.TryGetValue(handle, out var held) && Math.Abs(x - held.x) < Steady && Math.Abs(y - held.y) < Steady)
-                (x, y) = held;
-            else
-            {
-                if (Held.Count > 64) Held.Clear();   // handles come and go: bounded, one frame's worth of snaps
-                Held[handle] = (x, y);
-            }
             string name = NameTag.Clean(rawName);
             float scale = NameTag.Scale(d);
 

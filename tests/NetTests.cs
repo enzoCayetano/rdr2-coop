@@ -2449,6 +2449,15 @@ static partial class NetTests
         Check(NameTag.Fits(NameTag.Bounds(0.5f, 0.5f, 12, 0.3f, 16f / 9f)), "a name in the middle fits");
         Check(!NameTag.Fits(NameTag.Bounds(0.98f, 0.5f, 12, 0.3f, 16f / 9f)), "a name at the right edge would break up");
         Check(!NameTag.Fits(NameTag.Bounds(0.01f, 0.5f, 12, 0.3f, 16f / 9f)), "and at the left edge");
+        var at = new Vec3(0f, 0f, 0f);
+        var to = new Vec3(1f, 0f, 0f);
+        var eased = NameTag.Smooth(at, to, 1f / 60f);
+        Check(eased.X > 0f && eased.X < 1f, "the tag's anchor eases toward the ped");
+        for (int i = 0; i < 120; i++) at = NameTag.Smooth(at, to, 1f / 60f);
+        Near(at.X, 1f, "and gets there in about two seconds", 0.01f);
+        Check(NameTag.Smooth(at, new Vec3(50f, 0f, 0f), 1f / 60f).X == 50f, "a teleport snaps, no glide");
+        Check(NameTag.Smooth(at, new Vec3(1.4f, 0f, 0f), 0f).X == at.X, "no frame time, no move");
+        Check(NameTag.Smooth(new Vec3(0f, 0f, 0f), to, 10f).X <= 1.0001f, "a long frame never overshoots");
     }
 
     static void NameTagLevels()
