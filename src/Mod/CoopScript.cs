@@ -2006,6 +2006,7 @@ namespace RDR2Coop.Mod
 
         void OnAborted(object sender, EventArgs e)
         {
+            NativePrompt.DeleteAll();   // a reload never leaves a button prompt on screen
             if (_down != null && _down.IsDown) _down.GetUp(null, "co-op stopped");   // first, so a failure later can't leave the picture faded
             PauseAll.Stop();         // a reload during a partner's pause must not keep the game slow
             SlowMo.Stop();           // nor during shared slow motion
