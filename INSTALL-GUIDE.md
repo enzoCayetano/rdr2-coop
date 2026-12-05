@@ -234,7 +234,7 @@ Tailscale creates a private virtual network between your PCs. It attempts a dire
 | Key | Controller | What it does |
 |---|---|---|
 | **`F10`** | — | Show co-op status, party list, and your share address (host) |
-| **`F10` twice** | **hold `D-pad Up`** | Open the Co-op Menu / Server Browser |
+| **`F10` twice** | **hold `RB+Y`** | Open the Co-op Menu / Server Browser |
 | **`F`** *(inside Co-op Menu)* | **`X`** | Search or type an IP / Playit / Tailscale address to join |
 | **`F7`** | menu row | Revive a downed friend standing next to you |
 | **`F9`** | menu row | Teleport to a partner (or spectate while you are down/dead) |
@@ -242,9 +242,11 @@ Tailscale creates a private virtual network between your PCs. It attempts a dire
 | **`Insert`** or **`Ctrl+Shift+R`** | — | Reload the mod (after editing `RDR2Coop.ini` or updating) |
 
 In the co-op menu with a controller: the **D-pad** moves, **`A`** picks, **`B`** goes back,
-**LB/RB** switch tabs, **`X`** finds a game and **`Y`** looks again. When a yes/no question
-is on screen, hold **D-pad Up** to say yes or **D-pad Down** to say no. The on-screen hints
-show these button names while a controller is in use. `[Convenience] Controller=No` turns
+**LB/RB** switch tabs, **`X`** finds a game and **`Y`** looks again. You open the menu by
+holding **RB+Y** for half a second (or whatever `[Convenience] ControllerMenu` says). Questions
+show the game's own prompts: hold **D-pad Up** for yes or **D-pad Down** for no, and next to a
+downed partner a "Revive" prompt appears. The on-screen hints show these button names while a
+controller is in use. `[Convenience] Controller=No` turns
 it off.
 
 *(Steam Deck or a controller: the plain gamepad template works. A Steam Input layout that
