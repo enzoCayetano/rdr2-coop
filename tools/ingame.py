@@ -162,6 +162,10 @@ def build_bot():
     r = subprocess.run(["dotnet", "build", "tools/FakePlayer.csproj", "-c", "Release", "-o", "tools/bin/Release",
                         "-nologo", "-v", "q"], cwd=REPO, capture_output=True, text=True)
     if r.returncode != 0:
+        # A bot already running holds the DLL: that build is the one to launch anyway.
+        if "being used by another process" in r.stdout and os.path.exists(os.path.join(REPO, "tools", "bin", "Release", "FakePlayer.dll")):
+            log("a bot is already running: using the FakePlayer build on disk")
+            return
         print(r.stdout[-4000:])
         raise SystemExit("FakePlayer build failed")
 
