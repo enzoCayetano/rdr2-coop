@@ -27,7 +27,7 @@ namespace RDR2Coop.Mod
         int _ped, _horse, _blip, _target;
         uint _model;
         bool _hiring, _leaving, _dead, _combatOn = true;
-        long _hireAt = -1, _leftAt, _diedAt, _lastTask, _lastGuard, _lastSeat, _lastHealth = -1;
+        long _hireAt = -1, _leftAt, _diedAt, _lastTask, _lastGuard, _lastSeat, _lastFight, _lastHealth = -1;
         long _cooldownUntil, _now, _lastAimMs = -1;
         int _lastAim;
         BodyguardOrder _order = BodyguardOrder.Follow;
@@ -120,7 +120,7 @@ namespace RDR2Coop.Mod
             _blip = MAP.BLIP_ADD_FOR_ENTITY(MISC.GET_HASH_KEY("BLIP_STYLE_FRIENDLY"), ped);
             if (_blip != 0) { MAP._SET_BLIP_NAME(_blip, "Bodyguard"); Blips.Note(_blip); }
             TryHorse();
-            _lastTask = _lastGuard = _lastSeat = 0; _lastHealth = -1; _combatOn = true;
+            _lastTask = _lastGuard = _lastSeat = _lastFight = 0; _lastHealth = -1; _combatOn = true;
             CoopScript.Say("Bodyguard hired: he'll follow and fight for you.");
             CoopScript.Log($"bodyguard: hired {_model:X8} ({ped})");
         }
@@ -206,6 +206,7 @@ namespace RDR2Coop.Mod
                 && !PED.IS_PED_GROUP_MEMBER(_ped, group, false))
                 PED.SET_PED_AS_GROUP_MEMBER(_ped, group);   // the game's follow and combat data live in the group
 
+            TickFight(now);
             switch (_order)
             {
                 case BodyguardOrder.Mount:
@@ -227,6 +228,25 @@ namespace RDR2Coop.Mod
                 default:
                     Follow(_order == BodyguardOrder.Close ? 2f : 3.5f, now);
                     break;
+            }
+        }
+
+        // The group alone doesn't make him defend us (seen in game, 4 Dec: it stood by while we were shot), so:
+        // anyone near who fights us or aims at us is his fight. Attack orders pick their own man.
+        void TickFight(long now)
+        {
+            if (_order == BodyguardOrder.Attack || !_hold.MayEngage || PED.IS_PED_IN_COMBAT(_ped, 0)) return;
+            if (now - _lastFight < TaskEveryMs) return;
+            _lastFight = now;
+
+            int myPed = PLAYER.PLAYER_PED_ID();
+            foreach (int h in EntityScan.Peds(new[] { Peds.Position(myPed) }, 40f))
+            {
+                if (h == myPed || h == _ped || !Peds.Exists(h) || ENTITY.IS_ENTITY_DEAD(h) || !PED.IS_PED_HUMAN(h)) continue;
+                if (PED.GET_CURRENT_TARGET_FOR_PED(h) != myPed && !PED.IS_PED_IN_COMBAT(h, myPed)) continue;
+                if (Peds.Ours.Contains(h) || !MayTarget(h)) continue;
+                TASK.TASK_COMBAT_PED(_ped, h, 0, 16);
+                return;
             }
         }
 
