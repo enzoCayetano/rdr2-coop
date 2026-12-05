@@ -27,7 +27,9 @@ static partial class NetTests
         Run("posse travel quorum, consent and the host route", () => PosseTravelTests.Run(Check));
         Run("posse job stages, scoped payouts and seat changes", () => PosseJobTests.Run(Check));
         Run("posse job routes and bounty custody messages", () => BountyCarryTests.Run(Check));
+        Run("bodyguard: who may hire, when it leaves, whom it may shoot", () => BodyguardTests.Run(Check));
         Run("posse HUD: partner health, role, direction and revive state", () => PosseHudTests.Run(Check));
+        Run("HUD motion: reveal, glide, angle, stack shift, line fade", () => MotionTests.Run(Check));
         Run("partner visuals: reloads play once, drunkenness is sent and lapses", () => PartnerVisualTests.Run(Check));
         Run("mission card: won, failed, retried, replayed, message and timing", () => MissionCardTests.Run(Check));
         Run("downed panel: timer, revive, getting up, nearest partner", () => DownedPanelTests.Run(Check));

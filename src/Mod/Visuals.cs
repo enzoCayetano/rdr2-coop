@@ -21,6 +21,7 @@ namespace RDR2Coop.Mod
         public static bool NativeUi = true;    // one-off co-op notes drawn by the game's own notification (its player tags crash Story Mode)
         public static bool MissionCard = true; // the card at the end of the host's story mission (src/Mod/MissionCards.cs)
         public static bool DownedEffect = true; // the picture fading while down (src/Mod/DownedEffect.cs)
+        public static bool Animations = true;   // panels slide in and out and fade; the selection frame glides (src/Mod/Ui.cs)
 
         public static void Load(Ini ini)
         {
@@ -30,6 +31,7 @@ namespace RDR2Coop.Mod
             HitFeedback = On(ini, "HitFeedback"); FeedBox = On(ini, "Feed"); NativeUi = On(ini, "NativeUi");
             MissionCard = On(ini, "MissionCard");
             DownedEffect = On(ini, "DownedEffect");
+            Animations = On(ini, "Animations");
             MirrorWorld.HitFeedback = HitMarker.On = HitFeedback;
             Mod.Feed.On = FeedBox;
             // True/False like enRage's own GameFont (players copy that line); No and 0 count as False too.
@@ -67,6 +69,7 @@ namespace RDR2Coop.Mod
         public static bool FriendlyFire = false; // partners can shoot and hurt each other (off unless enabled)
         public static bool SplitAggro = true;    // enemies in a fight also go for the guests, not only the host (beta.20)
         public static bool PosseDifficulty = false;   // enemies shoot straighter and harder for each partner (beta.20, off unless asked for)
+        public static bool Bodyguard = true;     // a hired gun who follows and fights for a player who is alone (src/Mod/Bodyguard.cs)
         public static RDR2Coop.Net.DifficultyLevel DifficultyLevel = RDR2Coop.Net.DifficultyLevel.Off;   // this fork's default (upstream: Balanced)
 
         public static void Load(Ini ini)
@@ -94,6 +97,7 @@ namespace RDR2Coop.Mod
             FriendlyFire = ini.Get("Gameplay", "FriendlyFire", "No").Trim().StartsWith("y", StringComparison.OrdinalIgnoreCase);
             SplitAggro = On(ini, "SplitAggro");
             PosseDifficulty = ini.Get("Gameplay", "PosseDifficulty", "No").Trim().StartsWith("y", StringComparison.OrdinalIgnoreCase);
+            Bodyguard = On(ini, "Bodyguard");
             DifficultyLevel = RDR2Coop.Net.PosseDifficultyRules.Parse(ini.Get("Gameplay", "DifficultyScale", "Off"));
             Puppet.CarrySteer = ini.Get("Testing", "RideDoubleSteer", "rider").Trim().ToLowerInvariant();   // a stand-in's horse with our player behind: rider | horse | none
             Puppet.CarryGroup = ini.Get("Testing", "RideDoubleGroup", "No").Trim().StartsWith("y", StringComparison.OrdinalIgnoreCase);

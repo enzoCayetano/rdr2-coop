@@ -5,6 +5,7 @@
 // (a countdown, "you're down ... 120 s" then "... 119 s") replaces it instead of stacking.
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace RDR2Coop.Net
 {
@@ -18,10 +19,11 @@ namespace RDR2Coop.Net
             public string Key;
             public long Until;
             public bool Prompt;
+            public long Seq;   // its place in the list: a jump in the oldest one shown means a line left
         }
 
         readonly List<Line> _lines = new List<Line>();   // oldest first
-        long _lastNow = long.MinValue;
+        long _lastNow = long.MinValue, _nextSeq;
 
         public IReadOnlyList<Line> Lines => _lines;
         public int Revision { get; private set; }
@@ -62,19 +64,24 @@ namespace RDR2Coop.Net
             return rows;
         }
 
-        public List<string> VisibleRows(int width, int budget)
+        public List<string> VisibleRows(int width, int budget) =>
+            VisibleLines(width, budget).Select(r => r.text).ToList();
+
+        /// <summary>The rows to draw, oldest first, each with its note's time and place: src/Mod/Feed.cs fades the
+        /// last moments and slides the rest up when the oldest goes.</summary>
+        public List<(string text, long until, long seq)> VisibleLines(int width, int budget)
         {
-            var chosen = new List<string>[_lines.Count];
+            var chosen = new List<(string text, long until, long seq)>[_lines.Count];
             for (int priority = 1; priority >= 0; priority--)
                 for (int i = _lines.Count - 1; i >= 0; i--)
                 {
                     if (_lines[i].Prompt != (priority == 1)) continue;
                     var rows = Wrap(_lines[i].Text, width);
                     if (rows.Count > budget) continue;
-                    chosen[i] = rows;
+                    chosen[i] = rows.Select(r => (r, _lines[i].Until, _lines[i].Seq)).ToList();
                     budget -= rows.Count;
                 }
-            var result = new List<string>();
+            var result = new List<(string text, long until, long seq)>();
             foreach (var rows in chosen) if (rows != null) result.AddRange(rows);
             return result;
         }
@@ -112,7 +119,7 @@ namespace RDR2Coop.Net
             if (clean.Length == 0) return false;
             string key = KeyOf(clean);
             bool fresh = _lines.RemoveAll(l => l.Key == key) == 0;   // the same note again (or its update): it moves to the newest place
-            _lines.Add(new Line { Text = clean, Key = key, Until = now + ShowMs(clean), Prompt = prompt });
+            _lines.Add(new Line { Text = clean, Key = key, Until = now + ShowMs(clean), Prompt = prompt, Seq = ++_nextSeq });
             while (_lines.Count > MaxLines) _lines.RemoveAt(Math.Max(0, _lines.FindIndex(l => !l.Prompt)));
             Revision++;
             return fresh;

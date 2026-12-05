@@ -62,7 +62,7 @@ namespace RDR2Coop.Mod
                 _width = Math.Min(640f, 32f + 10f * _lines.Max(l => l.text.Length));   // ~10 px a character, as the party list reckons
             }
             if (Activities.Busy || MissionProbe.InMissionScene || HUD.IS_PAUSE_MENU_ACTIVE() || CAM.IS_SCREEN_FADED_OUT() || CAM.IS_SCREEN_FADING_OUT()) return;
-            Ui.Panel(_lines, _width, 1264f - _width, Top);
+            using (Ui.Motion("scoreboard", SlideFrom.Right)) Ui.Panel(_lines, _width, 1264f - _width, Top);
         }
 
         // A Score notice from someone in the roster: "stats" kept as theirs, "kill" lines for Kills (the area owner's only;

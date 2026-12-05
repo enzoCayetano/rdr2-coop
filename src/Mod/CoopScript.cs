@@ -135,6 +135,7 @@ namespace RDR2Coop.Mod
         readonly PosseJobs _jobs = new PosseJobs();
         PlayerState? _localState;
         readonly EmoteMenu _emotes = new EmoteMenu();   // wave, point, laugh...: partners see them
+        readonly Bodyguard _bodyguard = new Bodyguard();   // a hired gun while nobody else is in our game
         readonly Tables _modTables = new Tables();   // the mod's own card and dice tables (poker, blackjack...)
         readonly GamePoker _gamePoker = new GamePoker();   // guests in card players' seats at the game's own poker
         readonly Waypoints _waypoints = new Waypoints();
@@ -256,6 +257,7 @@ namespace RDR2Coop.Mod
             _scoreboard.Key = ParseKey(ini.Get("Keys", "Scoreboard", ""), Keys.None);
             _pings.Key = ParseKey(ini.Get("Keys", "Ping", ""), Keys.None);
             _emotes.Key = ParseKey(ini.Get("Keys", "EmoteMenu", ""), Keys.None);
+            _bodyguard.Key = ParseKey(ini.Get("Keys", "Bodyguard", ""), Keys.None);
             _browser = new ServerBrowser(listServer, IsOwnServer, () => _builtIn == null, () => _hostPassword,
                                          () => _link != null && _link.IAmHost ? (_party.IsHosting ? "Mission party: on (switch off)" : "Mission party: off (switch on)") : null,
                                          () => _party.Toggle(_link), _browserKey != Keys.None ? _browserKey : _statusKey,
@@ -272,6 +274,9 @@ namespace RDR2Coop.Mod
             ServerBrowser.Extras.Add(new MenuExtra(() => JobsAvailable ? "Posse bounty hunt" : null,
                 () => StartPosseJob(PosseJobKind.Bounty), help: () => "Bring in a wanted outlaw with your partners. A live bounty pays more."));
             ServerBrowser.Extras.Add(new MenuExtra(() => _emotes.MenuLabel(_link), () => _emotes.Open(), help: () => "Wave, tip your hat, point, clap and more. Your partners see it."));
+            ServerBrowser.Extras.Add(new MenuExtra(() => _bodyguard.MenuLabel(Bodyguard.AloneNow(_link), _down.IsDown),
+                () => _bodyguard.MenuAct(Bodyguard.AloneNow(_link), _down.IsDown, _clock.ElapsedMilliseconds),
+                help: () => "A hired gun who follows and fights for you while nobody else is in your game. He leaves when a partner joins."));
             ServerBrowser.Extras.Add(new MenuExtra(() => _link == null || !_link.IAmHost || !_party.IsHosting || MissionProbe.StoryMission || _posseTravel.Voting ? null : "Ask who's ready",
                 () => { _ready.Ask(_clock.ElapsedMilliseconds); Say("Co-op: asking who's ready"); },
                 help: () => "Asks everyone in the mission party if they're coming to your next mission (Y ready, N sit it out). It also asks by itself when you come near one of your mission markers; you can start any time."));
@@ -680,6 +685,7 @@ namespace RDR2Coop.Mod
             _spectate.Stop();
             _pings.Clear(); _gifts.Clear();   // gifts nobody answered come back
             _emotes.Clear();
+            _bodyguard.Clear();
             _modTables.Clear(_link);
             _gamePoker.Clear();
             AppDomain.CurrentDomain.SetData("rdr2coop.puppets", null);   // stale handles could be reused by new peds
@@ -847,11 +853,19 @@ namespace RDR2Coop.Mod
                 PartyList.BeginFrame();
                 HitMarker.Draw();
                 try { TickBody(); }
-                finally { Feed.Tick(); }
+                finally { Feed.Tick(); Ui.EndFrame(HudHidden()); }
             }
             // The loader's abort (the mod closing) goes on to the loader, which stops the script: not an error (30 Oct).
             catch (Exception ex) when (ex.GetType().Name != "ScriptAbortedException") { TickFailed(ex); }
         }
+
+        // Nothing of ours shows over a cutscene, the pause menu, our own menus or a black screen (and a panel
+        // closing does not slide out over one).
+        bool HudHidden() =>
+            _party.Blacked || MissionProbe.InMissionScene || Cutscenes.Playing || HUD.IS_PAUSE_MENU_ACTIVE() || PauseAll.Paused
+            || CAM.IS_SCREEN_FADED_OUT() || CAM.IS_SCREEN_FADING_OUT() || CAM.IS_SCREEN_FADING_IN()
+            || _browser.IsOpen || PickList.IsOpen || Chat.Typing || TableGames.Busy || Activities.Busy
+            || HostWorld.Swapping || _spectate.Watching;
 
         string _lastError = "";
         long _lastErrorMs;
@@ -872,7 +886,13 @@ namespace RDR2Coop.Mod
         void TickBody()
         {
             HostMove.Tick(_clock.ElapsedMilliseconds);   // a move to the host must finish even if the link goes
-            if (_link == null) return;
+            if (_link == null)
+            {
+                // Start failed: nothing of the session runs, but the bodyguard is for exactly this kind of game.
+                Peds.Gate.Update(_clock.ElapsedMilliseconds, HostWorld.Swapping || DLC.GET_IS_LOADING_SCREEN_ACTIVE());
+                _bodyguard.Tick(true, Peds.Gate.Open, _clock.ElapsedMilliseconds);
+                return;
+            }
             if (_travelPending) { _travelPending = false; TravelTo(_travelTo, _travelName); }
             if (_roomByName != null) JoinRoomByName();
             long now = _clock.ElapsedMilliseconds;
@@ -968,6 +988,9 @@ namespace RDR2Coop.Mod
 #if !NET48
             EnrageGuest.Tick(_link.State == LinkState.Connected && !_link.IAmHost && _link.Roster.Count > 1, now);
 #endif
+            // Before the Connected gate: the bodyguard exists for a game with nobody else in it, which is often a
+            // dropped or never-finished connection. The gate only stops it spawning into a world being rebuilt.
+            _bodyguard.Tick(Bodyguard.AloneNow(_link), Peds.Gate.Open, now);
             if (_link.State != LinkState.Connected) return;
             if (!Peds.Gate.Open) return;   // see the gate above: a CREATE_PED mid-restore aborted the script (4 Dec)
 
@@ -1465,10 +1488,7 @@ namespace RDR2Coop.Mod
                     _partyList.Tick(_link, id => _remotes.TryGetValue(id, out var pl) && pl.HasLast ? pl.Last : (PlayerState?)null, me, _down.IsDown, now);
             }
             // The arrows for partners out of view: after the party list, so it can keep clear of both panels.
-            bool arrowsHidden = _party.Blacked || MissionProbe.InMissionScene || Cutscenes.Playing
-                || HUD.IS_PAUSE_MENU_ACTIVE() || PauseAll.Paused || CAM.IS_SCREEN_FADED_OUT() || CAM.IS_SCREEN_FADING_OUT()
-                || CAM.IS_SCREEN_FADING_IN() || _browser.IsOpen || PickList.IsOpen || Chat.Typing
-                || TableGames.Busy || Activities.Busy || HostWorld.Swapping || _spectate.Watching;
+            bool arrowsHidden = HudHidden();
             if (Visuals.PartnerArrows && !arrowsHidden)
                 _arrows.Draw(_link, id => _remotes.TryGetValue(id, out var pl) && pl.HasLast
                     && now - pl.HeardMs <= Authority.AwayMs ? pl.Last : (PlayerState?)null, myPos);
@@ -1837,7 +1857,8 @@ namespace RDR2Coop.Mod
             TableGames.Answering = true;   // what our keys answer shows even at a card table
             if (_link == null)
             {
-                // Start failed: the status key says why.
+                // Start failed: the status key says why. The bodyguard still works (solo is the point).
+                if (_bodyguard.OnKey(e.KeyCode, true, _down.IsDown, _clock.ElapsedMilliseconds)) return;
                 if (e.KeyCode == (_statusKey == Keys.None ? Keys.F10 : _statusKey) && _status.Length > 0) Say(_status);
                 return;
             }
@@ -1859,6 +1880,7 @@ namespace RDR2Coop.Mod
             if (_conversationTest.OnKey(e.KeyCode, _clock.ElapsedMilliseconds)) return;
             if (_softsave.OnKey(e.KeyCode, _clock.ElapsedMilliseconds)) return;
             if (_emotes.OnKey(e.KeyCode)) return;
+            if (_bodyguard.OnKey(e.KeyCode, Bodyguard.AloneNow(_link), _down.IsDown, _clock.ElapsedMilliseconds)) return;
             if (e.KeyCode == _travelKey) { _travelPending = true; return; }
             if (_followWaypointKey != Keys.None && e.KeyCode == _followWaypointKey) { _waypoints.ToggleFollow(_link); return; }
             if (!Activities.Busy && _ready.OnKey(e.KeyCode, _party, _clock.ElapsedMilliseconds)) return;   // the mission ready question's Y/N goes first
@@ -2005,6 +2027,7 @@ namespace RDR2Coop.Mod
             _spectate.Stop();   // the game's own camera back
             _pings.Clear(); _gifts.Clear();   // gifts nobody answered come back
             _emotes.Clear();
+            _bodyguard.Clear();
             _modTables.Clear(_link);   // we get up; the table we host closes
             _chat.Clear();
             _down?.Guard(false);

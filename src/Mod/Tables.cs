@@ -172,7 +172,7 @@ namespace RDR2Coop.Mod
             if (_real != null && _run.Game is Poker poker) { _real.HideTheirTable(now); _real.Show(poker, ChairOf, link.MyId); }
             var lines = _run.Lines(Names(link)).Take(12).Select(l => (l.text, Tone.Of(l.tone))).ToList();
             float width = Math.Min(640f, 32f + 10f * lines.Max(l => l.Item1.Length));   // ~10 px a character, as the party list reckons
-            Ui.Panel(lines, width, 1264f - width, Top);
+            using (Ui.Motion("tables", SlideFrom.Right)) Ui.Panel(lines, width, 1264f - width, Top);
         }
 
         // Our move: the game's options in a pick-list, once per state (Esc hides it; the menu row brings it back).

@@ -39,6 +39,11 @@ normal).
 
 - **Settings in the menu**: the everyday ini settings are rows in the F10 Settings tab and save as
   you change them.
+- **A bodyguard when you're alone**: with nobody else in your game, the co-op menu hires a
+  gunslinger who follows you on foot or horseback, fights whoever fights you and takes cover. He
+  takes orders from a short list (follow, hold this spot, attack my target, stay close, mount up,
+  dismiss) and leaves as soon as a partner joins; you can hire him again after he dies
+  (`[Gameplay] Bodyguard`, and `[Keys] Bodyguard` for the orders anywhere).
 - **Partners see me as**: pick the story character your partners see you as.
 - **Shared slow motion**: one player's Dead Eye slows every game (the weapon wheel stays at normal
   speed; off by default).
