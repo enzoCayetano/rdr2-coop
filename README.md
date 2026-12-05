@@ -45,7 +45,7 @@ UDP hole punching and Playit/Tailscale support, friendly fire, tackling, shared 
 
 Full list: [CHANGELOG.md](CHANGELOG.md). How this fork differs from upstream and why: [FORK.md](FORK.md).
 
-## Screenshots
+## New Features
 
 **The F10 menu** is a side panel on the game's own materials, so the world stays visible beside it. The chosen row wears the game's red ink frame, on/off settings are tick boxes, and the arrows and "11 of 42" show there is more of the list.
 
