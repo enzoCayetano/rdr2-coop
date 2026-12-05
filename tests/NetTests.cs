@@ -2893,6 +2893,7 @@ static partial class NetTests
             {
                 bool crashed = LogFiles.BeginGameSession(dir, t0);
                 Check(!crashed && System.IO.File.Exists(mod), "a log held open elsewhere: no throw, the log stays");
+                Check(System.IO.File.ReadAllText(prev) == "last crash", "a failed rotation keeps the last session's log");
             }
 
             string missing = System.IO.Path.Combine(dir, "no-such-folder");

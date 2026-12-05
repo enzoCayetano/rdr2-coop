@@ -176,7 +176,7 @@ namespace RDR2Coop.Mod
             else LogFiles.Running("scripts", DateTime.Now);
 
             Log($"RDR2 Co-op (enzoCayetano fork) {BuildInfo.Version} (protocol {Protocol.Version}), ScriptHookRDR2DotNet {typeof(Script).Assembly.GetName().Version}, {Environment.OSVersion}");
-            if (_lastSessionCrashed) Log("[ERROR] the last game session didn't close cleanly (crash or forced quit?); its log is RDR2Coop.prev.log");
+            if (_lastSessionCrashed) Log("[ERROR] the last game session didn't close cleanly (crash or forced quit?); its log is RDR2Coop.prev.log (RDR2Coop.log if it couldn't be moved)");
             try { Start(); }
             catch (Exception e) { LogError("start failed: " + e); _status = "Co-op couldn't start: " + e.Message + " (details in scripts\\RDR2Coop.log)"; }
         }
@@ -1972,6 +1972,13 @@ namespace RDR2Coop.Mod
 
         void OnAborted(object sender, EventArgs e)
         {
+            // The marker goes even when a cleanup step throws: the game isn't crashing just because we are.
+            try { Cleanup(); }
+            finally { LogFiles.CleanStop("scripts"); }
+        }
+
+        void Cleanup()
+        {
             if (_down != null && _down.IsDown) _down.GetUp(null, "co-op stopped");   // first, so a failure later can't leave the picture faded
             PauseAll.Stop();         // a reload during a partner's pause must not keep the game slow
             SlowMo.Stop();           // nor during shared slow motion
@@ -2017,7 +2024,6 @@ namespace RDR2Coop.Mod
             AppDomain.CurrentDomain.SetData("rdr2coop.puppets", null);
             AppDomain.CurrentDomain.SetData("rdr2coop.copies", null);
             AppDomain.CurrentDomain.SetData("rdr2coop.puppetNames", null);
-            LogFiles.CleanStop("scripts");   // last: if a step above threw, the marker is right to stay
         }
 
         // Too far away for a puppet: a named marker at where they are, moved once a

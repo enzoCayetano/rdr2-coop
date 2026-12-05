@@ -26,8 +26,9 @@ namespace RDR2Coop.Net
                 string mod = Path.Combine(scriptsDir, Mod), prev = Path.Combine(scriptsDir, Prev);
                 if (File.Exists(mod))
                 {
-                    if (File.Exists(prev)) File.Delete(prev);   // only replaced when there is a current log to replace it with
-                    File.Move(mod, prev);
+                    // Replace, not delete-then-move: a failed move must not lose the last session's log.
+                    if (File.Exists(prev)) File.Replace(mod, prev, null);
+                    else File.Move(mod, prev);
                 }
             }
             catch (Exception) { }   // a log we can't move: keep logging to it, just don't rotate
