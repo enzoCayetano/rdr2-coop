@@ -28,12 +28,13 @@ static class LawTuningTests
                   "exactly crimeinformation.meta and witnessinformation.meta");
             check(File.Exists(Path.Combine(outDir, "install.xml")), "an install.xml goes with them");
 
-            check(Value(outDir, "crimeinformation.meta", "//CrimeInformation[Severity='Low']/MinTimeBeforeNotifyLawEnforcement") == "4.000000",
-                  "low crimes wait 4 s before the law hears");
-            check(Count(outDir, "crimeinformation.meta", "//CrimeInformation[Severity='High']/MinTimeBeforeNotifyLawEnforcement[@value='2.000000']") == 2,
-                  "high crimes wait 2 s, SP and MP both");
-            check(Count(outDir, "crimeinformation.meta", "//CrimeInformation[Severity='Low']/MinTimeBeforeNotifyLawEnforcement[@value='4.000000']") == 1,
-                  "one row per crime block still edits only that block");
+            var crime = X(outDir, "crimeinformation.meta");
+            var lowMed = crime.SelectNodes("//CrimeInformation[Severity='Low' or Severity='Medium']/MinTimeBeforeNotifyLawEnforcement").Cast<XmlElement>().ToList();
+            var high = crime.SelectNodes("//CrimeInformation[Severity='High']/MinTimeBeforeNotifyLawEnforcement").Cast<XmlElement>().ToList();
+            check(lowMed.Count == 2 && lowMed.All(e => e.GetAttribute("value") == "4.000000"),
+                  "every low and medium crime waits 4 s before the law hears");
+            check(high.Count == 2 && high.All(e => e.GetAttribute("value") == "2.000000"),
+                  "every high crime waits 2 s, SP and MP both");
 
             check(Count(outDir, "witnessinformation.meta", "//Investigation") == 33, "every witness investigation distance is edited");
             check(AllValue(outDir, "witnessinformation.meta", "//Investigation") == "60.000000", "every witness investigation distance is 60");
@@ -72,6 +73,26 @@ static class LawTuningTests
             File.Copy(Path.Combine(src, "install.xml"), Path.Combine(missing, "install.xml"));
             check(Throws(() => LawTuning.Apply(missing, Path.Combine(root, "never"))), "a missing source .meta is a readable error");
 
+            check(Throws(() => LawTuning.Apply(metas, Path.Combine(root, "never"))), "only the crime_law folder is accepted, not law_rebalance alone");
+
+            string half = Path.Combine(root, "halfsrc");
+            Directory.CreateDirectory(Path.Combine(half, "law_rebalance"));
+            File.Copy(Path.Combine(metas, "crimeinformation.meta"), Path.Combine(half, "law_rebalance", "crimeinformation.meta"));
+            File.Copy(Path.Combine(metas, "witnessinformation.meta"), Path.Combine(half, "law_rebalance", "witnessinformation.meta"));
+            File.WriteAllText(Path.Combine(half, "install.xml"), InstallOnlyCrime, Encoding.UTF8);
+            string halfOut = Path.Combine(root, "halfout");
+            check(Throws(() => LawTuning.Apply(half, halfOut)), "an install.xml with no GamePath for a written file is a readable error");
+            check(!Directory.Exists(halfOut), "nothing is written when the install.xml cannot be built");
+
+            string bad = Path.Combine(root, "badsrc");
+            Directory.CreateDirectory(Path.Combine(bad, "law_rebalance"));
+            File.Copy(Path.Combine(metas, "crimeinformation.meta"), Path.Combine(bad, "law_rebalance", "crimeinformation.meta"));
+            File.WriteAllText(Path.Combine(bad, "law_rebalance", "witnessinformation.meta"), BadWitnessSample, Encoding.UTF8);
+            File.Copy(Path.Combine(src, "install.xml"), Path.Combine(bad, "install.xml"));
+            string badOut = Path.Combine(root, "badout");
+            check(Throws(() => LawTuning.Apply(bad, badOut)), "a CallOutKnown with no CallOut sibling is a readable error");
+            check(!Directory.Exists(badOut), "the failed run leaves no output folder");
+
             ModsXml(check, Path.Combine(root, "mods.xml"));
         }
         finally
@@ -84,28 +105,42 @@ static class LawTuningTests
     {
         string other = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<ModsManager>\n  <Mods>\n" +
             "    <Mod folder=\"crime_law\"><Name>Crime and Law Rebalance</Name><Enabled>true</Enabled><Overwrite>false</Overwrite><DisabledGroups /></Mod>\n" +
+            "    <Mod folder=\"rdr2coop_law\"><Name>Old</Name><Enabled>false</Enabled><Overwrite>false</Overwrite><DisabledGroups /></Mod>\n" +
             "    <Mod folder=\"other\"><Name>Other</Name><Enabled>true</Enabled><Overwrite>false</Overwrite><DisabledGroups /></Mod>\n" +
-            "  </Mods>\n  <LoadOrder>\n    <Mod>crime_law</Mod>\n    <Mod>other</Mod>\n  </LoadOrder>\n</ModsManager>\n";
+            "    <Mod folder=\"rdr2coop_law\"><Name>Duplicate</Name><Enabled>false</Enabled><Overwrite>false</Overwrite><DisabledGroups /></Mod>\n" +
+            "  </Mods>\n  <LoadOrder>\n    <Mod>crime_law</Mod>\n    <Mod>other</Mod>\n    <Mod>rdr2coop_law</Mod>\n    <Mod>rdr2coop_law</Mod>\n  </LoadOrder>\n</ModsManager>\n";
         File.WriteAllText(path, other, new UTF8Encoding(false));
+        byte[] original = File.ReadAllBytes(path);
 
         LawTuning.RegisterInModsXml(path);
+        check(File.ReadAllBytes(path + ".bak").SequenceEqual(original), "the backup holds the old mods.xml");
         LawTuning.RegisterInModsXml(path);
+        check(File.ReadAllBytes(path + ".bak").SequenceEqual(original), "a second registration leaves the backup alone");
 
         var doc = new XmlDocument();
         doc.Load(path);
         var mods = doc.SelectNodes("//Mods/Mod");
         var order = doc.SelectNodes("//LoadOrder/Mod");
         check(mods.Count == 3 && mods.Cast<XmlElement>().Count(m => m.GetAttribute("folder") == "rdr2coop_law") == 1,
-              "one rdr2coop_law entry in Mods after two registrations");
+              "duplicate rdr2coop_law entries are removed from Mods");
         check(order.Count == 3 && order.Cast<XmlElement>().Count(m => m.InnerText == "rdr2coop_law") == 1,
-              "one rdr2coop_law entry in LoadOrder after two registrations");
+              "duplicate rdr2coop_law entries are removed from LoadOrder");
         int crimeAt = IndexOf(order, "crime_law"), oursAt = IndexOf(order, "rdr2coop_law");
         check(crimeAt >= 0 && oursAt == crimeAt + 1, "rdr2coop_law loads right after crime_law");
         check(IndexOf(order, "other") >= 0 && mods.Cast<XmlElement>().Any(m => m.GetAttribute("folder") == "other"),
               "every other entry is left alone");
         var mine = doc.SelectSingleNode("//Mods/Mod[@folder='rdr2coop_law']");
-        check(mine.SelectSingleNode("Enabled").InnerText == "true", "the new mod is enabled");
+        check(mine.SelectSingleNode("Enabled").InnerText == "true", "an existing disabled entry is enabled");
         check(File.Exists(path + ".bak"), "the old mods.xml is backed up once");
+
+        string bare = Path.Combine(Path.GetDirectoryName(path), "mods-bare.xml");
+        File.WriteAllText(bare, "<ModsManager><Mods><Mod folder=\"crime_law\"><Name>C</Name><Enabled>true</Enabled></Mod>" +
+            "<Mod folder=\"rdr2coop_law\"><Name>Old</Name></Mod></Mods><LoadOrder><Mod>crime_law</Mod></LoadOrder></ModsManager>");
+        LawTuning.RegisterInModsXml(bare);
+        var bareDoc = new XmlDocument();
+        bareDoc.Load(bare);
+        check(bareDoc.SelectSingleNode("//Mods/Mod[@folder='rdr2coop_law']/Enabled")?.InnerText == "true",
+              "an existing entry with no Enabled gets one");
 
         LawTuning.UnregisterFromModsXml(path);
         doc = new XmlDocument();
@@ -212,6 +247,13 @@ static class LawTuningTests
             <Severity>Low</Severity>
           </CrimeInformation>
         </Item>
+        <Item>
+          <FilterFlags>MP</FilterFlags>
+          <CrimeInformation>
+            <MinTimeBeforeNotifyLawEnforcement value=""1.000000"" />
+            <Severity>Medium</Severity>
+          </CrimeInformation>
+        </Item>
       </Variations>
     </Item>
   </CrimeInformations>
@@ -237,5 +279,33 @@ static class LawTuningTests
     </Resource>
   </Resources>
 </EasyInstall>
+";
+
+    const string InstallOnlyCrime = @"<EasyInstall>
+  <Name>Crime and Law Rebalance</Name>
+  <Resources>
+    <Resource>
+      <FileReplacement>
+        <GamePath>update:/common/data/ai/crimeinformation.meta</GamePath>
+        <FilePath>law_rebalance/crimeinformation.meta</FilePath>
+      </FileReplacement>
+    </Resource>
+  </Resources>
+</EasyInstall>
+";
+
+    const string BadWitnessSample = @"<CWitnessInformations>
+  <Personalities>
+    <Item key=""P0"">
+      <DataSet>
+        <OnFoot>
+          <Chances>
+            <CallOutKnown value=""0.400000"" />
+          </Chances>
+        </OnFoot>
+      </DataSet>
+    </Item>
+  </Personalities>
+</CWitnessInformations>
 ";
 }

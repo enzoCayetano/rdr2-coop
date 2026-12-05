@@ -38,53 +38,53 @@ namespace RDR2Coop.Net
 
         public static int Apply(string crimeLawDir, string outDir)
         {
-            string root = FindRoot(crimeLawDir);
-            string metaDir = Directory.Exists(Path.Combine(root, MetaFolder)) ? Path.Combine(root, MetaFolder) : root;
+            string installPath = string.IsNullOrEmpty(crimeLawDir) ? null : Path.Combine(crimeLawDir, "install.xml");
+            if (installPath == null || !File.Exists(installPath))
+                throw new InvalidOperationException("Law overhaul: install.xml is missing from " + crimeLawDir +
+                    ". Install Crime and Law Rebalance from Nexus 569 first.");
+            string metaDir = Directory.Exists(Path.Combine(crimeLawDir, MetaFolder)) ? Path.Combine(crimeLawDir, MetaFolder) : crimeLawDir;
             foreach (var row in Rows)
                 if (!File.Exists(Path.Combine(metaDir, row[0])))
                     throw new InvalidOperationException("Law overhaul: " + row[0] + " is missing from " + metaDir +
                         ". Install Crime and Law Rebalance from Nexus 569 first.");
 
-            var install = Load(Path.Combine(root, "install.xml"));
-            Directory.CreateDirectory(outDir);
-
             var written = new List<string>();
             foreach (var row in Rows)
                 if (!written.Contains(row[0])) written.Add(row[0]);
+
+            // Validate the output install.xml before any write, then tune everything in
+            // memory, so a missing pair or node cannot leave a half-written mod folder.
+            var install = OutputInstall(Load(installPath), written);
+            var tuned = new List<XmlDocument>();
             foreach (string file in written)
             {
                 var doc = Load(Path.Combine(metaDir, file));
                 foreach (var row in Rows)
-                    if (row[0] == file) Tune(doc, row[1], row[2]);
-                Save(doc, Path.Combine(outDir, file));
+                    if (row[0] == file) Tune(doc, file, row[1], row[2]);
+                tuned.Add(doc);
             }
-            Save(OutputInstall(install, written), Path.Combine(outDir, "install.xml"));
+
+            Directory.CreateDirectory(outDir);
+            for (int i = 0; i < written.Count; i++) Save(tuned[i], Path.Combine(outDir, written[i]));
+            Save(install, Path.Combine(outDir, "install.xml"));
             return written.Count;
         }
 
-        static string FindRoot(string crimeLawDir)
+        static void Tune(XmlDocument doc, string file, string xpath, string value)
         {
-            if (!string.IsNullOrEmpty(crimeLawDir) && File.Exists(Path.Combine(crimeLawDir, "install.xml")))
-                return crimeLawDir;
-            // Task 3 hands us law_rebalance; accept either it or its parent.
-            string parent = string.IsNullOrEmpty(crimeLawDir) ? null
-                : Path.GetDirectoryName(crimeLawDir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
-            if (!string.IsNullOrEmpty(parent) && File.Exists(Path.Combine(parent, "install.xml"))) return parent;
-            throw new InvalidOperationException("Law overhaul: install.xml is missing from " + crimeLawDir +
-                ". Install Crime and Law Rebalance from Nexus 569 first.");
-        }
-
-        static void Tune(XmlDocument doc, string xpath, string value)
-        {
+            int at = 0;
             foreach (XmlElement e in doc.SelectNodes(xpath))
             {
+                at++;
                 if (value[0] != '+') { e.SetAttribute("value", value); continue; }
                 var callOut = e.ParentNode.SelectSingleNode("CallOut") as XmlElement;
+                if (callOut == null)
+                    throw new InvalidOperationException("Law overhaul: " + file + " has a " + e.Name +
+                        " with no CallOut sibling (node " + at + ").");
                 double baseValue;
-                if (callOut == null) continue;
                 if (!double.TryParse(callOut.GetAttribute("value"), NumberStyles.Float, CultureInfo.InvariantCulture, out baseValue)) continue;
-                double tuned = Math.Min(RelativeCap, baseValue + RelativeStep);
-                e.SetAttribute("value", tuned.ToString("0.000000", CultureInfo.InvariantCulture));
+                double tunedValue = Math.Min(RelativeCap, baseValue + RelativeStep);
+                e.SetAttribute("value", tunedValue.ToString("0.000000", CultureInfo.InvariantCulture));
             }
         }
 
@@ -128,7 +128,9 @@ namespace RDR2Coop.Net
             var mods = root.SelectSingleNode("Mods") as XmlElement ?? Add(doc, root, "Mods");
             var order = root.SelectSingleNode("LoadOrder") as XmlElement ?? Add(doc, root, "LoadOrder");
 
-            if (mods.SelectSingleNode("Mod[@folder='" + ModFolder + "']") == null)
+            var entries = new List<XmlElement>();
+            foreach (XmlElement m in mods.SelectNodes("Mod[@folder='" + ModFolder + "']")) entries.Add(m);
+            if (entries.Count == 0)
             {
                 var mod = doc.CreateElement("Mod");
                 mod.SetAttribute("folder", ModFolder);
@@ -138,8 +140,16 @@ namespace RDR2Coop.Net
                 mod.AppendChild(doc.CreateElement("DisabledGroups"));
                 mods.AppendChild(mod);
             }
+            else
+            {
+                for (int i = 1; i < entries.Count; i++) mods.RemoveChild(entries[i]);
+                var enabled = entries[0].SelectSingleNode("Enabled") as XmlElement ?? Add(doc, entries[0], "Enabled");
+                enabled.InnerText = "true";
+            }
 
-            if (order.SelectSingleNode("Mod[normalize-space()='" + ModFolder + "']") == null)
+            var placed = new List<XmlElement>();
+            foreach (XmlElement m in order.SelectNodes("Mod[normalize-space()='" + ModFolder + "']")) placed.Add(m);
+            if (placed.Count == 0)
             {
                 var entry = doc.CreateElement("Mod");
                 entry.InnerText = ModFolder;
@@ -147,19 +157,25 @@ namespace RDR2Coop.Net
                 if (crime != null) order.InsertAfter(entry, crime);
                 else order.InsertBefore(entry, order.FirstChild);
             }
+            else
+            {
+                for (int i = 1; i < placed.Count; i++) order.RemoveChild(placed[i]);
+                var crime = order.SelectSingleNode("Mod[normalize-space()='crime_law']");
+                var previous = placed[0].PreviousSibling;
+                while (previous != null && previous.NodeType != XmlNodeType.Element) previous = previous.PreviousSibling;
+                if (crime != null && previous != crime) order.InsertAfter(placed[0], crime);
+            }
 
-            Save(doc, modsXmlPath);
+            SaveAtomic(doc, modsXmlPath);
         }
 
         public static void UnregisterFromModsXml(string modsXmlPath)
         {
             if (!File.Exists(modsXmlPath)) return;
             var doc = Load(modsXmlPath);
-            var mod = doc.SelectSingleNode("//Mods/Mod[@folder='" + ModFolder + "']");
-            if (mod != null) mod.ParentNode.RemoveChild(mod);
-            var entry = doc.SelectSingleNode("//LoadOrder/Mod[normalize-space()='" + ModFolder + "']");
-            if (entry != null) entry.ParentNode.RemoveChild(entry);
-            Save(doc, modsXmlPath);
+            foreach (XmlElement mod in doc.SelectNodes("//Mods/Mod[@folder='" + ModFolder + "']")) mod.ParentNode.RemoveChild(mod);
+            foreach (XmlElement entry in doc.SelectNodes("//LoadOrder/Mod[normalize-space()='" + ModFolder + "']")) entry.ParentNode.RemoveChild(entry);
+            SaveAtomic(doc, modsXmlPath);
         }
 
         static XmlElement Add(XmlDocument doc, XmlElement parent, string name)
@@ -187,6 +203,22 @@ namespace RDR2Coop.Net
         {
             var settings = new XmlWriterSettings { Indent = true, Encoding = new UTF8Encoding(false) };
             using (var writer = XmlWriter.Create(path, settings)) doc.Save(writer);
+        }
+
+        // A crash mid-save must never truncate mods.xml: write a sibling temp and swap.
+        static void SaveAtomic(XmlDocument doc, string path)
+        {
+            string temp = path + ".tmp";
+            try
+            {
+                Save(doc, temp);
+                if (File.Exists(path)) File.Replace(temp, path, null);
+                else File.Move(temp, path);
+            }
+            finally
+            {
+                if (File.Exists(temp)) File.Delete(temp);
+            }
         }
     }
 }
