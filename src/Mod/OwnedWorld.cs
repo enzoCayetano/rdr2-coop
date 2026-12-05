@@ -665,7 +665,7 @@ namespace RDR2Coop.Mod
         // allies are dropped, and their copies can't be hurt (EntityFlags.Protected). Only allies, and bystanders the
         // mission checks the killer of (Net/MissionMap.cs, MissionHit): mission enemies often aren't "hostile" yet (no
         // hate, not fighting the host), and guests' shots used to do nothing to them (bug #8).
-        static bool MissionAlly(int ped, int me, bool hostile, out int rel)
+        internal static bool MissionAlly(int ped, int me, bool hostile, out int rel)
         {
             rel = PED.GET_RELATIONSHIP_BETWEEN_PEDS(ped, me);
             bool? mapped = MissionHit.ByMap(MissionRoles.Role(ped), hostile);   // the mission map, when it's sure (MissionRoles.cs)
