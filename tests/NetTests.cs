@@ -2957,6 +2957,17 @@ static partial class NetTests
             Check(!LogFiles.BeginGameSession(missing, t0), "a missing scripts folder: no crash");
             LogFiles.Running(missing, t0);
             LogFiles.CleanStop(missing);
+
+            // A normal quit raises no Aborted, so the marker survives; the previous log's tail has no crash line.
+            Check(!LogFiles.CrashInTail("2026-12-05 02:55:53 menu: opened (66 rows)\r\n2026-12-05 02:56:10 link: last 60 s"), "a normal quit: no crash");
+            Check(!LogFiles.CrashInTail(""), "no log to read: no crash");
+            Check(LogFiles.CrashInTail("[ERROR] native fault: SEHException (External component)"), "a native fault: crash");
+            Check(LogFiles.CrashInTail("Caught fatal unhandled exception: System.AccessViolationException"), "a fatal exception: crash");
+            string tailLog = System.IO.Path.Combine(dir, "tail.log");
+            System.IO.File.WriteAllText(tailLog, new string('x', 9000) + "THE END");
+            string tail = LogFiles.ReadTail(tailLog, 4096);
+            Check(tail.Length == 4096 && tail.EndsWith("THE END"), "the tail is the file's end, cut to maxBytes");
+            Check(LogFiles.ReadTail(System.IO.Path.Combine(dir, "nope.log"), 4096) == "", "no file: an empty tail");
         }
         finally { System.IO.Directory.Delete(dir, true); }
     }
