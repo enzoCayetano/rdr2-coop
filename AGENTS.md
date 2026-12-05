@@ -8,30 +8,45 @@ upstream number: the installer keeps any installed build with a higher number
 
 - `VERSION` is the only place the mod version is set. `build/BuildInfo.cs` is generated from it; never
   edit it.
-- Format: `0.<minor>.0-beta.<n>`, with `.<m>` added for a hotfix to a published release
-  (`0.10.0-beta.3.1`).
-- The first fork release is `0.10.0-beta.1`.
+- Format: `0.<minor>.0-beta.<n>`, with `.<m>` added for a small change on top of `beta.<n>`
+  (`0.10.0-beta.8.1`).
+- The fork's line starts at `0.10.0-beta.1`.
 
-### Every change
+### Every commit
 - A change players can notice gets one line under `## Unreleased` in `CHANGELOG.md`, in the same
-  commit. Don't touch `VERSION`.
-- An upstream merge or port doesn't touch `VERSION` either. Credit it under `## Unreleased`
-  ("from Erekle's 0.9.0-beta.25: ...").
+  commit. Don't touch `VERSION` yet.
+- Credit an upstream merge or port in its line ("from Erekle's 0.9.0-beta.25: ...").
+
+### Every merge into main
+Each branch or pull request gets one new version, in its last commit before the merge, sized by its
+biggest change:
+
+| Biggest change | Bump | From `0.10.0-beta.8.2` |
+| --- | --- | --- |
+| Protocol | minor | `0.11.0-beta.1` |
+| New feature | `n`, drop `.<m>` | `0.10.0-beta.9` |
+| Fix, tweak, docs, tests, tooling | `m` | `0.10.0-beta.8.3` |
+
+1. Bring the branch up to date with `main`, and count from the `VERSION` on `main`.
+2. Write the new number to `VERSION`.
+3. Rename `## Unreleased` to `## <version> (beta, <date>) - protocol <n>` and add an empty
+   `## Unreleased` above it. Newest version stays on top. With nothing for players to notice, the
+   entry is one line starting "No game changes:".
+- If `main` took that number first, redo steps 1 to 3.
+- A trivial change committed straight to `main` is bumped in that commit.
+- Merge commits and unfinished branches get no number.
 
 ### Protocol
 - If a change alters what goes over the network (`src/Net/Protocol.cs` message layout or meaning),
   raise `Protocol.Version` and `server/relay.py` `VERSION` together, in the same commit, and note it
   under `## Unreleased`. Ask before doing this: it splits players into groups that can't play together.
-- The next release after a protocol change raises the minor number (`0.11.0-beta.1`).
 
 ### Releasing
 When asked to release, cut a release, or tag:
-1. Choose the number: `beta.<n+1>` normally, `beta.<n>.<m+1>` for a hotfix, the next minor if the
-   protocol changed.
-2. Write it to `VERSION`.
-3. Rename `## Unreleased` to `## <version> (beta, <date>) - protocol <n>` and add an empty
-   `## Unreleased` above it. Newest release stays on top.
-4. Follow `FORK.md` › Releasing for tests, the tag (`v<version>`) and packing.
+1. Release the number already in `VERSION`; don't bump again.
+2. Follow `FORK.md` › Releasing for tests, the tag (`v<version>`) and packing.
+3. `tools/pack-release.py` takes its notes from that version's entry only, so add the entries since
+   the previous release to the draft.
 
 ### Leave alone
 Old version numbers in `NOTICE`, `FORK.md`, `docs/`, the guides, `CHANGELOG.md` history and test data
