@@ -4,6 +4,8 @@ Servers and players must run the same protocol version; when it changes, update
 the server's relay.py together with the mod.
 
 ## Unreleased
+
+## 0.10.0-beta.10.2 (beta, 5 Dec 2026) - protocol 14
 - Relays: a forged-source Hello flood can no longer use up memory or turn every join into a long scan; the built-in server and `relay.py` both cap how many sources they remember.
 - Bubbles: a borrowed NPC stays with the partner it was lent to, and comes back by itself when that partner pauses or leaves the game sitting for a minute.
 - Bubbles: a partner whose game restarted no longer stays frozen on everyone's screen until they leave.
