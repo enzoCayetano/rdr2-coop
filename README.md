@@ -52,7 +52,8 @@ in [INSTALL-GUIDE.md](INSTALL-GUIDE.md). Always-on server:
 [server/README-SERVER.md](server/README-SERVER.md).
 
 Something wrong? [Open an issue](https://github.com/enzoCayetano/rdr2-coop/issues) with
-`scripts/RDR2Coop.log` (plus `RDR2Coop.Host.log` and `RDR2Coop.Core.log` if the mod didn't start);
+`scripts/RDR2Coop.log` (plus `RDR2Coop.Host.log` and `RDR2Coop.Core.log` if the mod didn't start, and
+`RDR2Coop.prev.log` for the game before this one, kept when the game closed by itself);
 F10 > More > "Save logs to the Desktop" zips them for you.
 
 ## Is it safe?

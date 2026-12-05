@@ -4,6 +4,10 @@ Servers and players must run the same protocol version; when it changes, update
 the server's relay.py together with the mod.
 
 ## Unreleased
+- Logs: the game closing by itself (a crash or a forced quit) is noticed on the next start. The log says the
+  last session didn't close cleanly and an on-screen note points to Save logs. Each game start begins a fresh
+  `RDR2Coop.log` and keeps the last one as `RDR2Coop.prev.log`, which Save logs now zips too. Real errors are
+  tagged `[ERROR]`, so a report's log can be searched for them.
 - The F10 panel (one press) is the co-op menu's own panel now: its ink edge, header plaque, title and body
   fonts. It shows each partner's health and distance, and a host's join addresses under a rule, so the
   status note no longer has to carry them (the full status goes to the log).
