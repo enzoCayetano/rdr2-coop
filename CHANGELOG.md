@@ -11,8 +11,9 @@ the server's relay.py together with the mod.
 - Mission complete card: when the host's main story mission is completed, everyone in the mission
   party sees one card with the time, the money each guest was paid, the posse's kills and headshots,
   and whether the host's honor rose or fell. It waits out a cutscene and stays 12 s on screen
-  ([Visuals] MissionCard=No hides it; a host with it off still sends it). Failed, retried and replayed
-  missions get none: the card needs the save's own record to say the mission was won
+  ([Visuals] MissionCard=No hides it; a host with it off still sends it). A failed attempt gets
+  none, a retry that wins does, and a replayed mission gets none: the card needs the save's own
+  record to say the mission was won
   (`src/Net/MissionCard.cs`, `src/Mod/MissionCards.cs`). Everyone needs this version to see it.
 - Fixes from BigCheeseThe3st's upstream (0.9.0-beta.8.8 to 0.9.1-beta.4): a story cutscene whose script memory
   read came back short no longer throws every tick (0.9.0-beta.8.7); a partner or NPC that walks on the spot
