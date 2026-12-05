@@ -36,19 +36,46 @@ static class PadMapTests
         check(At(m, PadButton.Y, Menu, 48) == "Refresh", "menu: Y refreshes");
         check(At(m, PadButton.B, Menu, 64) == "Back", "menu: B goes back");
 
-        // Two sticks is Eagle Eye in the game, so the menu opens on a hold instead.
+        // D-pad Up whistles for the horse in the game, so the menu opens on a held two-button combo instead.
+        const PadButton Combo = PadButton.RB | PadButton.Y;
         m = new PadMap();
-        check(At(m, PadButton.Up, Play, 0) == "", "play: the Up press starts the hold");
-        check(At(m, PadButton.Up, Play, 799) == "", "play: Up under 800 ms opens nothing");
-        check(At(m, PadButton.Up, Play, 800) == "OpenMenu", "play: Up held 800 ms opens the menu");
-        check(At(m, PadButton.Up, Play, 3000) == "", "play: a long Up hold opens it once");
+        check(At(m, PadButton.RB, Play, 0) == "", "combo: RB alone does nothing");
+        check(At(m, Combo, Play, 100) == "", "combo: both held, timer starts");
+        check(At(m, Combo, Play, 599) == "", "combo: 499 ms is not enough");
+        check(At(m, Combo, Play, 600) == "OpenMenu", "combo: 500 ms with both held opens the menu");
+        check(At(m, Combo, Play, 2000) == "", "combo: once per hold");
 
         m = new PadMap();
-        check(At(m, PadButton.Up, Play, 0) == "", "play: the press");
-        check(At(m, PadButton.None, Play, 400) == "", "play: letting go before 800 ms");
-        check(At(m, PadButton.Up, Play, 500) == "", "play: a new press starts again");
-        check(At(m, PadButton.Up, Play, 1299) == "", "play: 799 ms after the new press");
-        check(At(m, PadButton.Up, Play, 1300) == "OpenMenu", "play: a full hold after a short tap opens the menu");
+        At(m, PadButton.Y, Play, 0);
+        At(m, Combo, Play, 50);
+        check(At(m, Combo, Play, 550) == "OpenMenu", "combo: Y first then RB works too");
+
+        m = new PadMap();
+        At(m, Combo, Play, 0);
+        At(m, PadButton.RB, Play, 300);
+        check(At(m, Combo, Play, 400) == "" && At(m, Combo, Play, 899) == "" && At(m, Combo, Play, 900) == "OpenMenu", "combo: letting go of one restarts the timer");
+
+        m = new PadMap();
+        check(At(m, PadButton.Up, Play, 0) == "" && At(m, PadButton.Up, Play, 5000) == "", "play: holding D-pad Up no longer opens the menu");
+
+        m = new PadMap();
+        check(At(m, Combo, Question, 0) == "" && At(m, Combo, Question, 500) == "OpenMenu", "question: the combo still opens the menu");
+
+        m = new PadMap();
+        check(At(m, Combo, Menu, 0) == "Refresh,TabRight", "menu: RB+Y are tab and look again, not the combo");
+        check(At(m, Combo, Menu, 2000) == "", "menu: holding them does not reopen");
+
+        m = new PadMap();
+        At(m, Combo, Menu, 0);
+        check(At(m, Combo, Play, 16) == "" && At(m, Combo, Play, 1000) == "", "combo held while the menu closes waits for a fresh press");
+
+        bool ok;
+        check(PadMap.ParseCombo("RB+Y", out ok) == Combo && ok, "parse: RB+Y");
+        check(PadMap.ParseCombo(" lb + a ", out ok) == (PadButton.LB | PadButton.A) && ok, "parse: spaces and case");
+        check(PadMap.ParseCombo("RB+Banana", out ok) == Combo && !ok, "parse: unknown name falls back");
+        check(PadMap.ParseCombo("", out ok) == Combo && !ok, "parse: empty falls back");
+        m = new PadMap(PadButton.LB | PadButton.A);
+        check(At(m, PadButton.LB | PadButton.A, Play, 0) == "" && At(m, PadButton.LB | PadButton.A, Play, 500) == "OpenMenu", "combo: a custom combo works");
 
         m = new PadMap();
         foreach (var b in new[] { PadButton.A, PadButton.B, PadButton.X, PadButton.Y, PadButton.Down, PadButton.Left, PadButton.Right })
