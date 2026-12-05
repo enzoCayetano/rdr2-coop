@@ -66,6 +66,8 @@ namespace RDR2Coop.Net
         public event Action<string> NoAnswer;
         public const int NoAnswerMs = 20000;
         const int StrictSayAfterMs = 8000;   // a strict router is said only if the host hasn't answered by then
+        const int MaxInbox = 2048;             // a paused game must not let a guest grow the host's memory
+        const int MaxDrainPerPoll = 512;       // and the first tick back handles a bounded slice before drawing
 
         /// <summary>A port from the settings, or DefaultPort when it isn't 1..65535 (a typo there used to stop the server starting).</summary>
         public static int ValidPort(int port) => port >= 1 && port <= 65535 ? port : DefaultPort;
@@ -76,7 +78,8 @@ namespace RDR2Coop.Net
         readonly IPEndPoint _server;
         readonly string _password;
         readonly bool _preferHost;
-        readonly ConcurrentQueue<(IPEndPoint from, byte[] data)> _inbox = new ConcurrentQueue<(IPEndPoint, byte[])>();
+        readonly BoundedInbox<byte[]> _inbox = new BoundedInbox<byte[]>(MaxInbox);
+        bool _dropSaid;
         readonly Thread _receiver;
         volatile bool _running = true;
         long _lastHeardMs, _connectedMs;
@@ -181,8 +184,12 @@ namespace RDR2Coop.Net
             if (State == LinkState.Closed) return;
             _lastPollTick = Environment.TickCount;
 
-            while (_inbox.TryDequeue(out var msg))
-                if (msg.from.Equals(_server)) { PacketsIn++; BytesIn += msg.data.Length; Handle(msg.data, nowMs); }
+            if (!_dropSaid && _inbox.Dropped > 0)
+            {
+                _dropSaid = true;
+                Punch.Log($"link: the receive queue was full: {_inbox.Dropped} oldest packets dropped (the game was not ticking)");
+            }
+            _inbox.Drain(d => { PacketsIn++; BytesIn += d.Length; Handle(d, nowMs); }, MaxDrainPerPoll);
 
             HelloIfDue(State == LinkState.Connected ? KeepaliveEveryMs : HelloEveryMs);
 
@@ -439,7 +446,7 @@ namespace RDR2Coop.Net
                         _heardHost = true;
                         Punch.Log($"hole punching: first packet from the host ({data.Length} bytes): the path is open");
                     }
-                    if (!Stalled || KeepWhileStalled(data)) _inbox.Enqueue((from, data));
+                    if (from.Equals(_server) && (!Stalled || KeepWhileStalled(data))) _inbox.Push(data);
                 }
                 catch (SocketException) { }   // the 1 s receive timeout, or a reset we couldn't switch off
                 catch (ObjectDisposedException) { return; }

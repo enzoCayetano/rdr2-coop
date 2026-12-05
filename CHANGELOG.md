@@ -7,6 +7,21 @@ the server's relay.py together with the mod.
 - Cheats tab in the F10 menu for the host (or solo): god mode, heal, wanted, clock, weather, spawns, cash, a tonic
   and revolver rounds. Guests see the effects; cash and items stay in the host's own save.
 
+## 0.10.0-beta.10.3 (beta, 5 Dec 2026) - protocol 14
+- Shared slow motion: the detector now measures real frame time from Windows, because the game's two time natives return the same value on this loader, so slow motion was never noticed.
+
+## 0.10.0-beta.10.2 (beta, 5 Dec 2026) - protocol 14
+- Relays: a forged-source Hello flood can no longer use up memory or turn every join into a long scan; the built-in server and `relay.py` both cap how many sources they remember.
+- Bubbles: a borrowed NPC stays with the partner it was lent to, and comes back by itself when that partner pauses or leaves the game sitting for a minute.
+- Bubbles: a partner whose game restarted no longer stays frozen on everyone's screen until they leave.
+- Travel: fast travel and joining a partner at a mission marker no longer stop the mod for seconds; partners keep moving on your screen while the fade plays.
+- Money: a mission payout shared just before a pause menu no longer pays the partner twice.
+- Installer: an update copies the new files beside the old ones and swaps only when they are all there, so a failed copy
+  leaves a working install. It refuses to run while the game is open, writes the version marker itself (an older setup
+  can no longer downgrade a newer install), keeps your checkpoint on uninstall and never copies the developer's own
+  `backup\` into it.
+- Relays: a player who floods after joining is cut to 1,000 packets a second, so one bad client can't make the room unplayable for the others.
+
 ## 0.10.0-beta.10.1 (beta, 5 Dec 2026) - protocol 14
 - No game changes: the offline tests run on PRs and nightly, a workflow checks VERSION/CHANGELOG/protocol, and a weekly one lists upstream commits missing from this fork.
 

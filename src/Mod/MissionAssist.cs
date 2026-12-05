@@ -37,7 +37,7 @@ namespace RDR2Coop.Mod
         byte _askedBy;
         public bool Asking => _askedBy != 0;
         long _offerUntil, _lastSay;
-        bool _goPending, _moving;
+        bool _goPending;
 
         // Host side, every tick.
         public void HostTick(ServerLink link, Func<byte, PlayerState?> stateOf, long now)
@@ -162,7 +162,7 @@ namespace RDR2Coop.Mod
             _sayNoWaypoints = false;
             _askedBy = 0;
             _goPending = false;
-            if (_moving) { _moving = false; CAM.DO_SCREEN_FADE_IN(0); }
+            MoveTo.Abort();
         }
 
         void ClearMarks()
@@ -176,20 +176,9 @@ namespace RDR2Coop.Mod
         // Next to the player who asked, horse and all, behind a fade.
         void GoTo(Vector3 near, string name)
         {
-            var me = Game.Player.Character;
-            int mover = RideDouble.Mover(me);
             var at = near + new Vector3(2f, 2f, 0f);
-            _moving = true;
-            CAM.DO_SCREEN_FADE_OUT(300);
-            for (int i = 0; i < 20 && !CAM.IS_SCREEN_FADED_OUT(); i++) Script.Yield();
-            STREAMING.REQUEST_COLLISION_AT_COORD(at);
-            ENTITY.SET_ENTITY_COORDS(mover, at, false, false, false, false);
-            for (int i = 0; i < 60 && !ENTITY.HAS_COLLISION_LOADED_AROUND_ENTITY(mover); i++) Script.Yield();
-            if (LandingSpot.Land(mover, near, 0f, 0, "mission marker")) at = Peds.Position(mover);   // clear floor beside them, not on a wagon or table
-            CAM.DO_SCREEN_FADE_IN(600);
-            _moving = false;
-            Say($"Co-op: joined {name} at the mission marker");
-            CoopScript.Log($"moved to {name} at the mission marker {at}");
+            MoveTo.Start(at, $"Co-op: joined {name} at the mission marker", m => LandingSpot.Land(m, near, 0f, 0, "mission marker"));
+            CoopScript.Log($"moving to {name} at the mission marker {at}");
         }
 
         // The subtitles carry partners' names: no game markup (~ < >) in them.

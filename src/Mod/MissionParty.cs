@@ -23,7 +23,7 @@ namespace RDR2Coop.Mod
 
         const float FarDistance = Authority.LeaveRadius;   // past this we're out of the host's world anyway
         const int MaxRewardCents = 2500000;   // one payment: covers late-game story heist payouts up to $25,000
-        const int InviteResendMs = 5000, RewardResendMs = 250, RewardDedupMs = 1500;
+        const int InviteResendMs = 5000, RewardResendMs = 250;
 
         Mode _mode;
         uint _partyId;
@@ -31,7 +31,7 @@ namespace RDR2Coop.Mod
         readonly HashSet<byte> _members = new HashSet<byte>();
         long _lastSay, _lastNow, _lastInviteMs;
         int _rewardResendAmount, _lastRewardAmount;
-        long _rewardResendAt, _lastRewardMs = -RewardDedupMs;
+        long _rewardResendAt, _rewardSentAt, _lastRewardMs = -RewardDedup.DedupMs;
         bool _pendingMove;
         long _fadeUntilMs;
         bool _hostOff;         // the host switched the party off: don't start it again until they switch it on
@@ -145,7 +145,7 @@ namespace RDR2Coop.Mod
                     CoopScript.Note($"Co-op: {link.NameOf(from)} stays where they are for now");
                     break;
                 case PartyKind.Reward when _mode == Mode.Member && from == _host && m.PartyId == _partyId && m.Amount > 0:
-                    if (m.Amount == _lastRewardAmount && _lastNow - _lastRewardMs < RewardDedupMs) break;   // duplicate UDP resend
+                    if (RewardDedup.IsDuplicate(m.Amount, _lastRewardAmount, _lastNow, _lastRewardMs)) break;   // duplicate UDP resend
                     _lastRewardAmount = m.Amount;
                     _lastRewardMs = _lastNow;
                     int amount = Math.Min(m.Amount, MaxRewardCents);
@@ -180,7 +180,10 @@ namespace RDR2Coop.Mod
                 }
                 if (_rewardResendAmount > 0 && now >= _rewardResendAt)
                 {
-                    link.SendParty(new PartyMsg { Kind = PartyKind.Reward, PartyId = _partyId, Amount = _rewardResendAmount });
+                    // A pause menu stops the tick after the first send: the repeat goes out on the tick back,
+                    // by which time the guest has long paid it. Drop it instead of paying twice.
+                    if (RewardDedup.ShouldResend(_rewardSentAt, now))
+                        link.SendParty(new PartyMsg { Kind = PartyKind.Reward, PartyId = _partyId, Amount = _rewardResendAmount });
                     _rewardResendAmount = 0;
                 }
                 // Money the host makes in a story mission goes to every member too (not free-roam cash: the party is always on).
@@ -190,9 +193,12 @@ namespace RDR2Coop.Mod
                 Money.Given = Math.Max(0, Money.Given - Math.Max(0, rise));
                 if (_lastCash >= 0 && share > 0 && _members.Count > 0 && !Activities.Busy && MissionProbe.StoryMission)   // card winnings (the game's tables or the mod's) aren't mission money
                 {
+                    if (_rewardResendAmount > 0 && RewardDedup.ShouldResend(_rewardSentAt, now))
+                        link.SendParty(new PartyMsg { Kind = PartyKind.Reward, PartyId = _partyId, Amount = _rewardResendAmount });
                     link.SendParty(new PartyMsg { Kind = PartyKind.Reward, PartyId = _partyId, Amount = share });
                     _rewardResendAmount = share;
                     _rewardResendAt = now + RewardResendMs;
+                    _rewardSentAt = now;
                     Paid?.Invoke(share);   // the card's money: what one of them is paid, not the resend
                     CoopScript.Log($"party {_partyId}: shared ${share / 100.0:0.00}");
                 }
