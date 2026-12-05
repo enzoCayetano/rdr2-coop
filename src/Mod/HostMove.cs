@@ -113,7 +113,7 @@ namespace RDR2Coop.Mod
             return new Vector3(at.X, at.Y, z);
         }
 
-        static void EnsureWorldZone(Vector3 target)
+        internal static void EnsureWorldZone(Vector3 target)
         {
             bool guarma = target.Y < GuarmaY;
             int wantWater = guarma ? 1 : 0;
