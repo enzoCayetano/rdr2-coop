@@ -141,15 +141,6 @@ the server's relay.py together with the mod.
   - A crash while saving a setting is much less likely to leave a half-written RDR2Coop.ini: the file is
     written beside the old one and swapped in.
 
-## 0.9.0-beta.21.1 (beta, 3 Dec 2026) - protocol 14
-- Shared slow motion (off by default): one player's Dead Eye and weapon wheel slow every game;
-  a partner's slow motion lapses 1.5 s after their last word.
-- Partners see me as: pick the character your partners see from the F10 Settings tab; you still
-  see yourself as usual.
-- Settings in the F10 menu: a Settings tab lists the everyday ini settings, and a change is saved
-  in place (the menu stays open).
-- This fork installs updates and keeps logs by hand: no update check, no automatic install
-  and no default log upload address.
 ## 0.9.0-beta.22 (upstream features, 4 Dec 2026) - protocol 14
 
 - Bigger gunfights for guests: up to 192 of the host's people (was 48), out to 424 m (was 120 m). People in a
@@ -169,6 +160,16 @@ the server's relay.py together with the mod.
   watchdog, drive test clients over standard input, and run clean and lossy four-player checks.
 - Our own parts stay ours: the side-panel F10 menu and the game's notifications for co-op notes, the mission
   leash, the mission ready check, and shared slow motion without the weapon wheel.
+
+## 0.9.0-beta.21.1 (beta, 3 Dec 2026) - protocol 14
+- Shared slow motion (off by default): one player's Dead Eye and weapon wheel slow every game;
+  a partner's slow motion lapses 1.5 s after their last word.
+- Partners see me as: pick the character your partners see from the F10 Settings tab; you still
+  see yourself as usual.
+- Settings in the F10 menu: a Settings tab lists the everyday ini settings, and a change is saved
+  in place (the menu stays open).
+- This fork installs updates and keeps logs by hand: no update check, no automatic install
+  and no default log upload address.
 
 ## 0.9.0-beta.21 (beta, 4 Dec 2026) - protocol 14
 - Dropped connections: a guest now waits 10 s of silence before leaving the session (was

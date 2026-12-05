@@ -25,41 +25,55 @@ namespace RDR2Coop.Mod
         public static unsafe void Draw(IDictionary<byte, Puppet> puppets, Func<byte, string> nameOf, Func<byte, bool> isDown,
                                        Func<byte, byte> honorOf, Vector3 me, bool menusOpen)
         {
-            if (puppets.Count == 0 || menusOpen || HUD.IS_PAUSE_MENU_ACTIVE() || MissionProbe.InMissionScene
-                || CAM.IS_SCREEN_FADED_OUT() || CAM.IS_SCREEN_FADING_OUT()) return;
+            if (puppets.Count == 0 || Hidden(menusOpen)) return;
             foreach (var kv in puppets)
             {
                 var p = kv.Value;
                 if (!p.Exists) continue;
-                var at = p.Position + new Vector3(0f, 0f, 1.1f);   // just over their head, on foot or riding
-                float d = at.DistanceTo(me);
-                bool down = isDown(kv.Key);
-                var level = NameTag.Level(d, down);
-                if (level == TagLevel.Hidden || !ENTITY.IS_ENTITY_ON_SCREEN(p.Handle)) continue;
-                float x = 0f, y = 0f;
-                if (!GRAPHICS.GET_SCREEN_COORD_FROM_WORLD_COORD(at, &x, &y)) continue;
-                string name = NameTag.Clean(nameOf(kv.Key));
-                float scale = NameTag.Scale(d);
-
-                // The game's own overhead marker: the revive one on a partner who's down (also the icon-only level).
-                float iw = 60f * scale, ih = 44f * scale, px = x * 1280f, py = y * 720f;
-                Ui.Sprite(Dict, down ? ReviveIcon : NormalIcon, px - iw / 2f, py - 100f * scale, iw, ih, Colour);
-                if (level < TagLevel.Full || name.Length == 0) continue;
-
-                // Centred on them by the game's own alignment, sitting on that point (text hangs down from y).
-                float ty = y - 0.07f * scale;
-                // Never over the posse HUD's rows (upstream's check, kept with our markers).
-                var label = NameTag.Bounds(x, y, name.Length, scale, Ui.Aspect());
-                if (PosseHud.ScreenBounds is HudRect hud && hud.Intersects(label)) continue;
-                Ui.Text(name, x + 1f / 1280f, ty + 1f / 720f, scale, Shadow, Ui.TitleFont, TextSide.Centre);
-                Ui.Text(name, x, ty, scale, Colour, Ui.TitleFont, TextSide.Centre);
-
-                string trait = HonorTag.Trait(honorOf != null ? honorOf(kv.Key) : (byte)0);
-                if (trait.Length == 0) continue;
-                float ts = Math.Max(0.20f, scale * 0.8f), tt = ty + 0.056f * scale;
-                Ui.Text(trait, x + 1f / 1280f, tt + 1f / 720f, ts, Shadow, Ui.TitleFont, TextSide.Centre);
-                Ui.Text(trait, x, tt, ts, TraitColour, Ui.TitleFont, TextSide.Centre);
+                DrawOne(p.Handle, nameOf(kv.Key), isDown(kv.Key), honorOf != null ? honorOf(kv.Key) : (byte)0, me);
             }
+        }
+
+        // The bodyguard's own tag (src/Mod/Bodyguard.cs): a name, no honor line, the normal overhead icon.
+        public static void DrawExtra(int handle, string name, Vector3 me, bool menusOpen)
+        {
+            if (Hidden(menusOpen)) return;
+            DrawOne(handle, name, down: false, honor: 0, me);
+        }
+
+        static bool Hidden(bool menusOpen) =>
+            menusOpen || HUD.IS_PAUSE_MENU_ACTIVE() || MissionProbe.InMissionScene
+            || CAM.IS_SCREEN_FADED_OUT() || CAM.IS_SCREEN_FADING_OUT();
+
+        static unsafe void DrawOne(int handle, string rawName, bool down, byte honor, Vector3 me)
+        {
+            var at = Peds.Position(handle) + new Vector3(0f, 0f, 1.1f);   // just over their head, on foot or riding
+            float d = at.DistanceTo(me);
+            var level = NameTag.Level(d, down);
+            if (level == TagLevel.Hidden || !ENTITY.IS_ENTITY_ON_SCREEN(handle)) return;
+            float x = 0f, y = 0f;
+            if (!GRAPHICS.GET_SCREEN_COORD_FROM_WORLD_COORD(at, &x, &y)) return;
+            string name = NameTag.Clean(rawName);
+            float scale = NameTag.Scale(d);
+
+            // The game's own overhead marker: the revive one on a partner who's down (also the icon-only level).
+            float iw = 60f * scale, ih = 44f * scale, px = x * 1280f, py = y * 720f;
+            Ui.Sprite(Dict, down ? ReviveIcon : NormalIcon, px - iw / 2f, py - 100f * scale, iw, ih, Colour);
+            if (level < TagLevel.Full || name.Length == 0) return;
+
+            // Centred on them by the game's own alignment, sitting on that point (text hangs down from y).
+            float ty = y - 0.07f * scale;
+            // Never over the posse HUD's rows (upstream's check, kept with our markers).
+            var label = NameTag.Bounds(x, y, name.Length, scale, Ui.Aspect());
+            if (PosseHud.ScreenBounds is HudRect hud && hud.Intersects(label)) return;
+            Ui.Text(name, x + 1f / 1280f, ty + 1f / 720f, scale, Shadow, Ui.TitleFont, TextSide.Centre);
+            Ui.Text(name, x, ty, scale, Colour, Ui.TitleFont, TextSide.Centre);
+
+            string trait = HonorTag.Trait(honor);
+            if (trait.Length == 0) return;
+            float ts = Math.Max(0.20f, scale * 0.8f), tt = ty + 0.056f * scale;
+            Ui.Text(trait, x + 1f / 1280f, tt + 1f / 720f, ts, Shadow, Ui.TitleFont, TextSide.Centre);
+            Ui.Text(trait, x, tt, ts, TraitColour, Ui.TitleFont, TextSide.Centre);
         }
     }
 }

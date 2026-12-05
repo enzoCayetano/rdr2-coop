@@ -22,13 +22,14 @@ namespace RDR2Coop.Mod
             "A_M_M_GriFancyTravellers_01", "A_M_M_ByNFancyTravellers_01", "A_M_M_HtlFancyTravellers_01", "A_M_M_RkrFancyTravellers_01",
         };
         const string HorseModel = "A_C_Horse_KentuckySaddle_Black";
-        static readonly uint Repeater = MISC.GET_HASH_KEY("WEAPON_REPEATER_CARBINE");
 
         int _ped, _horse, _blip, _target;
-        uint _model;
+        uint _model, _sidearm, _longGun;
+        string _name;
+        static readonly Random _rng = new Random();   // a new name and kit per hire
         bool _hiring, _leaving, _dead, _combatOn = true;
         long _hireAt = -1, _leftAt, _diedAt, _lastTask, _lastGuard, _lastSeat, _lastFight, _lastHealth = -1;
-        long _engagedUntil, _loggedFightAt = -10000, _mountingUntil, _lastMount = -1000;
+        long _engagedUntil, _loggedFightAt = -10000, _mountingUntil, _dismountUntil, _lastMount = -1000, _lastWeapon;
         bool _wasMounted;
         int _loggedFightTarget;
         long _cooldownUntil, _now, _lastAimMs = -1;
@@ -44,13 +45,13 @@ namespace RDR2Coop.Mod
         public string MenuLabel(bool alone, bool playerDown) =>
             !Sync.Bodyguard || !alone ? null : playerDown ? null
                 : _hiring ? "Bodyguard: hiring..."
-                : _leaving ? "Bodyguard: walking off"   // the row reads "Bodyguard" for the 15 s he takes to leave
-                : Exists ? "Bodyguard" : "Hire a bodyguard";
+                : _leaving ? $"Bodyguard: {_name} walking off"   // the row reads "Bodyguard" for the 15 s he takes to leave
+                : Exists ? $"Bodyguard: {_name}" : "Hire a bodyguard";
 
         public void MenuAct(bool alone, bool playerDown, long now)
         {
             if (MenuLabel(alone, playerDown) == null) return;   // not offered here
-            if (_leaving) { CoopScript.Say("Your bodyguard is walking off. Hire another once he's gone."); return; }
+            if (_leaving) { CoopScript.Say($"{_name} is walking off. Hire another once he's gone."); return; }
             if (_hiring) { CoopScript.Say("Your bodyguard is on his way."); return; }
             if (Exists) { Open(); return; }
             if (!BodyguardRules.CanHire(Sync.Bodyguard, alone, Exists || _hiring, playerDown, now, _cooldownUntil))
@@ -97,7 +98,9 @@ namespace RDR2Coop.Mod
             DeleteHorse();
             Blips.Remove(ref _blip);
             _ped = 0; _hiring = false; _leaving = false; _dead = false; _target = 0; _myTarget = 0;
+            _name = null; _sidearm = _longGun = 0;
             _order = BodyguardOrder.Follow; _lastHealth = -1; _combatOn = true; _hold = new HoldFire(); _wasMounted = false;
+            _mountingUntil = _dismountUntil = 0;
         }
 
         void Hire(long now)
@@ -105,6 +108,7 @@ namespace RDR2Coop.Mod
             _hiring = true; _hireAt = now;
             _model = MISC.GET_HASH_KEY(Models[(int)(now / 1000 % Models.Length)]);
             _order = BodyguardOrder.Follow; _target = 0;
+            _name = BodyguardRules.PickName(_rng);
             CoopScript.Say("You look around for a hired gun...");
         }
 
@@ -124,16 +128,17 @@ namespace RDR2Coop.Mod
             if (ped == 0) return;
 
             _ped = ped; _hiring = false;
-            SetUp(ped);
+            var kit = BodyguardRules.PickLoadout(_rng);
+            SetUp(ped, kit);
             _blip = MAP.BLIP_ADD_FOR_ENTITY(MISC.GET_HASH_KEY("BLIP_STYLE_FRIENDLY"), ped);
-            if (_blip != 0) { MAP._SET_BLIP_NAME(_blip, "Bodyguard"); Blips.Note(_blip); }
+            if (_blip != 0) { MAP._SET_BLIP_NAME(_blip, $"{_name} (bodyguard)"); Blips.Note(_blip); }
             TryHorse();
             _lastTask = _lastGuard = _lastSeat = _lastFight = 0; _lastHealth = -1; _combatOn = true;
-            CoopScript.Say("Bodyguard hired: he'll follow and fight for you.");
-            CoopScript.Log($"bodyguard: hired {_model:X8} ({ped})");
+            CoopScript.Say($"{_name} signs on: he'll follow and fight for you.");
+            CoopScript.Log($"bodyguard: hired {_model:X8} ({ped}) '{_name}' {kit.longGun}/{kit.sidearm}");
         }
 
-        static void SetUp(int ped)
+        void SetUp(int ped, (string sidearm, string longGun) kit)
         {
             int group = PLAYER.GET_PLAYER_GROUP(PLAYER.PLAYER_ID());
             PED.SET_PED_RELATIONSHIP_GROUP_HASH(ped, MISC.GET_HASH_KEY("PLAYER"));
@@ -147,9 +152,24 @@ namespace RDR2Coop.Mod
             ENTITY.SET_ENTITY_MAX_HEALTH(ped, 250);   // the player's own 250: a hired gun shouldn't fold to two shots
             ENTITY.SET_ENTITY_HEALTH(ped, 250, 0);
             WEAPON.SET_PED_DROPS_WEAPONS_WHEN_DEAD(ped, false);
-            // The carbine in his hands: he was reaching for the revolver too often (the author, 4 Dec).
-            Give(ped, Repeater);
-            WEAPON.SET_CURRENT_PED_WEAPON(ped, Repeater, true, 0, false, false);
+            // A random kit per hire (asked for, 5 Dec): knife, one sidearm, one strong long gun. The long gun is the
+            // one in his hands: he was reaching for the revolver too often (the author, 4 Dec).
+            _sidearm = MISC.GET_HASH_KEY(kit.sidearm);
+            _longGun = MISC.GET_HASH_KEY(kit.longGun);
+            Give(ped, MISC.GET_HASH_KEY(BodyguardRules.Knife));
+            Give(ped, _sidearm);
+            Give(ped, _longGun);
+            WEAPON.SET_CURRENT_PED_WEAPON(ped, _longGun, true, 0, false, false);
+        }
+
+        // The game hands him the sidearm when he mounts and he may reach for it in a fight; back to the long gun on
+        // foot, checked every couple of seconds so a deliberate switch is not fought every frame.
+        void KeepLongGun(long now)
+        {
+            if (_longGun == 0 || PED.IS_PED_ON_MOUNT(_ped) || now - _lastWeapon < 2000) return;
+            if (Peds.CurrentWeapon(_ped) != _sidearm) return;
+            _lastWeapon = now;
+            WEAPON.SET_CURRENT_PED_WEAPON(_ped, _longGun, true, 0, false, false);
         }
 
         static void Give(int ped, uint weapon)
@@ -185,7 +205,7 @@ namespace RDR2Coop.Mod
             if (!_dead)
             {
                 _dead = true; _diedAt = now;
-                CoopScript.Say("Your bodyguard is dead.");
+                CoopScript.Say($"{_name} is dead.");
                 CoopScript.Log("bodyguard: died");
             }
             if (now - _diedAt < DeathCleanupMs) return;
@@ -201,7 +221,7 @@ namespace RDR2Coop.Mod
             TASK.TASK_WANDER_STANDARD(_ped, 0f, 0);
             Blips.Remove(ref _blip);
             DeleteHorse();
-            CoopScript.Say("Your bodyguard heads off.");
+            CoopScript.Say($"{_name} heads off.");
             CoopScript.Log("bodyguard: leaving: " + why);
         }
 
@@ -226,6 +246,7 @@ namespace RDR2Coop.Mod
                 PED.SET_PED_AS_GROUP_MEMBER(_ped, group);   // the game's follow and combat data live in the group
 
             bool fighting = TickAttackMine(now) || TickFight(now);
+            KeepLongGun(now);
             switch (_order)
             {
                 case BodyguardOrder.Mount:
@@ -246,7 +267,7 @@ namespace RDR2Coop.Mod
                     break;
                 case BodyguardOrder.Attack:
                     if (!Peds.Exists(_target) || ENTITY.IS_ENTITY_DEAD(_target)) { Order(BodyguardOrder.Follow); return; }
-                    if (!PED.IS_PED_IN_COMBAT(_ped, _target)) TASK.TASK_COMBAT_PED(_ped, _target, 0, 16);
+                    if (now >= _dismountUntil && !PED.IS_PED_IN_COMBAT(_ped, _target)) TASK.TASK_COMBAT_PED(_ped, _target, 0, 16);
                     break;
                 default:
                     if (!fighting) Follow(_order == BodyguardOrder.Close ? 2f : 3.5f, now);
@@ -256,11 +277,32 @@ namespace RDR2Coop.Mod
 
         // He rides when we ride, and steps down when we do (asked for by the author, 4 Dec). A task walks him onto
         // the horse, so he doesn't blink into the saddle; the horse is brought to him first if it wandered.
+        // Getting off takes a window: a fight order issued in the same tick replaces the dismount task and leaves him
+        // in the saddle, so the dismount is re-asked until he is down (the author, 5 Dec).
         void TickRide(int myPed, long now)
         {
             bool meOn = PED.IS_PED_ON_MOUNT(myPed);
-            if (PED.IS_PED_ON_MOUNT(_ped)) _mountingUntil = 0;
-            if (meOn && !PED.IS_PED_ON_MOUNT(_ped) && _order != BodyguardOrder.Hold && Peds.Exists(_horse) && now < _mountingUntil)
+            bool himOn = PED.IS_PED_ON_MOUNT(_ped);
+            if (himOn) _mountingUntil = 0; else _dismountUntil = 0;
+            if (meOn) _dismountUntil = 0;   // back in the saddle: the mount path owns him again
+            if (meOn != _wasMounted)
+            {
+                _wasMounted = meOn;
+                if (meOn)
+                {
+                    if (!Peds.Exists(_horse) || _order == BodyguardOrder.Hold) return;
+                    if (Peds.Position(_horse).DistanceTo(Peds.Position(_ped)) > 6f)
+                        ENTITY.SET_ENTITY_COORDS(_horse, ENTITY.GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS(_ped, 1.8f, -1.8f, 0f), false, false, false, true);
+                    _mountingUntil = now + 8000;
+                    _lastMount = 0;
+                }
+                else if (himOn)
+                {
+                    _dismountUntil = now + 8000;
+                    _lastMount = 0;
+                }
+            }
+            if (meOn && !himOn && _order != BodyguardOrder.Hold && Peds.Exists(_horse) && now < _mountingUntil)
             {
                 if (now - _lastMount > 1500)   // re-issued while he walks up, not every frame
                 {
@@ -269,25 +311,17 @@ namespace RDR2Coop.Mod
                 }
                 return;
             }
-            if (meOn == _wasMounted) return;
-            _wasMounted = meOn;
-            if (meOn)
+            if (!meOn && himOn && now < _dismountUntil && now - _lastMount > 1500)
             {
-                if (!Peds.Exists(_horse) || _order == BodyguardOrder.Hold) return;
-                if (Peds.Position(_horse).DistanceTo(Peds.Position(_ped)) > 6f)
-                    ENTITY.SET_ENTITY_COORDS(_horse, ENTITY.GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS(_ped, 1.8f, -1.8f, 0f), false, false, false, true);
-                _mountingUntil = now + 8000;
-                _lastMount = 0;
-                TASK.TASK_MOUNT_ANIMAL(_ped, _horse, -1, -1, 2f, 0, 0, 0);
-            }
-            else if (PED.IS_PED_ON_MOUNT(_ped))
+                _lastMount = now;
                 TASK.TASK_DISMOUNT_ANIMAL(_ped, 0, 0, 0, 0, 0);
+            }
         }
 
         // The man we shoot is his too, without an order: aimed at or locked on, then fired on.
         bool TickAttackMine(long now)
         {
-            if (!_hold.MayEngage) return false;
+            if (!_hold.MayEngage || now < _dismountUntil) return false;   // let him get off the horse first
             int myPed = PLAYER.PLAYER_PED_ID();
             bool attacking = PED.IS_PED_SHOOTING(myPed) || PED.IS_PED_IN_MELEE_COMBAT(myPed);
             int target = PlayerTarget();
@@ -316,7 +350,7 @@ namespace RDR2Coop.Mod
         // anyone near who fights us or aims at us is his fight. Attack orders pick their own man.
         bool TickFight(long now)
         {
-            if (_order == BodyguardOrder.Attack || !_hold.MayEngage || PED.IS_PED_IN_COMBAT(_ped, 0)) return false;
+            if (_order == BodyguardOrder.Attack || !_hold.MayEngage || PED.IS_PED_IN_COMBAT(_ped, 0) || now < _dismountUntil) return false;
             if (now - _lastFight < TaskEveryMs) return false;
             _lastFight = now;
 
@@ -341,6 +375,7 @@ namespace RDR2Coop.Mod
         void Follow(float offset, long now)
         {
             if (now < _mountingUntil) return;   // walking up to his horse: a follow order would call him off
+            if (now < _dismountUntil) return;   // getting off: a follow order would leave him in the saddle
             if (now < _engagedUntil) return;   // a combat order was just given: follow would cancel it
             if (PED.IS_PED_IN_COMBAT(_ped, 0)) return;   // mid-fight: don't reset the combat task
             if (now - _lastTask < TaskEveryMs) return;
@@ -413,6 +448,14 @@ namespace RDR2Coop.Mod
             }
         }
 
+        // His tag over his head, drawn like a partner's (src/Mod/NameTags.cs), never in a cutscene or at a card table.
+        public void Draw(bool menusOpen)
+        {
+            if (!Visuals.Names || TableGames.Busy || Cutscenes.Playing || !Exists || _dead || _leaving) return;
+            if (PLAYER.PLAYER_PED_ID() == 0) return;
+            NameTags.DrawExtra(_ped, _name, Peds.Position(PLAYER.PLAYER_PED_ID()), menusOpen);
+        }
+
         // The commands list (src/Mod/PickList.cs): one row per order, the same list the key opens.
         void Open()
         {
@@ -425,7 +468,7 @@ namespace RDR2Coop.Mod
                 ("Stay close", () => Order(BodyguardOrder.Close)),
                 (PED.IS_PED_ON_MOUNT(_ped) ? "Get down" : "Mount up", () => Order(BodyguardOrder.Mount)),
                 ("Dismiss", () => Leave("dismissed")),
-            }, null, "Aim at someone, then pick Attack my target (up to 20 s after you aim).");
+            }, null, $"{_name}: aim at someone, then pick Attack my target (up to 20 s after you aim).");
         }
 
         void Attack()
