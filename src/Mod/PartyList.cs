@@ -78,7 +78,10 @@ namespace RDR2Coop.Mod
         void Draw(long now)
         {
             bool join = now < _explicitUntil;
-            int joinLines = join && !string.IsNullOrEmpty(_join) ? PartyLines.JoinLines(_rows.Count) : 0;
+            var joinText = join && !string.IsNullOrEmpty(_join)
+                ? Ui.Wrap(_join, Visuals.GameFont ? JoinChars : 44).Take(PartyLines.JoinLines(_rows.Count)).ToList()
+                : null;
+            int joinLines = joinText == null ? 0 : joinText.Count;
             float h = PartyLines.PanelHeight(_rows.Count, joinLines);
             Ui.Centered(true);
             try
@@ -99,7 +102,7 @@ namespace RDR2Coop.Mod
                     y += 2f;
                     Ui.Box(X + Pad, y, W - 2f * Pad, 1f, SidePanel.RuleC);
                     y += 6f;
-                    foreach (var line in Ui.Wrap(_join, Visuals.GameFont ? JoinChars : 44).Take(joinLines))
+                    foreach (var line in joinText)
                     {
                         Ui.TextAt(line, X + Pad, y, 0.26f, SidePanel.Dim, Ui.BodyFont);
                         y += 16f;
