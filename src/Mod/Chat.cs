@@ -73,7 +73,7 @@ namespace RDR2Coop.Mod
             if (!_typing && (lines.Count == 0 || menuOpen)) return;   // the side panel has the left edge: chat waits under it
             var panel = new List<(string, Color)>
             {
-                (_typing ? "Chat to everyone: type, then Enter (Esc cancels)" : $"Chat   ({Key} to talk)", Color.FromArgb(255, 200, 40, 40))
+                (_typing ? "Chat to everyone: type, then Enter (Esc cancels)" : $"Chat   ({PadInput.Label(Key.ToString(), "menu > Chat")} to talk)", Color.FromArgb(255, 200, 40, 40))
             };
             panel.AddRange(lines.Select(l => (l, Color.White)));
             Ui.Panel(panel, 640f, y: _typing ? TypingTop : Top);

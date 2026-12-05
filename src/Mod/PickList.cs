@@ -78,7 +78,7 @@ namespace RDR2Coop.Mod
             try
             {
                 SidePanel.Header(p._title.Length <= 18 ? p._title : "Co-op");
-                SidePanel.Status(left > 0 ? $"Please read: Enter in {left} s" : PadInput.Label("Up/Down pick, Enter choose, Esc close", "D-pad picks, A chooses, B closes"));
+                SidePanel.Status(left > 0 ? PadInput.Label($"Please read: Enter in {left} s", $"Please read: A in {left} s") : PadInput.Label("Up/Down pick, Enter choose, Esc close", "D-pad picks, A chooses, B closes"));
                 if (p._title.Length > 18) SidePanel.Note(p._title);   // a question too long for the plaque
                 var (first, last) = SidePanel.BeginList(p._selected, p._rows.Count);
                 for (int i = first; i < last; i++)

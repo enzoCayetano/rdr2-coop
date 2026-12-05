@@ -287,7 +287,7 @@ namespace RDR2Coop.Mod
 #if !NET48
             ServerBrowser.Extras.Add(new MenuExtra(() => _hostWorld?.InHostStory == true ? null : _updater?.RollbackLabel, () => { if (_hostWorld?.InHostStory != true) { if (_browser.IsOpen) _browser.Toggle(); _updater?.Rollback(); } }, MenuExtra.More, () => _updater?.RollbackHelp));
 #endif
-            ServerBrowser.Extras.Add(new MenuExtra(() => _logs?.MenuLabel, () => _logs?.Toggle(), MenuExtra.More, () => "Sends your co-op logs to the developer so bugs get found and fixed sooner. Addresses and folders are removed first. Enter switches it on or off."));
+            ServerBrowser.Extras.Add(new MenuExtra(() => _logs?.MenuLabel, () => _logs?.Toggle(), MenuExtra.More, () => "Sends your co-op logs to the developer so bugs get found and fixed sooner. Addresses and folders are removed first. " + PadInput.Label("Enter", "A") + " switches it on or off."));
             ServerBrowser.Extras.Add(new MenuExtra(() => "Save logs to the Desktop", SaveLogs, MenuExtra.More, () => "Puts the co-op logs in a zip on your Desktop, to attach when you report a problem (github.com/enzoCayetano/rdr2-coop/issues). Addresses and folders are removed first; your settings and password aren't included."));
             Contests.Register("race", () => new Race(), Races.Setup, Races.View);
             Contests.Register("hunting", () => new Hunting(), Hunts.Setup, Hunts.View);
@@ -881,10 +881,12 @@ namespace RDR2Coop.Mod
             if (_travelPending) { _travelPending = false; TravelTo(_travelTo, _travelName); }
             if (_roomByName != null) JoinRoomByName();
             long now = _clock.ElapsedMilliseconds;
-            // A pad press becomes the key it stands for, so the menu, its lists and the Y/N questions need no mapping.
-            _pad.Tick(CurrentPadContext(), now, k => OnKeyDown(this, new KeyEventArgs(k)), () => { if (!_browser.IsOpen) _browser.Toggle(); });
             long gap = _lastTickMs == 0 ? 0 : now - _lastTickMs;
             _lastTickMs = now;
+            // A pad press becomes the key it stands for, so the menu, its lists and the Y/N questions need no mapping.
+            // A throwing handler is one frame's error, not the rest of the tick's.
+            try { _pad.Tick(CurrentPadContext(), now, k => OnKeyDown(this, new KeyEventArgs(k)), () => { if (!_browser.IsOpen) _browser.Toggle(); }); }
+            catch (Exception ex) when (ex.GetType().Name != "ScriptAbortedException") { TickFailed(ex); }
             if (gap > 2000)
             {
                 // The gap was ours (pause menu, alt-tab, loading): the receiver dropped the partners'
@@ -1455,7 +1457,7 @@ namespace RDR2Coop.Mod
             if (downed != 0 && now - _lastRevivePrompt > 2000)
             {
                 _lastRevivePrompt = now;
-                Say($"Co-op: press {_reviveKey} to revive {_link.NameOf(downed)}", true);
+                Say("Co-op: " + PadInput.Label($"press {_reviveKey} to revive {_link.NameOf(downed)}", $"open the co-op menu and pick Revive to help {_link.NameOf(downed)}"), true);
             }
             Trace("tick: party list");
             if (!_party.Blacked)
@@ -1944,6 +1946,7 @@ namespace RDR2Coop.Mod
         // To the nearest other player we can see (the teleport key, and the co-op menu's Teleport row).
         void TeleportToPartner()
         {
+            if (Activities.Busy) { Say("Co-op: finish what you're doing first"); return; }
             var me = Game.Player.Character;
             if (me == null || !me.Exists()) return;
             var target = _remotes.Values.Where(r => r.Puppet != null && r.Puppet.Exists)
