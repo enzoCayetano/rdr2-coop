@@ -35,7 +35,8 @@ namespace RDR2Coop.Mod
         bool _unmasked;                 // the last look went from masked to unmasked; the tick handles it
         bool _masksOff;                 // the tick has already forgotten everything for this masks-off stretch
         float _lawDist = float.PositiveInfinity;
-        long _lastLookMs = -60000, _lastNullLogMs = -60000, _lastLawMs = -60000, _lastDescLogMs = -60000, _lastDescCheckMs = -60000;
+        int _bountySeen = -1;           // the bounty we last saw (-1: not read yet), so a masked crime can be put back
+        long _lastLookMs = -60000, _lastNullLogMs = -60000, _lastLawMs = -60000, _lastDescLogMs = -60000, _lastDescCheckMs = -60000, _lastMaskedLogMs = -60000;
 
         // The tick and the notice read the live descriptions; expired ones are dropped first.
         internal IReadOnlyList<Booking> Bookings(long now)
@@ -112,6 +113,7 @@ namespace RDR2Coop.Mod
             _unmasked = false;
             _lawDist = float.PositiveInfinity;
             _suspicion.Step(0, float.NaN);
+            _bountySeen = LAW.GET_BOUNTY(PLAYER.PLAYER_ID());
             _lastLookMs = _lastNullLogMs = _lastLawMs = _lastDescLogMs = _lastDescCheckMs = -60000;
         }
 
@@ -152,7 +154,23 @@ namespace RDR2Coop.Mod
                 _lawDist = NearestLawman(ped);
             }
             int player = PLAYER.PLAYER_ID();
-            bool wanted = LAW.GET_BOUNTY(player) > 0;   // a bounty is what makes the law hunt you
+            int bounty = LAW.GET_BOUNTY(player);
+            if (_bountySeen < 0) _bountySeen = bounty;   // a bounty already there at startup is not a masked rise
+            // Solo, our own game books the crime: put a rise back and keep the description,
+            // as a partner's LawNotice would have.
+            if (masked && bounty > _bountySeen)
+            {
+                LAW.SET_BOUNTY(player, _bountySeen);
+                if (now - _lastMaskedLogMs >= 1000)
+                {
+                    _lastMaskedLogMs = now;
+                    CoopScript.Log($"law: masked crime: bounty cleared ({bounty} -> {_bountySeen}), booked as an unknown suspect");
+                }
+                Booked(now, Describe(ped), 0, CoopScript.ToNet(Peds.Position(ped)));
+                bounty = LAW.GET_BOUNTY(player);
+            }
+            _bountySeen = bounty;   // a legitimate decrease (paying it off) is the new baseline
+            bool wanted = bounty > 0;   // a bounty is what makes the law hunt you
             if (MaskSuspicion.ShouldStart(masked, wanted, _lawDist, 0))
             {
                 if (_suspicion.Step(now, _lawDist) && _suspicion.Line != null) Say(_suspicion.Line);
@@ -169,7 +187,8 @@ namespace RDR2Coop.Mod
             bool said = false;
             foreach (var b in Bookings(now))
             {
-                if (b.GivenAway || !b.Seen.Masked) continue;   // already known, or the bounty was ours from the start
+                // A crime with no hash (a solo masked rise booked here) has nothing to re-report.
+                if (b.GivenAway || !b.Seen.Masked || b.Crime == 0) continue;
                 // The booking is a witness's report: unmasking within 50 m and 60 s at that scene is that witness seeing it.
                 if (!GivesAway(at.DistanceTo(CoopScript.ToGame(b.At)), now - b.AtMs, true)) continue;
                 b.GivenAway = true;
