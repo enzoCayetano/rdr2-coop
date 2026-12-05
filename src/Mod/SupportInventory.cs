@@ -65,6 +65,10 @@ namespace RDR2Coop.Mod
             else WEAPON._ADD_AMMO_TO_PED_BY_TYPE(ped, ammo, delta, AddReasonDefault);
         }
 
+        /// <summary>For the cheats: one tonic, or rounds, with no wire transfer on either side.</summary>
+        internal static void GiveTonic() => AddTonic();
+        internal static void GiveRounds(int n) => AdjustAmmo(PLAYER.PLAYER_PED_ID(), Ammo, n);
+
         static unsafe void AddTonic()
         {
             uint slot = MISC.GET_HASH_KEY("SLOTID_SATCHEL");

@@ -29,6 +29,8 @@ namespace RDR2Coop.Mod
                 () => { int n = Cheats.RemoveSpawned(); Say($"Cheats: removed {n} spawned"); }, CheatRules.Tab));
             ServerBrowser.Extras.Add(new MenuExtra(() => allowed() ? "Clear the area around you" : null,
                 () => { Cheats.ClearArea(50f); Say("Cheats: cleared the area around you"); }, CheatRules.Tab));
+            ServerBrowser.Extras.Add(new MenuExtra(() => allowed() ? "Give items..." : null,
+                () => Pick("Give items", CheatRules.Items.Select(i => (i.Label, (Action)(() => { Cheats.GiveItem(i.Key); Say("Cheats: gave " + i.Label); }))).ToList()), CheatRules.Tab));
             foreach (int cents in CheatRules.CashSteps)
             {
                 int step = cents;

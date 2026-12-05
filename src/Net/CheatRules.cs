@@ -21,6 +21,9 @@ namespace RDR2Coop.Net
         /// <summary>The cash steps as cents, as the game and Money keep it; each fits one Money.Give.</summary>
         public static readonly int[] CashSteps = { 100_00, 1_000_00 };
 
+        /// <summary>What the Give items row can add, by key: only things the mod already gives (SupportInventory).</summary>
+        public static readonly (string Key, string Label)[] Items = { ("TONIC", "A tonic (satchel)"), ("AMMO", "200 revolver rounds") };
+
         /// <summary>A thing the Spawn row can make: one ped of a kind, or one vehicle.</summary>
         public sealed class SpawnPreset
         {

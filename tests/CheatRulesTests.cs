@@ -19,5 +19,6 @@ static class CheatRulesTests
         check(CheatRules.Spawns.All(s => s.Model.Length > 0 && s.Label.Length > 0), "every preset is labelled and has a model");
         check(CheatRules.Spawns.Count(s => s.Vehicle) >= 2 && CheatRules.Spawns.Count(s => !s.Vehicle) >= 4, "peds and vehicles");
         check(!CheatRules.CanSpawn(40, 1) && CheatRules.CanSpawn(37, 3) && !CheatRules.CanSpawn(38, 3), "the cap is 40");
+        check(CheatRules.Items.Length >= 2 && CheatRules.Items.All(i => i.Key.Length > 0 && i.Label.Length > 0), "the item list");
     }
 }

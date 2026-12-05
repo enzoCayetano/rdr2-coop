@@ -58,6 +58,13 @@ namespace RDR2Coop.Mod
 
         public static void SetHour(int hour) => CLOCK.SET_CLOCK_TIME(Math.Max(0, Math.Min(hour, 23)), 0, 0);
 
+        /// <summary>One of CheatRules.Items: a tonic into the satchel, or rounds for the revolver.</summary>
+        public static void GiveItem(string key)
+        {
+            if (key == "TONIC") SupportInventory.GiveTonic();
+            else if (key == "AMMO") SupportInventory.GiveRounds(200);
+        }
+
         public static void SetWeather(string weather) => MISC.SET_WEATHER_TYPE(HashOf(weather), true, true, false, 0f, false);
 
         public static void ClearArea(float radius)
