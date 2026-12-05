@@ -3,7 +3,7 @@
 For enRage 0.9.7.1 (Nexus mod 10967). Needs RDR2 Co-op; host only. For enRage 0.9.6, use patch 0.5.0;
 for 0.9.5.2, patch 0.4.3; for 0.9.5.1, patch 0.4.1.
 
-## 0.6.0 (5 Dec 2026) - for enRage 0.9.7.1; needs RDR2 Co-op 0.10.0-beta.11 or newer
+## 0.6.0 (5 Dec 2026) - for enRage 0.9.7.1; needs RDR2 Co-op 0.10.0-beta.12 or newer
 - Works with enRage 0.9.7.1 (Background file saving, PDOR support, Brazilian Portuguese, the
   combat and town fixes). Everything patch 0.5.0 did for 0.9.6 is carried over: your partners'
   kills and damage count as yours, grudges are per player, news and grudge notices reach the

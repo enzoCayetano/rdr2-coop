@@ -207,20 +207,7 @@ namespace RDR2Coop.Mod
             CoopScript.Log($"test bridge: vehicle {name} -> {veh}");
         }
 
-        static void Heal()
-        {
-            var me = Game.Player.Character;
-            if (me == null || !me.Exists()) return;
-            int ped = me.Handle;
-            int player = PLAYER.PLAYER_ID();
-            ENTITY.SET_ENTITY_HEALTH(ped, Math.Max(1, me.MaxHealth), 0);
-            ATTRIBUTE._SET_ATTRIBUTE_CORE_VALUE(ped, 0, 100);   // Health core
-            ATTRIBUTE._SET_ATTRIBUTE_CORE_VALUE(ped, 1, 100);   // Stamina core
-            ATTRIBUTE._SET_ATTRIBUTE_CORE_VALUE(ped, 2, 100);   // Dead Eye core
-            PLAYER.RESTORE_PLAYER_STAMINA(player, 100f);
-            PLAYER._SPECIAL_ABILITY_RESTORE_OUTER_RING(player, 100f);
-            CoopScript.Log("test bridge: healed player");
-        }
+        static void Heal() => Cheats.Heal();
 
         static string FormatStatus(Snapshot s, bool developer = false)
         {
