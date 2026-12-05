@@ -1470,6 +1470,7 @@ namespace RDR2Coop.Mod
                 && !CAM.IS_SCREEN_FADED_OUT() && !CAM.IS_SCREEN_FADING_OUT() && !CAM.IS_SCREEN_FADING_IN()
                 && !_party.Blacked && !TableGames.Busy && !_browser.IsOpen && !PickList.IsOpen;
             _cards.Draw(cardFree, now);
+            if (_down.IsDown && !me.IsDead && cardFree) DrawDowned(me, now);
             Trace("tick: end");
         }
 
@@ -1499,6 +1500,29 @@ namespace RDR2Coop.Mod
         // A downed stand-in can roll or settle locally while its player is stationary.
         byte DownedNear() => _localState.HasValue
             ? SupportRules.NearestDown(_localState.Value, _remotes.Keys, PossePeer) : (byte)0;
+
+        // The downed panel (src/Net/DownedPanel.cs): the time left, how far the nearest partner is, and a revive.
+        void DrawDowned(Ped me, long now)
+        {
+            bool reviving = _support.Phase == "receiving";
+            byte nearestId = 0;
+            float nearestM = float.MaxValue;
+            var here = ToNet(me.Position);
+            foreach (var e in _link.Roster)
+            {
+                if (e.Id == _link.MyId) continue;
+                var peer = PossePeer(e.Id);
+                if (!peer.HasValue || (peer.Value.Flags & (StateFlags.Downed | StateFlags.Dead)) != 0) continue;
+                float m = Vec3.Distance(here, peer.Value.Position);
+                if (m < nearestM) { nearestM = m; nearestId = e.Id; }
+            }
+            DownedScreen.Draw(DownedPanel.From(
+                _down.BleedLeftMs(now), DownState.BleedOutMs, _down.CalmLeftMs(now),
+                reviving ? _link.NameOf(_support.PartnerId) : null,
+                reviving ? _support.ElapsedMs : 0,
+                nearestId == 0 ? null : _link.NameOf(nearestId), nearestM,
+                _spectate.CanWatch ? _spectate.Key.ToString() : null));
+        }
 
         Puppet RemotePuppet(byte id) => _remotes.TryGetValue(id, out var r) ? r.Puppet : null;
 

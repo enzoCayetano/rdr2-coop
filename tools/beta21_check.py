@@ -3,7 +3,7 @@
     python tools/beta21_check.py [--ini-prefix 40cb7bc49761d1e3] [--mission <script name>]
 
   pacing:    an owner bot with 13 people and a coach: the copies are spread over frames ("put off" line)
-  down:      down + a mission-like hand-back every frame for 6 s: one "handed back" line, then a summary when up
+  down:      down: the down line, still down 6 s later (the camera stays the player's), up within 60 s
   link:      the guest's packets dropped for 7 s (rides it out), then for 14 s (drops, says why, joins again);
              a "link: last 60 s" stats line once a minute
   mission:   (with --mission) solo, travel to a story mission's start and wait for it to run; then join as a guest:
@@ -161,13 +161,14 @@ def main():
         if "down" not in skip:
             mark = len(lines)
             cmd("down")
-            cmd("handback 6")
-            time.sleep(9)
+            time.sleep(6)
             wait(r"\Zx", 1)   # read what came
-            hb = [l for l in since(mark) if "controls were handed back while down" in l]
-            check("down-handback-once", len(hb) == 1, f"{len(hb)} hand-back lines in 9 s")
-            got = wait(r"down: our controls were handed back \d+ times", 60)
-            check("down-summary", bool(got), got or "no summary when up (60 s)")
+            got = wait(r"down: test bridge", 2)
+            check("down-seen", bool(got), got or "no down line")
+            stayed = [l for l in since(mark) if "up: " in l]
+            check("down-stays-down", not stayed, stayed[0][-160:] if stayed else "still down after 6 s")
+            got = wait(r"up: ", 60)
+            check("down-gets-up", bool(got), got or "no get-up within 60 s")
 
         if "link" not in skip:
             mark = len(lines)

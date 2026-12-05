@@ -35,6 +35,8 @@ namespace RDR2Coop.Mod
         List<(string text, Color color)> _line;
 
         bool Watching => _cam != 0;
+        /// <summary>A partner is near enough to watch and we aren't watching yet (the downed panel's hint).</summary>
+        public bool CanWatch { get; private set; }
 
         public bool OnKey(Keys key)
         {
@@ -51,7 +53,7 @@ namespace RDR2Coop.Mod
         public void Tick(bool downOrDead, ServerLink link, Func<byte, int> puppetOf, long now)
         {
             _can = Extras.Spectate && downOrDead && !MissionProbe.InMissionScene && !MissionProbe.StoryMission && !Activities.Busy;
-            if (!_can) { _next = _stop = false; MenuLabel = null; Stop(); return; }
+            if (!_can) { _next = _stop = false; MenuLabel = null; CanWatch = false; Stop(); return; }
             if (Watching) foreach (uint input in Pause) PAD.DISABLE_CONTROL_ACTION(0, input, false);   // this frame too when Esc stops it
             if (_stop) { _stop = false; Stop(); }
             if (_next) { _next = false; Switch(link, puppetOf); }
@@ -64,8 +66,10 @@ namespace RDR2Coop.Mod
                     if (ped == 0) { Feed.Say($"Co-op: {_whoName} is out of sight"); Stop(); }
                     else if (ped != _ped) Watch(ped);   // their stand-in was made again (another model)
                 }
-                byte id = Watching ? _who : Pick(link, puppetOf, out _);
+                bool near = Watching;
+                byte id = Watching ? _who : Pick(link, puppetOf, out near);
                 MenuLabel = id == 0 ? null : (Watching ? "Stop watching " : "Watch ") + link.NameOf(id);
+                CanWatch = !Watching && near;
             }
             if (Watching && !HUD.IS_PAUSE_MENU_ACTIVE() && !CAM.IS_SCREEN_FADED_OUT()) Ui.Panel(_line, _width, 652f - _width / 2f, 16f);   // centred on 640
         }

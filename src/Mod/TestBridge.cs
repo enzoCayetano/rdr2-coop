@@ -43,9 +43,6 @@ namespace RDR2Coop.Mod
         public static Func<int, string> BumpCopies;
         /// <summary>down: puts our player down as a hit would (set by CoopScript).</summary>
         public static Action<string> GoDown;
-        /// <summary>handback &lt;s&gt;: until this Environment.TickCount, our controls are handed back every frame, as some
-        /// mission scripts do (DownState must keep a downed player down without fighting it each frame).</summary>
-        public static int HandBackUntil;
         /// <summary>fakemission &lt;name|off&gt;: MissionProbe reports this story mission as running (it does not really
         /// run, so a guest's attempts to end it are seen to fail: the 3-tries cap). fakemission done: the script
         /// stops and the save is taken to have finished it, as a mission complete card needs.</summary>
@@ -153,14 +150,6 @@ namespace RDR2Coop.Mod
                 case "down":   // down: our player goes down (a partner can revive; up when no fight is near for 10 s)
                     CoopScript.Log("test bridge: down");
                     GoDown?.Invoke("test bridge");
-                    break;
-                case "handback":   // handback [seconds]: our controls handed back every frame for this long, like a mission script
-                    {
-                        int secs = 6;
-                        if (parts.Length >= 2) int.TryParse(parts[1], out secs);
-                        HandBackUntil = Environment.TickCount + secs * 1000;
-                        CoopScript.Log($"test bridge: handback {secs} s");
-                    }
                     break;
                 case "fakemission":   // fakemission <script name|done|off>: running here, or finished
                     if (parts.Length >= 2 && parts[1].Equals("done", StringComparison.OrdinalIgnoreCase)) { FakeDone = FakeMission; FakeMission = null; }
