@@ -113,6 +113,7 @@ namespace RDR2Coop.Mod
         readonly MissionProbe _missionProbe = new MissionProbe();
         MissionRecorder _missionRec;   // beta logs on: the memory of game scripts that start while we play, for mapping them (Net/MissionTape.cs)
         readonly MissionBlock _missionBlock = new MissionBlock();
+        readonly OwnMissionHold _ownMissionHold = new OwnMissionHold();
         readonly MissionAssist _assist = new MissionAssist();
         readonly MissionLeash _leash = new MissionLeash();   // in a story mission, movement away from the host is cut
         readonly ReadyUp _ready = new ReadyUp();   // "are you coming?" before the host's mission
@@ -642,6 +643,8 @@ namespace RDR2Coop.Mod
         {
             PickList.Close();
             _missionBlock.Restore();
+            _ownMissionHold.Reset();
+            HostMove.Held = false;
             _party.Leave();
             _companions.Clear();
             _posse.Clear();
@@ -1790,6 +1793,10 @@ namespace RDR2Coop.Mod
         {
             bool guest = _link != null && _link.State == LinkState.Connected && !_link.IAmHost && !Sync.OwnMissionsAsGuest;
             string running = guest ? _missionProbe.Running : null;
+            bool heldBefore = _ownMissionHold.Held;
+            if (guest) _ownMissionHold.Update(running != null, now); else _ownMissionHold.Reset();
+            HostMove.Held = _ownMissionHold.Held;
+            if (HostMove.Held != heldBefore) Log(HostMove.Held ? "own missions: moves to the host held until ours has ended" : "own missions: moves to the host free again");
             if (!guest) _ownMissionEnded.Clear();
             if (running == null) { _ownMissionWarned = null; _ownMissionSeenMs = -1; return; }
             if (running != _ownMissionWarned)
@@ -1814,7 +1821,7 @@ namespace RDR2Coop.Mod
             if (now - _ownMissionSaid < 30000) return;
             if (_ownMissionSaid < 0) Log($"own missions: {running} keeps starting again here: left running");
             _ownMissionSaid = now;
-            Say($"Co-op: your own save keeps starting its story mission ({running}), so its people may appear on top of {_link.NameOf(_link.HostId)}'s. Rejoin after saving outside a mission.");
+            Say($"Co-op: your own save keeps starting its story mission ({running}), so you can't be brought to {_link.NameOf(_link.HostId)}. Load a save outside a mission, then rejoin.");
         }
 
         // The weapon in our hand (unarmed, or one in a holster, counts as none).
@@ -1930,6 +1937,8 @@ namespace RDR2Coop.Mod
             }
             else if (e.KeyCode == _teleportKey)
             {
+                if (HostMove.Busy) return;
+                if (HostMove.Held) { Say("Co-op: wait for your own mission to end first"); return; }
                 // To the nearest other player we can see.
                 var me = Game.Player.Character;
                 if (me == null || !me.Exists()) return;
@@ -1964,6 +1973,8 @@ namespace RDR2Coop.Mod
             _testBridge.Close();
             _hostWorld?.OnAbort();   // never leave the player frozen behind a restore's black screen
             HostMove.Abort();        // nor behind a move to the host that was landing
+            _ownMissionHold.Reset(); // a guest joining next starts with free moves
+            HostMove.Held = false;
             DevStop();   // the dev bridge lets go of its port: the reloaded mod listens on it again
             PickList.Close();
             EntityScan.Release();

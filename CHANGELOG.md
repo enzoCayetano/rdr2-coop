@@ -4,6 +4,12 @@ Servers and players must run the same protocol version; when it changes, update
 the server's relay.py together with the mod.
 
 ## Unreleased
+- Joining a partner mid-mission is safe again: a guest whose own save is in a story mission (a chapter 1 save,
+  or one saved mid-mission) is not moved until that mission has ended, so being brought to the host can't fail
+  them for leaving it. F9 waits too, and a guest whose mission keeps starting again is told to rejoin from a
+  save outside one. Every move to the host (the party fetch, after a cutscene, the story restore) now waits for
+  the ground there to load before the guest stands: 2 s to give up once collision has loaded with no clear
+  floor, 10 s at most. Unit tests are in `tests/`; not yet checked with two players.
 - The F10 panel (one press) is the co-op menu's own panel now: its ink edge, header plaque, title and body
   fonts. It shows each partner's health and distance, and a host's join addresses under a rule, so the
   status note no longer has to carry them (the full status goes to the log).

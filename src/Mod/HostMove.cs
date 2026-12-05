@@ -39,6 +39,7 @@ namespace RDR2Coop.Mod
             int mover = RideDouble.Mover(me);
             if (LandingSpot.Land(mover, hostAt, host.Heading, slot, "party"))   // the ground is there already: no wait
             {
+                CAM.DO_SCREEN_FADE_IN(800);
                 if (!string.IsNullOrEmpty(note)) CoopScript.Say(note);
                 return;
             }
