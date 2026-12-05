@@ -317,8 +317,11 @@ namespace RDR2Coop.Mod
             }
         }
 
+        // The friendly guess only guards a story mission's people. Outside one, whoever you point at is fair game:
+        // a lawman or a stranger is your call, not the mod's.
         bool MayTarget(int ped) =>
-            BodyguardRules.MayTarget(MissionRoles.Side(ped), OwnedWorld.MissionAlly(ped, PLAYER.PLAYER_PED_ID(), PED.IS_PED_IN_COMBAT(ped, PLAYER.PLAYER_PED_ID()), out _));
+            BodyguardRules.MayTarget(MissionRoles.Side(ped), MissionProbe.StoryMission
+                && OwnedWorld.MissionAlly(ped, PLAYER.PLAYER_PED_ID(), PED.IS_PED_IN_COMBAT(ped, PLAYER.PLAYER_PED_ID()), out _));
 
         void Order(BodyguardOrder order)
         {
