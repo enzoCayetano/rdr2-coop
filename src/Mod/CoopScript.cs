@@ -1515,13 +1515,13 @@ namespace RDR2Coop.Mod
             _spectate.Tick(_down.IsDown || me.IsDead, _link, id => _remotes.TryGetValue(id, out var sr) && sr.Puppet != null && sr.Puppet.Exists ? sr.Puppet.Handle : 0, now);
             var downed = DownedNear();
             bool revivePrompt = PadInput.InUse && !NativePrompt.Broken && downed != 0 && !_down.IsDown && !me.IsDead
-                                && !HudHidden();
+                                && _support.Phase == "idle" && !HudHidden();   // hidden while our own revive plays out
             if (revivePrompt)
             {
                 if (_revivePrompt.Show($"Revive {_link.NameOf(downed)}")) HandleSupportInteraction();
             }
             else _revivePrompt.Hide();
-            if (downed != 0 && !revivePrompt && now - _lastRevivePrompt > 2000)
+            if (downed != 0 && !revivePrompt && _support.Phase == "idle" && now - _lastRevivePrompt > 2000)
             {
                 _lastRevivePrompt = now;
                 Say("Co-op: " + PadInput.Label($"press {_reviveKey} to revive {_link.NameOf(downed)}", $"open the co-op menu and pick Revive to help {_link.NameOf(downed)}"), true);
