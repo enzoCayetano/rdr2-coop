@@ -384,9 +384,9 @@ namespace RDR2Coop.Mod
                     SidePanel.Details(title, body);
                 }
 
-                var keys = new List<(string what, string key)> { ("Select", "ENTER") };
-                if (Tabs[_tab] == Games) { keys.Add(("Find a game", "F")); keys.Add(("Look again", "R")); }
-                keys.Add(("Close", _closeKey.ToString()));
+                var keys = new List<(string what, string key)> { ("Select", PadInput.Label("ENTER", "A")) };
+                if (Tabs[_tab] == Games) { keys.Add(("Find a game", PadInput.Label("F", "X"))); keys.Add(("Look again", PadInput.Label("R", "Y"))); }
+                keys.Add(("Close", PadInput.Label(_closeKey.ToString(), "B")));
                 SidePanel.Footer(keys, BuildInfo.Version + " - enzoCayetano fork");
             }
             finally { SidePanel.End(); }

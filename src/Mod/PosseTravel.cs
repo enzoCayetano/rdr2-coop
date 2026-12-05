@@ -76,7 +76,7 @@ namespace RDR2Coop.Mod
             if (_vote.Asking && now >= _nextQuestion)
             {
                 _nextQuestion = now + 3000;
-                CoopScript.Say("Ready to " + _vote.Question + "?  Y / N");
+                CoopScript.Say("Ready to " + _vote.Question + "?  " + PadInput.Label("Y / N", "hold Up / Down"));
             }
             var plan = _vote.TakeTransition();
             if (plan == null || Unavailable(blocked)) return;

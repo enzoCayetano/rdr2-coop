@@ -261,6 +261,12 @@ namespace RDR2Coop.Mod
                                          () => _party.Toggle(_link), _browserKey != Keys.None ? _browserKey : _statusKey,
                                          () => _updater?.MenuLabel, () => { if (_updater?.IsInstalled == true && _browser.IsOpen) _browser.Toggle(); _updater?.Begin(); });
             _spectate.Key = _teleportKey; ServerBrowser.Extras.Add(new MenuExtra(() => _spectate.MenuLabel, () => _spectate.MenuAct(), help: () => "Watch a partner through their camera while you're down or dead."));
+            ServerBrowser.Extras.Add(new MenuExtra(() => _link != null && _link.State == LinkState.Connected ? "Revive / give supplies" : null,
+                () => HandleSupportInteraction(), help: () => "Help a downed partner next to you; next to a healthy one, give a tonic or six rounds."));
+            ServerBrowser.Extras.Add(new MenuExtra(() => _link != null && _link.State == LinkState.Connected ? "Teleport to partner" : null,
+                () => TeleportToPartner(), help: () => "Move to the nearest partner you can see."));
+            ServerBrowser.Extras.Add(new MenuExtra(() => _link != null && _link.State == LinkState.Connected && Extras.Chat ? "Chat" : null,
+                () => _chat.Open(_link, _clock.ElapsedMilliseconds), help: () => "Opens the game's keyboard; what you type goes to everyone in the session."));
             ServerBrowser.Extras.Add(new MenuExtra(() => _link?.IAmHost == true && _link.Roster.Count > 1 ? "Rest with the posse" : null,
                 () => _posseTravel.Begin(_link, true, TravelBlocked, _clock.ElapsedMilliseconds), help: () => "Ask everyone to rest until morning."));
             ServerBrowser.Extras.Add(new MenuExtra(() => _link?.IAmHost == true && _link.Roster.Count > 1 ? "Fast travel with the posse" : null,
@@ -1883,9 +1889,9 @@ namespace RDR2Coop.Mod
                 // The panel shows who's here and how friends join; the note stays short so nothing on screen is cut.
                 Log((_byNameNote != null ? _byNameNote + " | " : "") + $"Co-op {BuildInfo.Version}: {_link.State} | players: {players} | this area: {area} | NPC copies: {_mirror.Count} | {_party.Status}" +
                     (_builtIn != null ? " | " + _builtIn.Status + (join is string fj ? " | " + fj : "") : "") + (_updater?.StatusNote is string us ? " | " + us : "") +
-                    (_browserKey == Keys.None ? $" | {_statusKey} again: server browser" : "") + (_logs?.Status(_clock.ElapsedMilliseconds) is string ls ? " | " + ls : ""));
+                    (_browserKey == Keys.None ? PadInput.Label($" | {_statusKey} again: server browser", " | both sticks again: server browser") : "") + (_logs?.Status(_clock.ElapsedMilliseconds) is string ls ? " | " + ls : ""));
                 if (_byNameNote != null) Say(_byNameNote);
-                Say($"Co-op {BuildInfo.Version}: {_link.State}" + (_browserKey == Keys.None ? $" | {_statusKey} again: co-op menu" : ""));
+                Say($"Co-op {BuildInfo.Version}: {_link.State}" + (_browserKey == Keys.None ? PadInput.Label($" | {_statusKey} again: co-op menu", " | both sticks again: co-op menu") : ""));
                 // The panel can't show the address when it's off or the link is down: each becomes its own note instead.
                 if (join != null && (!Extras.PartyList || _link.State != LinkState.Connected))
                     foreach (var part in join.Split(new[] { " or " }, StringSplitOptions.None)) Say(part);
@@ -1932,18 +1938,20 @@ namespace RDR2Coop.Mod
                 Say("Co-op: spawned a train");
                 Log("spawned a test train");
             }
-            else if (e.KeyCode == _teleportKey)
-            {
-                // To the nearest other player we can see.
-                var me = Game.Player.Character;
-                if (me == null || !me.Exists()) return;
-                var target = _remotes.Values.Where(r => r.Puppet != null && r.Puppet.Exists)
-                    .OrderBy(r => r.Puppet.Position.DistanceTo(me.Position)).FirstOrDefault();
-                if (target == null) { Say("Co-op: nobody close enough to teleport to"); return; }
-                int mover = RideDouble.Mover(me);
-                if (!LandingSpot.Land(mover, target.Puppet.Position, ENTITY.GET_ENTITY_HEADING(target.Puppet.Handle), 0, "teleport key"))
-                    ENTITY.SET_ENTITY_COORDS(mover, target.Puppet.Position + new Vector3(1.5f, 1.5f, 0f), false, false, false, false);
-            }
+            else if (e.KeyCode == _teleportKey) TeleportToPartner();
+        }
+
+        // To the nearest other player we can see (the teleport key, and the co-op menu's Teleport row).
+        void TeleportToPartner()
+        {
+            var me = Game.Player.Character;
+            if (me == null || !me.Exists()) return;
+            var target = _remotes.Values.Where(r => r.Puppet != null && r.Puppet.Exists)
+                .OrderBy(r => r.Puppet.Position.DistanceTo(me.Position)).FirstOrDefault();
+            if (target == null) { Say("Co-op: nobody close enough to teleport to"); return; }
+            int mover = RideDouble.Mover(me);
+            if (!LandingSpot.Land(mover, target.Puppet.Position, ENTITY.GET_ENTITY_HEADING(target.Puppet.Handle), 0, "teleport key"))
+                ENTITY.SET_ENTITY_COORDS(mover, target.Puppet.Position + new Vector3(1.5f, 1.5f, 0f), false, false, false, false);
         }
 
         void SetAppearAs(string model)

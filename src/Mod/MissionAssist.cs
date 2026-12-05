@@ -82,7 +82,7 @@ namespace RDR2Coop.Mod
             if (now - _lastSay > 2500)
             {
                 _lastSay = now;
-                Say($"Co-op: {link.NameOf(_askedBy)} is at one of your mission markers - press Y to join them", true);
+                Say($"Co-op: {link.NameOf(_askedBy)} is at one of your mission markers - " + PadInput.Label("press Y to join them", "hold D-pad Up to join them"), true);
             }
         }
 

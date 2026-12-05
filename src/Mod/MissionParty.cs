@@ -62,7 +62,7 @@ namespace RDR2Coop.Mod
         /// <summary>Y on the ready check: brought to the host without the question (as if accepted).</summary>
         public void BringToHost() { _forced = true; }
         public string Status => _mode == Mode.Hosting ? $"mission party on ({_members.Count} with you)"
-                              : _mode == Mode.Member ? (_prompt.Asking ? "asked to go to the host (Y/N)" : "in the host's mission party")
+                              : _mode == Mode.Member ? (_prompt.Asking ? PadInput.Label("asked to go to the host (Y/N)", "asked to go to the host (hold D-pad Up/Down)") : "in the host's mission party")
                               : _hostOff ? "mission party off" : "no mission party";
 
         // Host (co-op menu, F10 twice): switches the party off (nobody follows you) or back on.
@@ -267,7 +267,7 @@ namespace RDR2Coop.Mod
                 if (_prompt.Asking && now - _lastSay > 2500)   // keep the question on screen: other subtitles would replace it
                 {
                     _lastSay = now;
-                    Say($"Co-op: going to {link.NameOf(_host)} in {_prompt.SecondsLeft(now)} s - press N to stay here, Y to go now", true);
+                    Say($"Co-op: going to {link.NameOf(_host)} in {_prompt.SecondsLeft(now)} s - " + PadInput.Label("press N to stay here, Y to go now", "hold D-pad Down to stay, Up to go now"), true);
                 }
                 return;
             }

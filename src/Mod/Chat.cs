@@ -35,7 +35,14 @@ namespace RDR2Coop.Mod
         public bool OnKey(Keys key, ServerLink link, bool menuOpen, long now)
         {
             if (_typing) return true;
-            if (!Extras.Chat || key != Key || link.State != LinkState.Connected || menuOpen || MissionProbe.InMissionScene
+            if (!Extras.Chat || key != Key || menuOpen) return false;
+            return Open(link, now);
+        }
+
+        /// <summary>Opens the game's keyboard for a chat message (the co-op menu's Chat row, for a pad).</summary>
+        public bool Open(ServerLink link, long now)
+        {
+            if (!Extras.Chat || link.State != LinkState.Connected || MissionProbe.InMissionScene
                 || CAM.IS_SCREEN_FADED_OUT() || MISC.UPDATE_ONSCREEN_KEYBOARD() == 0) return false;   // 0: another keyboard is open
             if (now - _lastSent < 1000) { Feed.Say("Co-op: one chat message a second"); return true; }
             MISC.DISPLAY_ONSCREEN_KEYBOARD(KeyboardDefault, "", "", "", "", "", "", ChatLog.MaxChars + 1);   // + 1 like ScriptHookRDR2DotNet's GetUserInput

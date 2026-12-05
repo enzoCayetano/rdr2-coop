@@ -67,7 +67,7 @@ namespace RDR2Coop.Mod
             if (answer != null) link.SendNotice(link.HostId, NoticeKind.Ready, answer);
             if (!canAnswer || !_guest.Asking(now) || now - _lastSay < 2500) return;
             _lastSay = now;
-            Say($"Co-op: {link.NameOf(link.HostId)} is about to start a mission ({_guest.ReadyCount}/{_guest.Total} ready) - Y: ready, N: sit this one out ({_guest.SecondsLeft(now)} s)", true);
+            Say($"Co-op: {link.NameOf(link.HostId)} is about to start a mission ({_guest.ReadyCount}/{_guest.Total} ready) - " + PadInput.Label("Y: ready, N: sit this one out", "hold Up: ready, Down: sit this one out") + $" ({_guest.SecondsLeft(now)} s)", true);
         }
 
         public void OnNotice(byte from, string text, ServerLink link, MissionParty party, long now)
