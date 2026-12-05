@@ -4,6 +4,8 @@ Servers and players must run the same protocol version; when it changes, update
 the server's relay.py together with the mod.
 
 ## Unreleased
+
+## 0.10.0-beta.11 (beta, 5 Dec 2026) - protocol 14
 - Cheats tab in the F10 menu for the host (or solo): god mode, heal, wanted, clock, weather, spawns, cash, a tonic
   and revolver rounds. Guests see the effects; cash and items stay in the host's own save.
 
