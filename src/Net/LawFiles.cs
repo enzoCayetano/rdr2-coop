@@ -10,7 +10,7 @@ namespace RDR2Coop.Net
 {
     public static class LawFiles
     {
-        public const string None = "law:none";
+        const string None = "law:none";
 
         public static string Tag(IEnumerable<KeyValuePair<string, byte[]>> files)
         {
