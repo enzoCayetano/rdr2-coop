@@ -47,6 +47,10 @@ static class CombatImpactTests
         burst.Prune(2000);
         check(!burst.Priority(5, 2000), "normal corpse range resumes");
 
+        check(EntityState.OwnerHorseFlags(21, 21, 32) == EntityFlags.PlayerHorse
+              && EntityState.OwnerHorseFlags(32, 21, 32) == EntityFlags.Protected
+              && EntityState.OwnerHorseFlags(7, 21, 32) == EntityFlags.None, "only the last mount is the waiting horse; a separate active horse is protected");
+
         var buffer = new WorldBuffer(300);
         void State(uint number, int clock, bool dead, EntityAction action, uint model = 3, EntityFlags flags = EntityFlags.None)
         {
