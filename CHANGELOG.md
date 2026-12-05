@@ -4,6 +4,11 @@ Servers and players must run the same protocol version; when it changes, update
 the server's relay.py together with the mod.
 
 ## Unreleased
+- Name tags: partners' names use the game's own title face, the one its name cards use, with its marker over
+  the head. Honorable or dishonorable sits under the name from that player's own Arthur. Both are centred
+  on the person, the tag still shrinks with distance, and a downed partner gets the game's revive marker
+  (40 m for the whole tag, 100 m for the marker alone, 150 m while they're down). Hidden in story cutscenes,
+  on a black screen and under the mod's own menus.
 - Downed screen: going down shows a panel low on screen with the time left, how far the nearest partner is and
   the revive's progress, in place of a note that was cut off at 90 characters. You can look around while you're
   down, and the picture loses colour as you bleed out ([Visuals] DownedEffect=No keeps it normal).
@@ -64,10 +69,6 @@ the server's relay.py together with the mod.
 - Shared slow motion no longer includes the weapon wheel and satchel: a partner switching weapons never
   slows your game. Dead Eye is still shared. With both slow-motion settings off, the wheel's own
   slow-down comes back without restarting the game.
-- Name tags: partners' names use the game's own overhead markers over their heads, in the game's body
-  font with a shadow. A downed partner gets the game's revive marker, and the tag reaches further
-  (40 m for the whole tag, 100 m for the marker alone, 150 m while they're down). Hidden in story
-  cutscenes, on a black screen and under the mod's own menus.
 - Co-op notes: joins, gifts, downs and the like now go by as the game's own right-side notification.
   Questions and countdowns stay in the notes box so they can't scroll past unanswered
   ([Visuals] NativeUi=No brings the old box back for everything).

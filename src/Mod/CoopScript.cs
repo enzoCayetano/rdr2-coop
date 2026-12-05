@@ -1395,6 +1395,7 @@ namespace RDR2Coop.Mod
             else if (owner != myId && !TableGames.Busy) _enrage.DrawNames(owner, _mirror.HandleOf);
             if (Visuals.Names && !TableGames.Busy && !Cutscenes.Playing && !_party.Blacked)   // off the card game's view, cutscenes and the black waiting screen
                 NameTags.Draw(puppets, _link.NameOf, id => _remotes.TryGetValue(id, out var nr) && nr.HasLast && (nr.Last.Flags & StateFlags.Downed) != 0,
+                              id => _remotes.TryGetValue(id, out var hn) && hn.HasLast ? hn.Last.Honor : (byte)0,
                               me.Position, _browser.IsOpen || PickList.IsOpen);
             Trace("tick: waypoints");
             _waypoints.Tick(_link, now);
@@ -1750,6 +1751,7 @@ namespace RDR2Coop.Mod
             _ride.Fill(ref s);   // behind a partner on their horse: sent on foot, RidingWith set
             s.Weapon = WeaponInHand(me.Handle);
             s.Health = _partyList.Health(me.Handle, now);
+            s.Honor = HonorTag.Pack(MissionProbe.GInt(HonorTag.Global));   // the line under their name
             s.Pose |= Stance.Read(me.Handle, now);
             if (Sync.FriendlyFire) s.Pose |= PoseFlags.FriendlyFire;
             AimSender.Capture(ref s);

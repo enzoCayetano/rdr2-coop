@@ -1,7 +1,8 @@
-// Partners' names over their heads ([Visuals] Names): the game's own overhead marker and its body font, with a
-// shadow so a name reads over grass and sky alike. A downed partner gets the game's revive marker, and any
-// partner's tag reaches further while they're down (NameTag.Level). Not during story cutscenes, on a black screen,
-// while our own menu covers the screen, or past NameTag.Range.
+// Partners' names over their heads ([Visuals] Names): the game's own title face, the one its name cards use,
+// with a shadow so a name reads over grass and sky alike. Honorable or dishonorable sits under it from that
+// player's own Arthur. A downed partner gets the game's revive marker, and any partner's tag reaches further
+// while they're down (NameTag.Level). Not during story cutscenes, on a black screen, while our own menu covers
+// the screen, or past NameTag.Range.
 // The game's real player tags (HUD._CREATE_MP_GAMER_TAG_ON_ENTITY) were tried first: they look perfect but crash
 // this game in Story Mode (two crashes on 3 Dec), so the mod draws its own.
 using System;
@@ -15,12 +16,14 @@ namespace RDR2Coop.Mod
 {
     static class NameTags
     {
-        static readonly Color Colour = Color.FromArgb(235, 255, 255, 255);
+        static readonly Color Colour = Color.FromArgb(235, 240, 225, 200);   // the cream its name cards use
+        static readonly Color TraitColour = Color.FromArgb(230, 196, 168, 120);
         static readonly Color Shadow = Color.FromArgb(160, 0, 0, 0);
         const string Dict = "overhead";
         const string NormalIcon = "overhead_normal", ReviveIcon = "overhead_revive";
 
-        public static unsafe void Draw(IDictionary<byte, Puppet> puppets, Func<byte, string> nameOf, Func<byte, bool> isDown, Vector3 me, bool menusOpen)
+        public static unsafe void Draw(IDictionary<byte, Puppet> puppets, Func<byte, string> nameOf, Func<byte, bool> isDown,
+                                       Func<byte, byte> honorOf, Vector3 me, bool menusOpen)
         {
             if (puppets.Count == 0 || menusOpen || HUD.IS_PAUSE_MENU_ACTIVE() || MissionProbe.InMissionScene
                 || CAM.IS_SCREEN_FADED_OUT() || CAM.IS_SCREEN_FADING_OUT()) return;
@@ -43,13 +46,19 @@ namespace RDR2Coop.Mod
                 Ui.Sprite(Dict, down ? ReviveIcon : NormalIcon, px - iw / 2f, py - 100f * scale, iw, ih, Colour);
                 if (level < TagLevel.Full || name.Length == 0) continue;
 
-                // Roughly centred over them, sitting on that point (text hangs down from y), over a black shadow.
-                float tx = x - name.Length * 0.00875f * scale, ty = y - 0.07f * scale;
+                // Centred on them by the game's own alignment, sitting on that point (text hangs down from y).
+                float ty = y - 0.07f * scale;
                 // Never over the posse HUD's rows (upstream's check, kept with our markers).
                 var label = NameTag.Bounds(x, y, name.Length, scale, Ui.Aspect());
                 if (PosseHud.ScreenBounds is HudRect hud && hud.Intersects(label)) continue;
-                Ui.Text(name, tx + 1f / 1280f, ty + 1f / 720f, scale, Shadow, Ui.BodyFont);
-                Ui.Text(name, tx, ty, scale, Colour, Ui.BodyFont);
+                Ui.Text(name, x + 1f / 1280f, ty + 1f / 720f, scale, Shadow, Ui.TitleFont, TextSide.Centre);
+                Ui.Text(name, x, ty, scale, Colour, Ui.TitleFont, TextSide.Centre);
+
+                string trait = HonorTag.Trait(honorOf != null ? honorOf(kv.Key) : (byte)0);
+                if (trait.Length == 0) continue;
+                float ts = Math.Max(0.20f, scale * 0.8f), tt = ty + 0.056f * scale;
+                Ui.Text(trait, x + 1f / 1280f, tt + 1f / 720f, ts, Shadow, Ui.TitleFont, TextSide.Centre);
+                Ui.Text(trait, x, tt, ts, TraitColour, Ui.TitleFont, TextSide.Centre);
             }
         }
     }
