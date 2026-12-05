@@ -8,7 +8,7 @@ namespace RDR2Coop.Net
     public static class SupportRules
     {
         public const float Reach = 2.5f;
-        public const int ReviveMs = 2800, ContactMs = 900;
+        public const int ReviveMs = 1800, ContactMs = 900;
         const StateFlags Away = StateFlags.Dead | StateFlags.ScreenFaded | StateFlags.InCutscene;
         /// <summary>The revive scenario runs for its length plus a beat; the task is ours only inside that window.</summary>
         public static bool Mine(int actor, int me, bool animated, long started, long now) =>
