@@ -173,6 +173,7 @@ static partial class NetTests
         Run("law: who gets charged with what", LawCharges);
         Run("law: notice text round trip, bad text refused", LawNoticeText);
         Run("law: at most 8 crimes a minute taken in", LawGateCaps);
+        Run("law files: stable tag, differs across partners, none when missing", () => LawFilesTests.Run(Check));
         Run("door list: the doors the game's scripts lock, all on the map", DoorList);
         Run("door notices: round trip, fit one notice, hostile lines dropped", DoorNotices);
         Run("upnp: answers parsed, gateways told apart, only http locations", UpnpReplies);
