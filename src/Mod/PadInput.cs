@@ -61,13 +61,14 @@ namespace RDR2Coop.Mod
         public static string Label(string keyboard, string pad) => InUse ? pad : keyboard;
 
         // What the game does with a button. A custom combo button is added here once its game action is known.
+        // RB is left out on purpose: stopping cover on the way to RB+Y also stopped it on its own.
         static readonly (PadButton Button, eInputType Game)[] GameOf =
         {
-            (PadButton.A, eInputType.Enter), (PadButton.Y, eInputType.Enter), (PadButton.RB, eInputType.Cover),
+            (PadButton.A, eInputType.Enter), (PadButton.Y, eInputType.Enter),
         };
 
-        // Every game action of a menu-combo button is quiet while any of them is held (no cover from RB on the way
-        // to RB+Y, no mounting from Y).
+        // Every game action of a menu-combo button is quiet while any of them is held (no mounting from Y on the
+        // way to RB+Y).
         void QuietCombo(PadButton held)
         {
             if ((held & _map.Menu) == 0) return;

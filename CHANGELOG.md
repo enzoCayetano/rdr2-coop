@@ -8,7 +8,7 @@ the server's relay.py together with the mod.
 
 ## 0.10.0-beta.19.5 (beta, 5 Dec 2026) - protocol 14
 - No game changes: docs for the bodyguard crew, their enRage pages and the name-tag reveal.
-- Fixed: with a controller, a setting's tick box no longer flickers while A is held, D-pad Up no longer whistles for the horse in the co-op menu, and holding RB before Y (the menu combo) no longer takes cover or mounts the horse. A, B, X and Y labels are drawn round, and D-pad labels as a cross.
+- Fixed: with a controller, a setting's tick box no longer flickers while A is held (a press needs a real release to count again), D-pad Up no longer whistles for the horse in the co-op menu, and Y in the menu combo (held after RB) no longer mounts the horse. A, B, X and Y labels are drawn round, and D-pad labels as a cross.
 
 ## 0.10.0-beta.19.4 (beta, 5 Dec 2026) - protocol 14
 - A bodyguard's enRage page says he rides with you (patch 0.7.6).

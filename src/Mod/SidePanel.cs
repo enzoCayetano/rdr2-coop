@@ -248,10 +248,11 @@ namespace RDR2Coop.Mod
             return w;
         }
 
-        // A filled circle from thin bars: the game has no round cap texture the mod loads.
+        // A filled circle from thin bars: the game has no round cap texture the mod loads. One bar per pixel or so,
+        // so the edge isn't a staircase of 2 px steps.
         static void Circle(float x, float y, float d)
         {
-            const int Bars = 11;
+            const int Bars = 24;
             for (int i = 0; i < Bars; i++)
             {
                 float t = (i + 0.5f) / Bars * 2f - 1f;

@@ -20,9 +20,10 @@ namespace RDR2Coop.Net
         // Play and Question: holding a combo opens the menu (D-pad Up whistles for the horse in the game). Question: Up and Down answer.
         public const PadButton DefaultMenu = PadButton.RB | PadButton.Y;
         public const string DefaultMenuName = "RB+Y";
-        public const int MenuHoldMs = 500, HoldAnswerMs = 600, RepeatDelayMs = 400, RepeatEveryMs = 120;
+        public const int MenuHoldMs = 500, HoldAnswerMs = 600, RepeatDelayMs = 400, RepeatEveryMs = 120, ReleaseMs = 400;
 
         static readonly PadButton[] Buttons = { PadButton.Up, PadButton.Down, PadButton.Left, PadButton.Right, PadButton.A, PadButton.B, PadButton.X, PadButton.Y, PadButton.LB, PadButton.RB, PadButton.LS, PadButton.RS };
+        const PadButton Directional = PadButton.Up | PadButton.Down | PadButton.Left | PadButton.Right;
 
         readonly PadButton _menu;
         bool _comboHeld, _comboOpened;
@@ -69,6 +70,8 @@ namespace RDR2Coop.Net
         readonly long[] _downAt = new long[Buttons.Length];
         readonly bool[] _heldLong = new bool[Buttons.Length];
         readonly bool[] _answered = new bool[Buttons.Length];
+        readonly bool[] _up = new bool[Buttons.Length];     // seen up since the menu opened
+        readonly long[] _upAt = new long[Buttons.Length];   // when it went up
         PadButton _repeat;
         long _repeatAt;
 
@@ -76,6 +79,7 @@ namespace RDR2Coop.Net
         public List<PadCommand> Step(PadButton held, PadContext context, long nowMs)
         {
             var output = new List<PadCommand>();
+            bool enteredMenu = context == PadContext.Menu && (!_started || context != _context);
             if (!_started) { _started = true; _context = context; }
             else if (context != _context)
             {
@@ -84,7 +88,14 @@ namespace RDR2Coop.Net
                 _repeat = PadButton.None;
                 _context = context;
             }
+            // A button already up when the menu opened is not a press that just happened.
+            if (enteredMenu)
+                for (int i = 0; i < Buttons.Length; i++)
+                    if ((held & Buttons[i]) == 0) { _up[i] = true; _upAt[i] = nowMs - ReleaseMs; }
 
+            // A menu button stays held until it has been up for ReleaseMs: the pad drops one for a frame or two now
+            // and then, which read as a fresh press (a tick box flickered while A was held).
+            held = Steady(held, context, nowMs);
             PadButton pressed = held & ~_held;
             for (int i = 0; i < Buttons.Length; i++)
             {
@@ -130,6 +141,22 @@ namespace RDR2Coop.Net
             if ((fresh & PadButton.LB) != 0) output.Add(PadCommand.TabLeft);
             if ((fresh & PadButton.RB) != 0) output.Add(PadCommand.TabRight);
             return output;
+        }
+
+        // The D-pad keeps the plain read: its repeat counts real presses, and a dropped frame is the game's.
+        PadButton Steady(PadButton held, PadContext context, long nowMs)
+        {
+            if (context != PadContext.Menu) return held;
+            PadButton steady = held;
+            for (int i = 0; i < Buttons.Length; i++)
+            {
+                PadButton b = Buttons[i];
+                if ((b & Directional) != 0) continue;
+                if ((held & b) != 0) { _up[i] = false; continue; }
+                if (!_up[i]) { _up[i] = true; _upAt[i] = nowMs; }
+                if (nowMs - _upAt[i] < ReleaseMs) steady |= b;
+            }
+            return steady;
         }
 
         // The menu combo: every button of it down together for MenuHoldMs, once per hold. Letting go of one starts over.
