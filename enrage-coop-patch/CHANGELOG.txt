@@ -3,6 +3,9 @@
 For enRage 0.9.7.1 (Nexus mod 10967). Needs RDR2 Co-op; host only. For enRage 0.9.6, use patch 0.5.0;
 for 0.9.5.2, patch 0.4.3; for 0.9.5.1, patch 0.4.1.
 
+## 0.7.7 (5 Dec 2026) - for enRage 0.9.7.1; needs RDR2 Co-op 0.10.0-beta.19.5 or newer
+- A bodyguard's record now counts the nemeses he helped kill and the ambushes he came through, told to the co-op mod as he earns them.
+
 ## 0.7.6 (5 Dec 2026) - for enRage 0.9.7.1; needs RDR2 Co-op 0.10.0-beta.19.4 or newer
 - A bodyguard's page says he rides with you, instead of drifting with no captain.
 

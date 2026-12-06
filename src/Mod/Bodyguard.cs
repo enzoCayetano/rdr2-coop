@@ -70,7 +70,8 @@ namespace RDR2Coop.Mod
         /// <summary>One line for the menu: what he has done with you.</summary>
         public string RecordLine =>
             $"rode {Record.DaysRidden} day{(Record.DaysRidden == 1 ? "" : "s")}, survived {Record.FightsSurvived} fight{(Record.FightsSurvived == 1 ? "" : "s")}, {Record.Kills} kill{(Record.Kills == 1 ? "" : "s")}"
-            + (Record.NemesesKilled > 0 ? $", {Record.NemesesKilled} nemesis killed" : "");
+            + (Record.NemesesKilled > 0 ? $", {Record.NemesesKilled} nemesis killed" : "")
+            + (Record.AmbushesBeaten > 0 ? $", {Record.AmbushesBeaten} ambush{(Record.AmbushesBeaten == 1 ? "" : "es")} beaten" : "");
 
         /// <summary>The line under his name on enRage's card.</summary>
         public string TitleLine =>

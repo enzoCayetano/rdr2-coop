@@ -4,6 +4,7 @@ Servers and players must run the same protocol version; when it changes, update
 the server's relay.py together with the mod.
 
 ## Unreleased
+- A bodyguard's record now counts the nemeses he helped kill and the ambushes he came through (enRage patch 0.7.7), and the crew menu shows both.
 
 ## 0.10.0-beta.19.5 (beta, 5 Dec 2026) - protocol 14
 - No game changes: docs for the bodyguard crew, their enRage pages and the name-tag reveal.
