@@ -21,7 +21,7 @@ namespace RDR2Coop.Net
         {
             (InfiniteAmmo, "Infinite ammo", "Your guns never run out of rounds."),
             (NoReload, "No reload", "Your guns never need reloading."),
-            (Cores, "Infinite cores", "Health, stamina and Dead Eye stay full."),
+            (Cores, "Infinite cores", "Health, stamina and Dead Eye cores stay full."),
             (Horse, "Infinite horse", "Your horse's health and stamina stay full."),
             (NeverWanted, "Never wanted", "The law ignores you; no bounty sticks."),
             (SuperMove, "Super jump and fast run", "Jump high and run faster."),

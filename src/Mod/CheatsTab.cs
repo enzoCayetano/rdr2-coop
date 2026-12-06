@@ -68,7 +68,7 @@ namespace RDR2Coop.Mod
         static void PickMission()
         {
             if (!MissionProbe.GlobalsOk) { Say("Testing: the script globals don't match this game: no mission list"); return; }
-            var offered = MissionProbe.Offered(out int done, out int count);
+            var offered = MissionProbe.Offered(out _, out _);
             if (offered.Count == 0) { Say("Testing: this save offers no story missions"); return; }
             var me = Peds.Position(PLAYER.PLAYER_PED_ID());
             Pick("Travel to a story mission", offered.Select(o => (o.name + " (" + (o.at - me).Length().ToString("0") + " m)",

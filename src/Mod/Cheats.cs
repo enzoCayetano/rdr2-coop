@@ -21,7 +21,9 @@ namespace RDR2Coop.Mod
         // The on/off cheats (CheatRules.Toggles): each is re-asserted every tick while on, as god mode is, and
         // undone once when switched off.
         static readonly HashSet<string> _on = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        static readonly HashSet<string> _undo = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         static RDR2.Weapon _ammoWeapon;   // the one InfiniteAmmo was set on, so a put-away gun is cleared
+        static bool _bountyCleared;
 
         /// <summary>Whether this player may cheat at all (the host, or solo); CheatsTab sets it. A player who may
         /// not (a guest) has every toggle turned off, since the tab is gone and nothing else would.</summary>
@@ -33,22 +35,30 @@ namespace RDR2Coop.Mod
 
         public static void Switch(string key, bool on)
         {
-            if (on) _on.Add(key); else _on.Remove(key);
-            Apply(key, on);
+            if (on) { _on.Add(key); _undo.Remove(key); } else _on.Remove(key);
+            if (!Apply(key, on) && !on) _undo.Add(key);   // over a loading screen: undo once there's a player
             CoopScript.Log($"cheats: {key} {(on ? "on" : "off")}");
         }
 
-        static void Apply(string key, bool on)
+        /// <summary>Applies one toggle now; false when there was no player to apply it to.</summary>
+        static bool Apply(string key, bool on)
         {
+            if (!on && key == CheatRules.NeverWanted) _bountyCleared = false;
             var me = Game.Player.Character;
-            if (me == null || !me.Exists()) return;   // over a loading screen: nothing to hold
+            if (me == null || !me.Exists()) return false;   // over a loading screen
             int ped = me.Handle, player = PLAYER.PLAYER_ID();
             switch (key)
             {
                 case CheatRules.InfiniteAmmo:
                     {
-                        // The native takes one weapon, so follow the one in hand and clear the one put away.
-                        if (!on) { if (_ammoWeapon != null) _ammoWeapon.InfiniteAmmo = false; _ammoWeapon = null; break; }
+                        // The native takes one weapon: follow the one in hand; switching guns clears the one put
+                        // away (a holstered gun stays infinite, which is what the toggle means).
+                        if (!on)
+                        {
+                            if (_ammoWeapon != null) _ammoWeapon.InfiniteAmmo = false;
+                            _ammoWeapon = null;
+                            break;
+                        }
                         var held = me.Weapons.Current;
                         if (held == null || held.Hash == eWeapon.Unarmed) break;
                         if (_ammoWeapon != null && _ammoWeapon != held) _ammoWeapon.InfiniteAmmo = false;
@@ -78,13 +88,19 @@ namespace RDR2Coop.Mod
                     }
                 case CheatRules.NeverWanted:
                     if (!on) break;
-                    LAW.CLEAR_WANTED_SCORE(player); LAW.CLEAR_BOUNTY(player); LAW.CLEAR_PLAYER_PAST_CRIMES(player);
+                    LAW.CLEAR_WANTED_SCORE(player);
+                    if (!_bountyCleared)   // once: the mod's own law reads the bounty every tick (Disguise)
+                    {
+                        _bountyCleared = true;
+                        LAW.CLEAR_BOUNTY(player); LAW.CLEAR_PLAYER_PAST_CRIMES(player);
+                    }
                     break;
                 case CheatRules.SuperMove:
                     PED.SET_PED_MOVE_RATE_OVERRIDE(ped, on ? 1.5f : 1f);
                     if (on) MISC.SET_SUPER_JUMP_THIS_FRAME(player);
                     break;
             }
+            return true;
         }
 
         static void AllOff()
@@ -104,6 +120,8 @@ namespace RDR2Coop.Mod
         public static void Tick()
         {
             if (Allowed != null && !Allowed() && _on.Count > 0) { AllOff(); return; }
+            if (_undo.Count > 0)
+                foreach (string key in _undo.ToArray()) if (Apply(key, false)) _undo.Remove(key);
             if (_god) PLAYER.SET_PLAYER_INVINCIBLE(PLAYER.PLAYER_ID(), true);
             foreach (string key in _on) Apply(key, true);
         }
