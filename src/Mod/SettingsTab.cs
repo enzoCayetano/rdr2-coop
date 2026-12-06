@@ -31,7 +31,7 @@ namespace RDR2Coop.Mod
             T("Gameplay", "HostPauseForAll", "A pause pauses everyone", "When any player opens the pause menu, every player's game pauses too (\"<name> paused the game\").", true, false),
             T("Gameplay", "CompanionAppearance", "Look like my mission companion", "As a guest, wear the mission companion's face and outfit; your own look returns at the cutscene handoff, mission end or disconnect. Off until it has had a two-PC check.", false, false),
             T("Gameplay", "FriendlyFire", "Friendly fire", "Partners can shoot and hurt each other; both players need it on.", false, false),
-            T("Gameplay", "Bodyguard", "Bodyguard when alone", "Hire a gunslinger from the co-op menu while nobody else is in your game. It leaves when a partner joins.", true, false),
+            T("Gameplay", "Bodyguard", "Bodyguard when alone", "Hire gunslingers from the co-op menu while nobody else is in your game. They are saved, can be revived and ride again; they wait while a partner is here.", true, false),
             T("Gameplay", "SplitAggro", "Enemies go for guests too", "In a fight, the area's enemies go for the guests too, not only the host. Mission enemies only once the fight is on; the law and personal quarrels stay with that player.", true, false),
             T("Gameplay", "PosseDifficulty", "Harder fights with more partners", "Enemies hit harder and shoot straighter for each partner in the area (up to three). Set it on the host.", false, false),
             T("Gameplay", "SharedLoot", "Share loot with nearby partners", "A nearby partner gets a matching share of cash you loot in free roam; the person who found it keeps it.", true, false),
