@@ -111,6 +111,7 @@ namespace RDR2Coop.Mod
         public void DespawnAfterDeath()
         {
             _revivePrompt?.Hide();
+            if (!ENTITY.IS_ENTITY_DEAD(_ped) || PED.IS_PED_DEAD_OR_DYING(_ped, true)) Peds.Delete(_ped);   // never leave a live man running off
             DeleteHorse();
             Blips.Remove(ref _blip);
             _ped = 0;
@@ -152,7 +153,16 @@ namespace RDR2Coop.Mod
             if (!gateOpen) return GuardTick.None;
             if (PLAYER.PLAYER_PED_ID() == 0) return GuardTick.None;
             _leaving = false;
-            if (IsDead()) return DieNow();
+            if (ENTITY.IS_ENTITY_DEAD(_ped)) return DieNow();
+            if (PED.IS_PED_DEAD_OR_DYING(_ped, true))
+            {
+                // The game calls a lethal hit "dying" a moment before it kills him. Unless it was a headshot,
+                // that is the moment to put him down instead, so the player gets the revive chance.
+                if (HitHead(_ped)) return DieNow();
+                PED.REVIVE_INJURED_PED(_ped);
+                EnterDowned(now);
+                return GuardTick.WentDown;
+            }
             if (Record.State == GuardState.Active)
             {
                 var next = GuardRules.Hurt(Record.State, ENTITY.GET_ENTITY_HEALTH(_ped), false);
@@ -177,7 +187,13 @@ namespace RDR2Coop.Mod
             return GuardTick.None;
         }
 
-        bool IsDead() => PED.IS_PED_DEAD_OR_DYING(_ped, true) || ENTITY.IS_ENTITY_DEAD(_ped);
+        bool IsDead() => ENTITY.IS_ENTITY_DEAD(_ped);
+
+        static unsafe bool HitHead(int ped)
+        {
+            int bone = 0;
+            return PED.GET_PED_LAST_DAMAGE_BONE(ped, &bone) && bone == Hit.HeadBone;
+        }
 
         GuardTick DieNow()
         {
