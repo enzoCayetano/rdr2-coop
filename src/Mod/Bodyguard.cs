@@ -396,6 +396,9 @@ namespace RDR2Coop.Mod
                 if (ENTITY.IS_ENTITY_DEAD(_ped) || PED.IS_PED_DEAD_OR_DYING(_ped, true) || PED.IS_PED_FATALLY_INJURED(_ped))
                     PED.RESURRECT_PED(_ped);
                 PED.DISABLE_PED_INJURED_ON_GROUND_BEHAVIOUR(_ped);
+                // Getting up can leave his hands empty: give the kit the current level asks for back.
+                ClearKit();
+                SyncKit();
                 ENTITY.SET_ENTITY_HEALTH(_ped, GuardRules.MaxHealth / 2, 0);
                 TASK.CLEAR_PED_TASKS_IMMEDIATELY(_ped, true, true);
                 // With friend fire on he stays out of the group, or the player's fists could not reach him again.
@@ -599,7 +602,7 @@ namespace RDR2Coop.Mod
             _lastHorseTry = now;
             int myPed = PLAYER.PLAYER_PED_ID();
             var (ox, oy) = GuardRules.HorseSpot(_slot, _horseAttempt);
-            Vector3 at = ENTITY.GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS(myPed, ox, oy, 0f);
+            Vector3 at = ENTITY.GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS(Behind(myPed), ox, oy, 0f);
             float z = 0f;
             if (!MISC.GET_GROUND_Z_FOR_3D_COORD(at.X, at.Y, at.Z + 50f, &z, false))
             {
@@ -804,7 +807,7 @@ namespace RDR2Coop.Mod
 
             bool fighting = PED.IS_PED_IN_COMBAT(_ped, 0) || PED.IS_PED_SHOOTING(_ped) || _order == BodyguardOrder.Attack
                 || now < _engagedUntil;
-            var next = BodyguardRules.Settle(BodyguardRules.Raise(_threat, seen), fighting, now - _lastAction);
+            var next = BodyguardRules.ThreatStep(_threat, seen, fighting, now - _lastAction);
             if (next == _threat) return;
             CoopScript.Log($"bodyguard: threat {_threat} -> {next}");
             _threat = next;
@@ -909,37 +912,62 @@ namespace RDR2Coop.Mod
         // the horse, so he doesn't blink into the saddle; the horse is brought to him first if it wandered.
         // Getting off takes a window: a fight order issued in the same tick replaces the dismount task and leaves him
         // in the saddle, so the dismount is re-asked until he is down (the author, 5 Dec).
-        // A wagon in a story mission counts as riding (asked for, 6 Dec): missions script the seats, so he keeps his
-        // own horse and rides behind instead of running after the wagon.
+        // A wagon or carriage in a story mission counts as riding (asked for, 6 Dec): missions script the seats, so
+        // he keeps his own horse and rides behind instead of running after it. A boat or a train is not that.
+        static bool Riding(int myPed)
+        {
+            if (PED.IS_PED_ON_MOUNT(myPed)) return true;
+            if (!MissionProbe.StoryMission) return false;
+            int vehicle = Peds.VehicleOf(myPed);
+            if (vehicle == 0) return false;
+            uint model = ENTITY.GET_ENTITY_MODEL(vehicle);
+            return !VEHICLE.IS_THIS_MODEL_A_BOAT(model) && !VEHICLE.IS_THIS_MODEL_A_TRAIN(model);
+        }
+
+        // The horse is brought behind the wagon the player is in, never inside it.
+        int Behind(int myPed)
+        {
+            int vehicle = Peds.VehicleOf(myPed);
+            return vehicle != 0 ? vehicle : myPed;
+        }
+
+        // Brings his horse from behind the player (or the wagon) if it wandered off, then opens the window the mount
+        // below runs in. No horse yet: the next tick after TryHorse brings one tries again.
+        void StartMount(long now)
+        {
+            if (!Peds.Exists(_horse) || _order == BodyguardOrder.Hold) return;
+            if (Peds.Position(_horse).DistanceTo(Peds.Position(_ped)) > 6f)
+            {
+                var (ox, oy) = GuardRules.HorseSpot(_slot, 0);
+                ENTITY.SET_ENTITY_COORDS(_horse,
+                    OnGround(ENTITY.GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS(Behind(PLAYER.PLAYER_PED_ID()), ox, oy, 0f)),
+                    false, false, false, true);
+            }
+            _mountingUntil = now + 8000;
+            _lastMount = 0;
+        }
+
         void TickRide(int myPed, long now)
         {
             if (Peds.VehicleOf(_ped) != 0) return;   // in a wagon: the seat owns him until the player steps out
-            bool meOn = PED.IS_PED_ON_MOUNT(myPed) || (MissionProbe.StoryMission && Peds.VehicleOf(myPed) != 0);
+            bool meOn = Riding(myPed);
             bool himOn = PED.IS_PED_ON_MOUNT(_ped);
             if (himOn) _mountingUntil = 0; else _dismountUntil = 0;
             if (meOn) _dismountUntil = 0;   // back in the saddle: the mount path owns him again
             if (meOn != _wasMounted)
             {
                 _wasMounted = meOn;
-                if (meOn)
-                {
-                    if (!Peds.Exists(_horse) || _order == BodyguardOrder.Hold) return;
-                    if (Peds.Position(_horse).DistanceTo(Peds.Position(_ped)) > 6f)
-                    {
-                        // Brought to him from behind the player, never on top of him, and on the ground.
-                        var (ox, oy) = GuardRules.HorseSpot(_slot, 0);
-                        ENTITY.SET_ENTITY_COORDS(_horse, OnGround(ENTITY.GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS(myPed, ox, oy, 0f)), false, false, false, true);
-                    }
-                    _mountingUntil = now + 8000;
-                    _lastMount = 0;
-                }
+                if (meOn) StartMount(now);
                 else if (himOn)
                 {
                     _dismountUntil = now + 8000;
                     _lastMount = 0;
                 }
             }
-            if (meOn && !himOn && _order != BodyguardOrder.Hold && Peds.Exists(_horse) && now < _mountingUntil)
+            else if (meOn && !himOn && _order != BodyguardOrder.Hold && now >= _mountingUntil)
+                StartMount(now);   // his horse streamed in late, or the last mount window ran out
+            if (meOn && !himOn && _order != BodyguardOrder.Hold && Peds.Exists(_horse) && now < _mountingUntil
+                && !PED.IS_PED_IN_COMBAT(_ped, 0) && now >= _engagedUntil)
             {
                 if (now - _lastMount > 1500)   // re-issued while he walks up, not every frame
                 {

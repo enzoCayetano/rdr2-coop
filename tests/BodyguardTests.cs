@@ -88,6 +88,14 @@ static class BodyguardTests
             "a fight still on keeps the level");
         check(BodyguardRules.Settle(BodyguardRules.Threat.Gun, false, 0) == BodyguardRules.Threat.Gun,
             "the quiet clock starts when the fight does not");
+        check(BodyguardRules.ThreatStep(BodyguardRules.Threat.Fists, BodyguardRules.Threat.Gun, false,
+            BodyguardRules.HolsterAfterMs) == BodyguardRules.Threat.Gun,
+            "a gun drawn into a quiet fight raises the level in the same tick");
+        check(BodyguardRules.ThreatStep(BodyguardRules.Threat.Blade, BodyguardRules.Threat.Fists, true, 0) == BodyguardRules.Threat.Blade,
+            "a blade put away mid-fight keeps the level");
+        check(BodyguardRules.ThreatStep(BodyguardRules.Threat.Blade, BodyguardRules.Threat.Fists, false,
+            BodyguardRules.HolsterAfterMs) == BodyguardRules.Threat.Fists,
+            "a quiet fight with nothing seen settles back to fists");
         check(BodyguardRules.KitFor(BodyguardRules.GuardWeapons.All, BodyguardRules.Threat.Fists) == (false, false, false),
             "a fist fight: no kit at all");
         check(BodyguardRules.KitFor(BodyguardRules.GuardWeapons.All, BodyguardRules.Threat.Blade) == (true, false, false),
@@ -101,6 +109,7 @@ static class BodyguardTests
         check(BodyguardRules.FollowGap(BodyguardOrder.Follow, 0, false) == 6f, "he follows at 6 m");
         check(BodyguardRules.FollowGap(BodyguardOrder.Follow, 2, false) == 9f, "each man adds 1.5 m");
         check(BodyguardRules.FollowGap(BodyguardOrder.Close, 2, true) == 2f, "close is still 2 m");
+        check(BodyguardRules.FollowGap(BodyguardOrder.Follow, 0, true) == 10f, "behind a wagon the gap opens up");
         check(BodyguardRules.FollowGap(BodyguardOrder.Mount, 1, true) == 12f, "behind a wagon he keeps clear of it");
 
         var rng = new Random(7);

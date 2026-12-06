@@ -88,6 +88,11 @@ namespace RDR2Coop.Net
         public static Threat Settle(Threat current, bool fighting, long idleMs) =>
             !fighting && idleMs >= HolsterAfterMs ? Threat.Fists : current;
 
+        /// <summary>One tick of the level: the quiet clock settles the old level first, then what the enemy is holding
+        /// now raises it. The other order drops a gun drawn at the start of a fight straight back to Fists.</summary>
+        public static Threat ThreatStep(Threat current, Threat seen, bool fighting, long idleMs) =>
+            Raise(Settle(current, fighting, idleMs), seen);
+
         /// <summary>Which weapons he may carry at this level. A weapon he doesn't carry cannot be drawn by the
         /// game's own combat AI, so the kit is the only lever that holds.</summary>
         public static (bool knife, bool sidearm, bool longGun) KitFor(GuardWeapons mode, Threat threat) =>
