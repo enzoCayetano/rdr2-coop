@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Linq;
 using RDR2;
 using RDR2.Math;
 using RDR2.Native;
@@ -778,7 +779,9 @@ namespace RDR2Coop.Mod
             }
 
             rows.Add((RecordLine, () => { }));
-            if (!string.IsNullOrEmpty(Record.Bio)) rows.Add(("His story: " + Record.Bio, () => { }));
+            if (!string.IsNullOrEmpty(Record.Bio))
+                rows.Add(("His story", () => PickList.Open("HIS STORY",
+                    Record.Bio.Split('\n').Where(l => l.Length > 0).Select(l => (l, (Action)(() => { }))).ToList(), null, $"{Name}: where he came from.")));
             if (canCommand && Spawned && Record.State == GuardState.Active)
             {
                 rows.Add(("Follow me", () => Order(BodyguardOrder.Follow)));

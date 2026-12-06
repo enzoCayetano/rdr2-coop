@@ -6,6 +6,12 @@ the server's relay.py together with the mod.
 ## Unreleased
 
 ## 0.10.0-beta.17 (beta, 5 Dec 2026) - protocol 14
+- enRage now knows your bodyguards (patch 0.7.0, shipped in `RDR2Coop\enrage-coop-patch\`): its name
+  cards show their real names, it writes their past, counts their kills as yours and reports their
+  deaths with the killer's name. enRage's own name cards also wait for the HUD reveal.
+- A bodyguard's "His story" opens his past, line by line, when enRage wrote one.
+
+## 0.10.0-beta.17 (beta, 5 Dec 2026) - protocol 14
 - The F10 menu has more cheats: toggles for infinite ammo, no reload, infinite cores, infinite horse, never wanted and super jump/fast run; a new Testing tab teleports to your waypoint, travels to a story mission, fails the current one, or cancels a stuck fail screen.
 
 ## 0.10.0-beta.16.5 (beta, 5 Dec 2026) - protocol 14
