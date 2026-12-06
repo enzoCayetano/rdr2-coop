@@ -2798,6 +2798,39 @@ static partial class NetTests
         Punch.Enabled = false;
         Check(!Punch.ShouldPunchHost("160.202.36.129", IPAddress.Parse("160.202.36.129")), "HolePunch=No disables guest punching");
         Punch.Enabled = true;
+        // Stopping the host's ntfy listener must end its thread even while it waits for the next line: a reload sets the stop
+        // signal and then needs that thread gone, or the unloaded mod stays in memory (a heap dump showed it blocked in recv).
+        var ntfy = new TcpListener(IPAddress.Loopback, 0); ntfy.Start();
+        var served = new ManualResetEvent(false);
+        var ntfyThread = new Thread(() =>
+        {
+            try
+            {
+                using (var c = ntfy.AcceptTcpClient())
+                {
+                    var ns = c.GetStream();
+                    var head = new byte[4096]; int got = 0;
+                    while (got < 4 || !System.Text.Encoding.ASCII.GetString(head, 0, got).Contains("\r\n\r\n")) got += ns.Read(head, got, head.Length - got);
+                    var reply = System.Text.Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nTransfer-Encoding: chunked\r\n\r\n1\r\n\n\r\n");
+                    ns.Write(reply, 0, reply.Length);   // headers and a blank line, then silence: ntfy's keepalive comes every 45 s
+                    served.Set();
+                    try { while (ns.Read(head, 0, head.Length) > 0) { } } catch (Exception) { }
+                }
+            }
+            catch (Exception) { }
+        }) { IsBackground = true };
+        ntfyThread.Start();
+        string ntfyWas = Punch.NtfyUrl;
+        Punch.NtfyUrl = "http://127.0.0.1:" + ((IPEndPoint)ntfy.LocalEndpoint).Port + "/";
+        var punchStop = new ManualResetEvent(false);
+        var listen = new Thread(() => Punch.Listen(() => "topic", ep => { }, punchStop, l => { })) { IsBackground = true };
+        listen.Start();
+        Check(served.WaitOne(5000), "the fake ntfy answered the listener");
+        Thread.Sleep(300);   // the listener is now parked in ReadLine
+        punchStop.Set();
+        bool listenEnded = listen.Join(3000);
+        Punch.NtfyUrl = ntfyWas; ntfy.Stop();
+        Check(listenEnded, "stopping the ntfy listener ends its thread even mid-read (it kept the unloaded mod alive for up to 45 s)");
         var bud = new Punch.Budget(); bud.Reset(0);
         bool firstDue = bud.MayPost(0); bud.Posted(null, 0);
         Check(firstDue && !bud.MayPost(3999) && bud.MayPost(4000) && bud.Posts == 1, "punch posts every 4 s at first");
