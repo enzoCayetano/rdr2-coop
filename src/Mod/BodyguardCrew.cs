@@ -127,7 +127,12 @@ namespace RDR2Coop.Mod
                     if (m.Tick(gateOpen, bleedPaused, now) == GuardTick.Died) Fall(m, now);
                     continue;
                 }
-                if (m.Record.State == GuardState.LaidUp || m.Record.State == GuardState.OffDuty) { if (m.Spawned) m.Despawn(); continue; }
+                if (m.Record.State == GuardState.LaidUp || m.Record.State == GuardState.OffDuty)
+                {
+                    if (m.Spawned && m.ShouldDespawn(now)) m.Despawn();   // a revived man walks off first
+                    else if (m.Spawned && m.Record.State == GuardState.OffDuty) m.Despawn();
+                    continue;
+                }
                 if (m.Record.State != GuardState.Active) { if (m.Spawned) m.Despawn(); continue; }
 
                 if (!m.Spawned)
@@ -240,7 +245,7 @@ namespace RDR2Coop.Mod
         public bool TryReviveNear()
         {
             foreach (var m in _men)
-                if (m.Record.State == GuardState.Downed && m.NearPlayer(2f)) { m.Revive(); return true; }
+                if (m.Record.State == GuardState.Downed && m.NearPlayer(2f)) { m.BeginRevive(); return true; }
             return false;
         }
 

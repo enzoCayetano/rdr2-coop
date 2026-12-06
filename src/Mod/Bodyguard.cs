@@ -4,6 +4,7 @@
 // joins. No inventory (trading is its own feature) and no bodyguard for guests: no network messages at all.
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using RDR2;
 using RDR2.Math;
 using RDR2.Native;
@@ -46,6 +47,7 @@ namespace RDR2Coop.Mod
         Vector3 _lastPos;
         long _captureAt = -1;   // a fresh ped has no components yet: his look is read a second after he appears
         long _applyAt = -1;     // and the game dresses him on its own first, so the saved look goes on after that
+        long _reviveAt = -1, _reviveLeftAt = -1;   // the hold in progress, and his walk-off after getting up
         bool _confirmLetGo;
         HoldFire _hold = new HoldFire();
 
@@ -79,6 +81,7 @@ namespace RDR2Coop.Mod
             if (ped == 0) return false;
 
             _ped = ped; _slot = slot; _leaving = false;
+            _captureAt = _applyAt = _reviveAt = _reviveLeftAt = -1;
             if (Record.Look.Tags == null || Record.Look.Tags.Count == 0)
             {
                 // The meta outfit hash comes back 0 for these travellers, and a ped spawned this frame has no
@@ -105,6 +108,7 @@ namespace RDR2Coop.Mod
             _ped = 0; _leaving = false; _target = 0; _myTarget = 0; _wasMounted = false;
             _mountingUntil = _dismountUntil = 0; _order = BodyguardOrder.Follow;
             _lastMinute = -1;   // the gap while he was away is not time rode with you
+            _captureAt = _applyAt = _reviveAt = _reviveLeftAt = -1;
         }
 
         /// <summary>Dead: the body stays with the game, but his blip and horse are ours to clean up.</summary>
@@ -221,6 +225,22 @@ namespace RDR2Coop.Mod
         GuardTick TickDowned(bool paused, long now)
         {
             if (IsDead() || ENTITY.GET_ENTITY_HEALTH(_ped) < GuardRules.DownedHealth) return DieNow();
+
+            if (_reviveAt >= 0)
+            {
+                if (Peds.Position(_ped).DistanceTo(Peds.Position(PLAYER.PLAYER_PED_ID())) > 2.5f)
+                {
+                    _reviveAt = -1;
+                    CoopScript.Say($"Reviving {Name} was interrupted.");
+                }
+                else if (now >= _reviveAt) { Revive(); return GuardTick.None; }
+                else
+                {
+                    float done = 1f - Math.Max(0, _reviveAt - now) / (float)SupportRules.ReviveMs;
+                    Ui.Box(531, 620, 218 * Math.Min(1f, done), 3, Color.Wheat);
+                }
+            }
+
             if (!paused && _lastBleedTick >= 0)
             {
                 int before = Record.BledMs;
@@ -251,10 +271,27 @@ namespace RDR2Coop.Mod
             Record.BledMs = 0;
             Record.Revives++;
             Dirty = true;
+            _reviveAt = -1;
+            TASK.CLEAR_PED_TASKS_IMMEDIATELY(_ped, true, true);
+            PED.REMOVE_PED_FROM_GROUP(_ped);
+            TASK.TASK_WANDER_STANDARD(_ped, 0f, 0);
+            Blips.Remove(ref _blip);
+            DeleteHorse();
+            _reviveLeftAt = _now + 5000;   // he walks off, then the crew lets him go
             CoopScript.Say($"{Name} gets up, hurt, and heads off to recover.");
             CoopScript.Log("bodyguard: revived: " + Name);
-            DespawnPed();
         }
+
+        /// <summary>The keyboard revive is a hold too: pressing the key starts it, moving away stops it.</summary>
+        public void BeginRevive()
+        {
+            if (Record.State != GuardState.Downed || _reviveAt >= 0) return;
+            _reviveAt = _now + SupportRules.ReviveMs;
+            CoopScript.Log("bodyguard: reviving: " + Name);
+        }
+
+        /// <summary>A revived man walks off before the crew despawns him.</summary>
+        public bool ShouldDespawn(long now) => _reviveLeftAt >= 0 && now >= _reviveLeftAt;
 
         /// <summary>A man down when his ped is gone (a cull, a load) counts as revived, never as dead.</summary>
         public void LostWhenDowned()

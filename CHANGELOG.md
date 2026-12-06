@@ -5,6 +5,9 @@ the server's relay.py together with the mod.
 
 ## Unreleased
 
+## 0.10.0-beta.14.6 (beta, 5 Dec 2026) - protocol 14
+- Reviving a bodyguard is a hold with a bar, like a partner, and he walks off to recover instead of vanishing.
+
 ## 0.10.0-beta.14.5 (beta, 5 Dec 2026) - protocol 14
 - A lethal hit now puts a bodyguard down for the revive instead of killing him outright; a headshot still ends him. A man who was dying no longer runs off alive after being counted dead.
 
