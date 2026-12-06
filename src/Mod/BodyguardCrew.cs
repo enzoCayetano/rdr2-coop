@@ -88,7 +88,7 @@ namespace RDR2Coop.Mod
             return true;
         }
 
-        public void Tick(bool alone, bool gateOpen, long now)
+        public void Tick(bool alone, bool gateOpen, bool playerDown, long now)
         {
             Load();
             if (!Sync.Bodyguard) { if (Spawned > 0) { DespawnAll(); Save(now); } return; }
@@ -104,10 +104,17 @@ namespace RDR2Coop.Mod
                 _wasAlone = true;
             }
             bool ready = alone && gateOpen && now - _aloneSince >= GuardRules.BackAfterAloneMs;
+            bool bleedPaused = GuardRules.BleedPaused(!gateOpen, Cutscenes.Playing, TableGames.Busy, playerDown, alone);
 
             foreach (var m in _men.ToList())
             {
                 if (m.WantsRelease) { CoopScript.Say($"{m.Name} rides off for good."); _men.Remove(m); m.Despawn(); Save(now); continue; }
+                if (m.Record.State == GuardState.Downed)
+                {
+                    if (!m.Spawned) { m.LostWhenDowned(); Save(now); continue; }   // a cull or a load never kills him
+                    if (m.Tick(gateOpen, bleedPaused, now) == GuardTick.Died) Fall(m, now);
+                    continue;
+                }
                 if (m.Record.State == GuardState.LaidUp || m.Record.State == GuardState.OffDuty) { if (m.Spawned) m.Despawn(); continue; }
                 if (m.Record.State != GuardState.Active) { if (m.Spawned) m.Despawn(); continue; }
 
@@ -117,7 +124,8 @@ namespace RDR2Coop.Mod
                     if (!m.TrySpawn(gateOpen, _men.IndexOf(m), now)) continue;
                 }
                 if (!alone) { m.StepAside(now); continue; }
-                if (m.Tick(gateOpen, now) == GuardTick.Died) Fall(m, now);
+                var what = m.Tick(gateOpen, bleedPaused, now);
+                if (what == GuardTick.Died) Fall(m, now);
             }
 
             if (Spawned > 0 && now - _lastSave >= GuardRules.SaveEveryMs) Save(now);
@@ -127,6 +135,14 @@ namespace RDR2Coop.Mod
         int SpawnCap() => GuardRules.SpawnCap(0);   // enRage's camp companions join this in Task 6
 
         public void Draw(bool menusOpen) => _men.ForEach(m => m.Draw(menusOpen, false));
+
+        /// <summary>The revive key next to a downed man (CoopScript.HandleSupportInteraction).</summary>
+        public bool TryReviveNear()
+        {
+            foreach (var m in _men)
+                if (m.Record.State == GuardState.Downed && m.NearPlayer(2f)) { m.Revive(); return true; }
+            return false;
+        }
 
         public void Clear()
         {

@@ -973,7 +973,7 @@ namespace RDR2Coop.Mod
             {
                 // Start failed: nothing of the session runs, but the bodyguard is for exactly this kind of game.
                 Peds.Gate.Update(_clock.ElapsedMilliseconds, HostWorld.Swapping || DLC.GET_IS_LOADING_SCREEN_ACTIVE());
-                _crew.Tick(true, Peds.Gate.Open, _clock.ElapsedMilliseconds);
+                _crew.Tick(true, Peds.Gate.Open, _down.IsDown, _clock.ElapsedMilliseconds);
                 _crew.Draw(_browser.IsOpen || PickList.IsOpen);
                 HidePadPrompts();
                 return;
@@ -1094,7 +1094,7 @@ namespace RDR2Coop.Mod
 #endif
             // Before the Connected gate: the bodyguard exists for a game with nobody else in it, which is often a
             // dropped or never-finished connection. The gate only stops it spawning into a world being rebuilt.
-            _crew.Tick(Bodyguard.AloneNow(_link), Peds.Gate.Open, now);
+            _crew.Tick(Bodyguard.AloneNow(_link), Peds.Gate.Open, _down.IsDown, now);
             if (!_party.Blacked) _crew.Draw(_browser.IsOpen || PickList.IsOpen);
             if (_link.State != LinkState.Connected) { HidePadPrompts(); return; }
             if (!Peds.Gate.Open) { HidePadPrompts(); return; }   // see the gate above: a CREATE_PED mid-restore aborted the script (4 Dec)

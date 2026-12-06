@@ -4,6 +4,7 @@
 // joins. No inventory (trading is its own feature) and no bodyguard for guests: no network messages at all.
 using System;
 using System.Collections.Generic;
+using RDR2;
 using RDR2.Math;
 using RDR2.Native;
 using RDR2Coop.Net;
@@ -33,8 +34,9 @@ namespace RDR2Coop.Mod
         long _engagedUntil, _loggedFightAt = -10000, _mountingUntil, _dismountUntil, _lastMount = -1000, _lastWeapon;
         bool _wasMounted;
         int _loggedFightTarget;
-        long _now, _lastAimMs = -1;
+        long _now, _lastAimMs = -1, _lastBleedTick = -1;
         int _lastAim, _myTarget;
+        NativePrompt _revivePrompt;
         BodyguardOrder _order = BodyguardOrder.Follow;
         HoldFire _hold = new HoldFire();
 
@@ -100,17 +102,20 @@ namespace RDR2Coop.Mod
             if (now - _leftAt > BodyguardRules.WalkAwayMs) DespawnPed();
         }
 
-        public GuardTick Tick(bool gateOpen, long now)
+        public GuardTick Tick(bool gateOpen, bool bleedPaused, long now)
         {
             _now = now;
             if (!Spawned) return GuardTick.None;
             if (!gateOpen) return GuardTick.None;
             if (PLAYER.PLAYER_PED_ID() == 0) return GuardTick.None;
+            if (Record.State == GuardState.Downed) return TickDowned(bleedPaused, now);
             _leaving = false;
-            if (PED.IS_PED_DEAD_OR_DYING(_ped, true) || ENTITY.IS_ENTITY_DEAD(_ped))
+            if (IsDead()) return DieNow();
+            if (Record.State == GuardState.Active)
             {
-                KilledByPlayer = PED.GET_PED_SOURCE_OF_DEATH(_ped) == PLAYER.PLAYER_PED_ID();
-                return GuardTick.Died;
+                var next = GuardRules.Hurt(Record.State, ENTITY.GET_ENTITY_HEALTH(_ped), false);
+                if (next == GuardState.Downed) { EnterDowned(now); return GuardTick.WentDown; }
+                if (next == GuardState.Dead) return DieNow();
             }
 
             int aimed = AimedAt();
@@ -122,6 +127,80 @@ namespace RDR2Coop.Mod
             TickOrder(now);
             return GuardTick.None;
         }
+
+        bool IsDead() => PED.IS_PED_DEAD_OR_DYING(_ped, true) || ENTITY.IS_ENTITY_DEAD(_ped);
+
+        GuardTick DieNow()
+        {
+            KilledByPlayer = PED.GET_PED_SOURCE_OF_DEATH(_ped) == PLAYER.PLAYER_PED_ID();
+            return GuardTick.Died;
+        }
+
+        // A hit to 40 or below: he goes down instead of dying, and the player has a minute to reach him.
+        void EnterDowned(long now)
+        {
+            Record.State = GuardState.Downed;
+            Record.BledMs = 0;
+            Dirty = true;
+            ENTITY.SET_ENTITY_HEALTH(_ped, GuardRules.DownedHealth, 0);
+            PED.REMOVE_PED_FROM_GROUP(_ped);
+            TASK.CLEAR_PED_TASKS_IMMEDIATELY(_ped, true, true);
+            PED.SET_PED_TO_RAGDOLL(_ped, GuardRules.BleedOutMs, GuardRules.BleedOutMs, 0, true, true, null);
+            if (_blip != 0) MAP._SET_BLIP_NAME(_blip, $"{Name} (down, revive him)");
+            _lastBleedTick = now;
+            CoopScript.Say($"{Name} is down! Get to him and revive him.");
+            CoopScript.Log("bodyguard: down: " + Name);
+        }
+
+        GuardTick TickDowned(bool paused, long now)
+        {
+            if (IsDead() || ENTITY.GET_ENTITY_HEALTH(_ped) < GuardRules.DownedHealth) return DieNow();
+            if (!paused && _lastBleedTick >= 0)
+            {
+                int before = Record.BledMs;
+                Record.BledMs += (int)Math.Max(0, now - _lastBleedTick);
+                if (before / 1000 != Record.BledMs / 1000) Dirty = true;   // one save a second, not one a frame
+            }
+            _lastBleedTick = now;
+            if (GuardRules.BledOut(Record.BledMs)) return DieNow();
+
+            float near = Peds.Position(_ped).DistanceTo(Peds.Position(PLAYER.PLAYER_PED_ID()));
+            if (near <= 2f && PadInput.InUse && !NativePrompt.Broken)
+            {
+                if (_revivePrompt == null) _revivePrompt = new NativePrompt((uint)eInputType.FrontendAccept, SupportRules.ReviveMs);
+                PadInput.Quiet(eInputType.Sprint);
+                PadInput.Quiet(eInputType.Jump);
+                PadInput.Quiet(eInputType.Enter);
+                if (_revivePrompt.Show($"Revive {Name}")) Revive();
+            }
+            else _revivePrompt?.Hide();
+            return GuardTick.None;
+        }
+
+        /// <summary>Back on his feet and off to recover for a game day.</summary>
+        public void Revive()
+        {
+            Record.State = GuardState.LaidUp;
+            Record.LaidUpUntil = GuardRules.LaidUpUntil(BodyguardCrew.NowGameMinutes());
+            Record.BledMs = 0;
+            Record.Revives++;
+            Dirty = true;
+            CoopScript.Say($"{Name} gets up, hurt, and heads off to recover.");
+            CoopScript.Log("bodyguard: revived: " + Name);
+            DespawnPed();
+        }
+
+        /// <summary>A man down when his ped is gone (a cull, a load) counts as revived, never as dead.</summary>
+        public void LostWhenDowned()
+        {
+            Record.State = GuardState.LaidUp;
+            Record.LaidUpUntil = GuardRules.LaidUpUntil(BodyguardCrew.NowGameMinutes());
+            Record.BledMs = 0;
+            Dirty = true;
+        }
+
+        public bool NearPlayer(float meters) =>
+            Spawned && Peds.Position(_ped).DistanceTo(Peds.Position(PLAYER.PLAYER_PED_ID())) <= meters;
 
         /// <summary>Laid-up men come back to the roster when their game day is up.</summary>
         public void Recover(long minute)
@@ -456,5 +535,5 @@ namespace RDR2Coop.Mod
         }
     }
 
-    enum GuardTick { None, Died }
+    enum GuardTick { None, WentDown, Died }
 }

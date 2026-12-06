@@ -78,6 +78,7 @@ namespace RDR2Coop.Mod
             if (!SupportInputAvailable()) return false;
             var me = RDR2.Game.Player.Character;
             if (me == null || !me.Exists()) return false;
+            if (_crew.TryReviveNear()) return true;   // a downed man of ours first: no partner needed
             _support.Interact(DownedNear());
             return true;
         }
