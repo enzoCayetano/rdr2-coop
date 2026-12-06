@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the RDR2 Co-op logo: art/logo-1920x1080.png (Nexus main image) and
+"""Draws the RDR2 Redux logo: art/logo-1920x1080.png (Nexus main image) and
 art/logo-1024.png (square). Fonts: Rye and Oswald (SIL Open Font Licence, in
 art/fonts). Run: python3 art/make_logo.py"""
 import math
@@ -131,11 +131,11 @@ def render(w, h, scale_text):
     hat(d, cx - 128 * s, H * 0.255, 112 * s, DEEP, tilt=-0.07)
     hat(d, cx + 128 * s, H * 0.255, 112 * s, DEEP, tilt=0.07)
     centred(d, H * 0.29, "RDR2", oswald(int(62 * s), 700), BONE, spacing=26 * s)
-    centred(d, H * 0.37, "CO-OP", ImageFont.truetype(RYE, int(250 * s)), BONE, spacing=6 * s,
+    centred(d, H * 0.37, "REDUX", ImageFont.truetype(RYE, int(250 * s)), BONE, spacing=6 * s,
             shadow=(8 * s, 10 * s, (120, 16, 12, 230)))
     rule(d, cx, H * 0.70, 430 * s, s)
-    centred(d, H * 0.735, "PLAY THE STORY TOGETHER", oswald(int(54 * s), 500), BONE, spacing=10 * s)
-    parts, f, gap = ["1 - 4 PLAYERS", "STORY MODE", "UNOFFICIAL MOD"], oswald(int(30 * s), 400), 64 * s
+    centred(d, H * 0.735, "STORY CO-OP, REWORKED", oswald(int(54 * s), 500), BONE, spacing=10 * s)
+    parts, f, gap = ["1 - 4 PLAYERS", "RED DEAD REDEMPTION 2", "UNOFFICIAL MOD"], oswald(int(30 * s), 400), 64 * s
     widths = [d.textlength(t, font=f) + 5 * s * (len(t) - 1) for t in parts]
     x = (W - sum(widths) - gap * (len(parts) - 1)) / 2
     y = H * 0.83
@@ -161,15 +161,15 @@ def render_banner(w=1300, h=372):
     hat(d, cx - 470 * S, H * 0.62, 95 * S, DEEP, tilt=-0.08)
     hat(d, cx + 470 * S, H * 0.62, 95 * S, DEEP, tilt=0.08)
     centred(d, H * 0.06, "RDR2", oswald(int(34 * S), 700), BONE, spacing=16 * S)
-    centred(d, H * 0.15, "CO-OP", ImageFont.truetype(RYE, int(150 * S)), BONE, spacing=4 * S,
+    centred(d, H * 0.15, "REDUX", ImageFont.truetype(RYE, int(150 * S)), BONE, spacing=4 * S,
             shadow=(5 * S, 6 * S, (120, 16, 12, 230)))
-    centred(d, H * 0.80, "PLAY THE STORY TOGETHER", oswald(int(30 * S), 500), BONE, spacing=7 * S)
+    centred(d, H * 0.80, "STORY CO-OP, REWORKED", oswald(int(30 * S), 500), BONE, spacing=7 * S)
     img = img.resize((w, h), Image.LANCZOS)
     return vignette(grain(img), 0.45)
 
 
 def render_icon(size=1024):
-    """Server icon (Discord shows it round and small): the two hats and CO-OP,
+    """Server icon (Discord shows it round and small): the two hats and REDUX,
     big, inside the circle; none of the small print."""
     S = 2
     W = size * S
@@ -178,7 +178,7 @@ def render_icon(size=1024):
     cx = W / 2
     hat(d, cx - 0.155 * W, W * 0.33, 0.135 * W, DEEP, tilt=-0.07)
     hat(d, cx + 0.155 * W, W * 0.33, 0.135 * W, DEEP, tilt=0.07)
-    centred(d, W * 0.38, "CO-OP", ImageFont.truetype(RYE, int(0.235 * W)), BONE, spacing=0.004 * W,
+    centred(d, W * 0.38, "REDUX", ImageFont.truetype(RYE, int(0.235 * W)), BONE, spacing=0.004 * W,
             shadow=(0.008 * W, 0.010 * W, (120, 16, 12, 230)))
     img = img.resize((size, size), Image.LANCZOS)
     return vignette(grain(img), 0.35)
@@ -188,5 +188,7 @@ if __name__ == "__main__":
     render_banner().save(HERE / "header-1300x372.png", optimize=True)
     render(1920, 1080, 1.0).save(HERE / "logo-1920x1080.png", optimize=True)
     render(1024, 1024, 0.62).save(HERE / "logo-1024.png", optimize=True)
-    render_icon().save(HERE / "icon-1024.png", optimize=True)
-    print("wrote", HERE / "logo-1920x1080.png", HERE / "logo-1024.png")
+    icon = render_icon()
+    icon.save(HERE / "icon-1024.png", optimize=True)
+    icon.save(HERE / "icon.ico", sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
+    print("wrote", HERE / "logo-1920x1080.png", HERE / "logo-1024.png", HERE / "icon.ico")
