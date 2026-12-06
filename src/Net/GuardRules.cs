@@ -86,6 +86,22 @@ namespace RDR2Coop.Net
 
         public static string KilledByText(bool byPlayer, string enrageName) =>
             byPlayer ? "you" : string.IsNullOrEmpty(enrageName) ? "a stranger" : enrageName;
+
+        static readonly string[] Months =
+        {
+            "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+        };
+
+        /// <summary>A fallen man's day (days since 1 Jan 1800) as the game's date, e.g. "28 Jan 1899".</summary>
+        public static string DayText(int days)
+        {
+            try
+            {
+                var d = new DateTime(1800, 1, 1).AddDays(days);
+                return $"{d.Day} {Months[d.Month - 1]} {d.Year}";
+            }
+            catch (ArgumentOutOfRangeException) { return "an unknown day"; }
+        }
     }
 
     /// <summary>One bodyguard's fights: a fight ends after FightQuietMs with no one fighting; it counts as survived

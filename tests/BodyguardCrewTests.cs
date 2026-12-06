@@ -103,6 +103,9 @@ static class BodyguardCrewTests
         check(GuardRules.KilledByText(true, "X") == "you" && GuardRules.KilledByText(false, null) == "a stranger"
             && GuardRules.KilledByText(false, "") == "a stranger" && GuardRules.KilledByText(false, "Jim Bell") == "Jim Bell",
             "the fallen reads the killer's name, or you, or a stranger");
+        check(GuardRules.DayText(0) == "1 Jan 1800" && GuardRules.DayText(31) == "1 Feb 1800"
+            && GuardRules.DayText(365) == "1 Jan 1801" && GuardRules.DayText(int.MaxValue) == "an unknown day",
+            "a fallen day reads as the game's date");
 
         var f = new FightTracker();
         check(!f.Update(true, false, 0) && !f.Update(false, false, 1000) && !f.Update(false, false, 20999)
