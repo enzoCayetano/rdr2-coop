@@ -8,8 +8,8 @@ for 0.9.5.2, patch 0.4.3; for 0.9.5.1, patch 0.4.1.
   instead of after he introduces himself.
 - A man's card who dies in front of you stays up, greyed, with a skull for half a minute, and the
   "is dead." line is left out: you saw it happen. A death out of sight still posts its line.
-- A bodyguard's card shows a thin health bar while he is hurt, and his bar blinks empty when he is
-  down, until he is revived or dies.
+- A card shows a thin health bar while its man is hurt: off, bodyguards only, or everyone, in the
+  settings (HealthBars). A downed bodyguard's bar blinks empty until he is revived or dies.
 
 ## 0.7.7 (5 Dec 2026) - for enRage 0.9.7.1; needs RDR2 Co-op 0.10.0-beta.19.5 or newer
 
