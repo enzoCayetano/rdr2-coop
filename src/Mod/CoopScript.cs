@@ -446,7 +446,9 @@ namespace RDR2Coop.Mod
             TestBridge.GoDown = why => _down.GoDown(why);
             TestBridge.BumpCopies = dmg => string.Join("; ", new[] { _mirror.Bump(dmg) }.Concat(_bubbleMirrors.Values.Select(b => b.Bump(dmg))));
             _logs = new LogSender(iniPath, ini, _name, BuildInfo.Version, _clock.ElapsedMilliseconds, () => _clock.ElapsedMilliseconds);
-            _missionRec = new MissionRecorder(_logs.On && !ini.Get("Testing", "RecordMissions", "Yes").Trim().Equals("No", StringComparison.OrdinalIgnoreCase),
+            // Off unless asked for (BigCheese 0.9.1-beta.6, #101): with it on, 8.4% of story cutscenes ended in a crash
+            // (154 of 1,832 in 3 days of logs) against 1.3% with it off.
+            _missionRec = new MissionRecorder(_logs.On && ini.Get("Testing", "RecordMissions", "No").Trim().Equals("Yes", StringComparison.OrdinalIgnoreCase),
                                               ini.Get("Testing", "KeepRecordings", "No").Trim().Equals("Yes", StringComparison.OrdinalIgnoreCase),
                                               ini.Get("Testing", "RecordAllScripts", "No").Trim().Equals("Yes", StringComparison.OrdinalIgnoreCase));
             _password = password;
