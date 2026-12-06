@@ -5,6 +5,9 @@ the server's relay.py together with the mod.
 
 ## Unreleased
 
+## 0.10.0-beta.19 (beta, 5 Dec 2026) - protocol 14
+- Bodyguards join enRage's Van der Linde roster (patch 0.7.2): each man has his own page with his past, rank and alive-or-dead state, and a subtitle under his name on the name card.
+
 ## 0.10.0-beta.18 (beta, 5 Dec 2026) - protocol 14
 - New setting [Gameplay] Name tags always on: show names all the time instead of only while holding the HUD reveal (Alt / D-pad down). enRage's own name cards follow it too (patch 0.7.1).
 
