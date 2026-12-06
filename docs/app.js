@@ -29,14 +29,14 @@
         var mainZip = null;
         for (var i = 0; i < assets.length; i++) {
           var a = assets[i];
-          if (/^RDR2-Coop-\d.*\.zip$/i.test(a.name) && !/Server|Linux|\.sig$/i.test(a.name)) {
+          if (/^RDR2Redux-\d.*\.zip$/i.test(a.name) && !/Server|Linux|\.sig$/i.test(a.name)) {
             mainZip = a;
             break;
           }
         }
         if (!mainZip) {
           for (var j = 0; j < assets.length; j++) {
-            if (/^RDR2-Coop-Latest\.zip$/i.test(assets[j].name)) {
+            if (/^RDR2Redux-Latest\.zip$/i.test(assets[j].name)) {
               mainZip = assets[j];
               break;
             }
@@ -52,13 +52,13 @@
           meta.textContent = parts.join(" \u2022 ");
         } else {
           btn.href = RELEASES_PAGE;
-          meta.textContent = "Opens GitHub Releases \u2014 download RDR2-Coop-<version>.zip";
+          meta.textContent = "Opens GitHub Releases \u2014 download RDR2Redux-<version>.zip";
         }
       })
       .catch(function () {
         if (timer) clearTimeout(timer);
         btn.href = RELEASES_PAGE;
-        meta.textContent = "Opens GitHub Releases \u2014 download RDR2-Coop-<version>.zip (not Source code)";
+        meta.textContent = "Opens GitHub Releases \u2014 download RDR2Redux-<version>.zip (not Source code)";
       });
   }
 

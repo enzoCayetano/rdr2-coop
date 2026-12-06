@@ -1,4 +1,4 @@
-// RDR2 Co-op dedicated servers on demand (the author, 24 Oct: dedicated sessions for people who can't
+// RDR2 Redux dedicated servers on demand (the author, 24 Oct: dedicated sessions for people who can't
 // host, started from the Discord's #find-a-partner with their own password). Three doors:
 //   POST /discord            Discord interactions (checked with Discord's signature): the pinned post's
 //                            buttons and the start form. Passwords arrive here, never in a public message.
@@ -113,7 +113,7 @@ export default {
       if (url.pathname === '/v1/agent/poll' && req.method === 'GET') return room.fetch('https://do/poll', { method: 'POST', body: '{}' })
       if (url.pathname === '/v1/agent/report' && req.method === 'POST') return room.fetch('https://do/report', { method: 'POST', body: await req.text() })
     }
-    return new Response('RDR2 Co-op dedicated servers. Start one from the Discord: #find-a-partner.\n')
+    return new Response('RDR2 Redux dedicated servers. Start one from the Discord: #find-a-partner.\n')
   },
 }
 

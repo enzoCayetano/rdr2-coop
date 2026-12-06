@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render an accurate, silent 1080p RDR2 Co-op setup overview.
+"""Render an accurate, silent 1080p RDR2 Redux setup overview.
 
 Requires Pillow and ffmpeg. Uses the repository's genuine installer screenshot.
 This is an instructional graphic, not recorded gameplay or evidence of runtime tests.
@@ -127,7 +127,7 @@ bullets(d,[
     'Open the setup page linked below.',
     'Download the mod ZIP, not “Source code”.',
     'Extract All outside your game folder.',
-    'Run RDR2CoopSetup.exe from the extracted files.',
+    'Run RDR2ReduxSetup.exe from the extracted files.',
     'Check the selected RDR2 game folder.'
 ],y=350,width=955,size=40,gap=29)
 shot=Image.open(INSTALLER).convert('RGB')
@@ -136,7 +136,7 @@ sx,sy=1300,335
 d.rounded_rectangle((sx-13,sy-13,sx+shot.width+13,sy+shot.height+13),radius=14,fill='#5b4230')
 im.paste(shot,(sx,sy))
 text(d,(sx,sy+shot.height+17),'Actual Windows installer',22,MUTED)
-save(im,'Install the mod','Every player downloads the mod ZIP from the setup page, extracts it, and runs RDR2CoopSetup.exe. Do not choose Source code. Confirm the RDR2 game folder.')
+save(im,'Install the mod','Every player downloads the mod ZIP from the setup page, extracts it, and runs RDR2ReduxSetup.exe. Do not choose Source code. Confirm the RDR2 game folder.')
 
 # 4 — roles.
 im,d=base(4,'Inside the installer','Pick your role.')

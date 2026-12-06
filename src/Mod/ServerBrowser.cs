@@ -399,7 +399,7 @@ namespace RDR2Coop.Mod
                 var keys = new List<(string what, string key)> { ("Select", PadInput.Label("ENTER", "A")) };
                 if (tabs[_tab] == Games) { keys.Add(("Find a game", PadInput.Label("F", "X"))); keys.Add(("Look again", PadInput.Label("R", "Y"))); }
                 keys.Add(("Close", PadInput.Label(_closeKey.ToString(), "B")));
-                SidePanel.Footer(keys, BuildInfo.Version + " - enzoCayetano fork");
+                SidePanel.Footer(keys, BuildInfo.Version + " - RDR2 Redux");
             }
             finally { SidePanel.End(); }
         }

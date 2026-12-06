@@ -40,7 +40,7 @@ links and where each folder goes are in [INSTALL-GUIDE.md](INSTALL-GUIDE.md#law-
 Co-op works without them, but the game says the law overhaul is off.
 
 1. Build the mod ([BUILDING.md](BUILDING.md)) or, once a release exists, download
-   `RDR2-Coop-<version>.zip` from this repository's Releases (not `Source code`).
+   `RDR2Redux-<version>.zip` from this repository's Releases (not `Source code`).
 2. Install it, following [INSTALL-GUIDE.md](INSTALL-GUIDE.md). Every player installs; the one whose
    story you play hosts.
 3. Load a story save (past Chapter 1 to join someone). Friends join via the saved address, or press

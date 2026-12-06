@@ -1,4 +1,4 @@
-RDR2 Co-op lets you play Red Dead Redemption 2's story mode with up to 3 friends. One player hosts: their story, missions and save are the shared world. Everyone else joins and plays alongside them: riding together, fighting the same enemies, sitting in the same wagon, helping out on missions.
+RDR2 Redux lets you play Red Dead Redemption 2's story mode with up to 3 friends. One player hosts: their story, missions and save are the shared world. Everyone else joins and plays alongside them: riding together, fighting the same enemies, sitting in the same wagon, helping out on missions.
 
 The host's own game runs the server, so there's nothing else to set up, and the in-game co-op menu finds games on your home network and online. Nobody can host? Run the standalone server on a spare PC, a Raspberry Pi or a VPS.
 
@@ -34,13 +34,13 @@ Installation instructions
 
 Windows (installer)
 
-1. Download RDR2-Coop-Windows-<version>.zip from GitHub and unpack it anywhere (not in the game folder).
-2. Double-click RDR2CoopSetup.exe. It's unsigned, so Windows may warn you: click "More info", then "Run anyway".
+1. Download RDR2Redux-Windows-<version>.zip from GitHub and unpack it anywhere (not in the game folder).
+2. Double-click RDR2ReduxSetup.exe. It's unsigned, so Windows may warn you: click "More info", then "Run anyway".
 3. Answer its questions: your name, whether your game runs the server (the host), the room password, and whether to list your game online. It installs ScriptHookRDR2 if you don't have it, lets RDR2 through Windows Firewall, and switches ScriptHookRDR2DotNet off so the co-op link works.
 
 Linux (Steam + Proton, installer)
 
-1. Download RDR2-Coop-Full-<version>.zip from GitHub, unpack it, and run python3 setup.py in that folder.
+1. Download RDR2Redux-Full-<version>.zip from GitHub, unpack it, and run python3 setup.py in that folder.
 2. In Steam, open Red Dead Redemption 2 > Properties:
 
 Launch options: WINEDLLOVERRIDES="dinput8=n,b" %command%
@@ -58,7 +58,7 @@ Don't install ScriptHookRDR2DotNet (ScriptHookRDRDotNet.asi): with it there, it 
 
 Uninstalling
 
-Windows: run RDR2CoopSetup.exe again and type U (or delete RDR2Coop.asi, the RDR2Coop folder and scripts\RDR2Coop.ini). Linux: python3 setup.py --uninstall. Both put your official enRage back.
+Windows: run RDR2ReduxSetup.exe again and type U (or delete RDR2Coop.asi, the RDR2Coop folder and scripts\RDR2Coop.ini). Linux: python3 setup.py --uninstall. Both put your official enRage back.
 
 Playing together
 

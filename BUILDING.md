@@ -1,4 +1,4 @@
-# Building RDR2 Co-op from source
+# Building RDR2 Redux from source
 
 Everything compiled in the download comes from this repository:
 
@@ -10,7 +10,7 @@ Everything compiled in the download comes from this repository:
 | `RDR2Coop/RDR2Coop.dll` (the mod, .NET 9) | `src/Net`, `src/Mod` | `src/RDR2Coop.csproj` (target `net9.0`) |
 | `RDR2Coop/runtime/` (the .NET 9 runtime, laid out as a dotnet install) | Microsoft's runtime pack (MIT; its licence files are in there) | `host/make-runtime.sh` |
 | `shdn/scripts/RDR2Coop.dll` (the mod for ScriptHookRDR2DotNet, .NET Framework 4.8; enRage hosts) | `src/Net`, `src/Mod` | `build.sh` (mono csc) / `src/RDR2Coop.csproj` (target `net48`) |
-| `RDR2CoopSetup.exe` (Windows installer) | `tools/WinSetup` | `tools/WinSetup/RDR2CoopSetup.csproj` |
+| `RDR2ReduxSetup.exe` (Windows installer) | `tools/WinSetup` | `tools/WinSetup/RDR2CoopSetup.csproj` |
 | `setup.py`, `server/relay.py`, `server/setup-server.sh` (installer and server downloads) | as is (Python / shell, not compiled) | - |
 
 `api/` is a port of ScriptHookRDR2DotNet V2 by crosire and Halen84 (zlib licence:

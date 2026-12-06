@@ -16,7 +16,7 @@ namespace RDR2Coop.Net
 {
     public sealed class Upnp
     {
-        const string Description = "RDR2 Co-op";
+        const string Description = "RDR2 Redux";
         const int LeaseS = 7200;   // renewed while the game runs; expires on its own after a crash
 
         readonly string _control, _service;

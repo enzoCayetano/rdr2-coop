@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""RDR2 Co-op installer for Steam (Proton) on Linux.
+"""RDR2 Redux installer for Steam (Proton) on Linux.
 
     python3 setup.py              install or update, asking a few questions
     python3 setup.py --uninstall  take the co-op mod (and the enRage patch) out
@@ -191,7 +191,7 @@ def install_scripthook(game):
 def install_coop(game, settings):
     """The mod with its own loader and .NET (RDR2Coop.asi + RDR2Coop/); needs only ScriptHookRDR2."""
     if not (HERE / "RDR2Coop.asi").is_file() or not (HERE / "RDR2Coop").is_dir():
-        fail("The mod itself isn't here: unpack the main RDR2 Co-op download into this same folder, then run this again.")
+        fail("The mod itself isn't here: unpack the main RDR2 Redux download into this same folder, then run this again.")
     if HERE == game.resolve():   # unpacked straight into the game folder: the files are already in place (deleting first would destroy them)
         say("  RDR2Coop.asi and RDR2Coop/ are already in the game folder")
     else:
@@ -354,7 +354,7 @@ def pick_game():
 
 def main():
     version = (HERE / "VERSION.txt").read_text().strip() if (HERE / "VERSION.txt").is_file() else "?"
-    say(f"RDR2 Co-op {version} installer\n")
+    say(f"RDR2 Redux {version} installer\n")
     lib, game = pick_game()
     say(f"Game: {game}\n")
 

@@ -1,25 +1,25 @@
-# RDR2 Co-op (Enzo's fork) — Complete Beginner Install & Internet Play Guide
+# RDR2 Redux — Complete Beginner Install & Internet Play Guide
 
 Play Red Dead Redemption 2's Story Mode with up to 3 friends using this unofficial early-beta mod. One person hosts (their story and missions run the world) and up to 3 friends join.
 
 > **No packaged release yet for this fork.** Either build it ([BUILDING.md](BUILDING.md)) or install by hand (Part 1, "Manual install"). The installer steps below apply as soon as a release zip is published.
 
-- **Releases:** https://github.com/enzoCayetano/rdr2-coop/releases
-- **Problems / bugs for this fork:** https://github.com/enzoCayetano/rdr2-coop/issues
-- **Source and build:** https://github.com/enzoCayetano/rdr2-coop ([BUILDING.md](BUILDING.md))
+- **Releases:** https://github.com/enzoCayetano/rdr2-redux/releases
+- **Problems / bugs for this fork:** https://github.com/enzoCayetano/rdr2-redux/issues
+- **Source and build:** https://github.com/enzoCayetano/rdr2-redux ([BUILDING.md](BUILDING.md))
 - *(Based on [Erekle's fork](https://github.com/Erekle2909/rdr2-coop) of [BigCheeseThe3st/rdr2-coop](https://github.com/BigCheeseThe3st/rdr2-coop). This fork is maintained independently by enzoCayetano — please report problems here, not on either repository it came from.)*
 
 ---
 
 ## Which File Do I Download?
 
-With no release published yet, build the mod ([BUILDING.md](BUILDING.md)) or install by hand (below). When a release exists, download from https://github.com/enzoCayetano/rdr2-coop/releases and pick:
+With no release published yet, build the mod ([BUILDING.md](BUILDING.md)) or install by hand (below). When a release exists, download from https://github.com/enzoCayetano/rdr2-redux/releases and pick:
 
-- **Windows players (Host AND Friends):** download **`RDR2-Coop-<version>.zip`**
-  *(Example: `RDR2-Coop-0.9.0-beta.14.zip` — the version number may be newer.)*
-- **Linux / Steam Deck (Steam + Proton):** download **`RDR2-Coop-<version>.zip`** AND **`RDR2-Coop-Linux-Installer-<version>.zip`**.
+- **Windows players (Host AND Friends):** download **`RDR2Redux-<version>.zip`**
+  *(Example: `RDR2Redux-0.9.0-beta.14.zip` — the version number may be newer.)*
+- **Linux / Steam Deck (Steam + Proton):** download **`RDR2Redux-<version>.zip`** AND **`RDR2Redux-Linux-Installer-<version>.zip`**.
 - **Do NOT download `Source code (zip)`** — that is raw source code and will not run in the game.
-- **You do NOT need `RDR2-Coop-Server-<version>.zip`** unless you are setting up a separate 24/7 dedicated server on a VPS or Raspberry Pi. Normally, the host's own game runs the server.
+- **You do NOT need `RDR2Redux-Server-<version>.zip`** unless you are setting up a separate 24/7 dedicated server on a VPS or Raspberry Pi. Normally, the host's own game runs the server.
 
 ---
 
@@ -41,15 +41,15 @@ With no release published yet, build the mod ([BUILDING.md](BUILDING.md)) or ins
 Every player (both the host and every friend) does this once.
 
 ### Step 1: Extract the zip properly
-1. Find the **`RDR2-Coop-<version>.zip`** file you downloaded (usually in your `Downloads` folder).
+1. Find the **`RDR2Redux-<version>.zip`** file you downloaded (usually in your `Downloads` folder).
 2. **Right-click** the `.zip` file and click **Extract All...** -> **Extract**.
-   - Put the extracted folder somewhere normal like `Downloads\RDR2-Coop`.
+   - Put the extracted folder somewhere normal like `Downloads\RDR2Redux`.
    - **DO NOT** extract it directly inside your `Red Dead Redemption 2` game folder.
-   - **DO NOT** double-click `RDR2CoopSetup.exe` from inside the unopened `.zip` window! If you run it inside the zip preview without extracting first, it cannot see or copy the mod files next to it.
+   - **DO NOT** double-click `RDR2ReduxSetup.exe` from inside the unopened `.zip` window! If you run it inside the zip preview without extracting first, it cannot see or copy the mod files next to it.
 
-### Step 2: Run `RDR2CoopSetup.exe`
-1. Open the extracted `RDR2-Coop` folder and double-click **`RDR2CoopSetup.exe`**.
-2. Windows may show a warning. If it does, pause: the installer has no paid code-signing certificate. Check that it came from a release of [this repository](https://github.com/enzoCayetano/rdr2-coop/releases) and read [the safety notes](https://github.com/enzoCayetano/rdr2-coop#is-it-safe) before deciding whether to run it.
+### Step 2: Run `RDR2ReduxSetup.exe`
+1. Open the extracted `RDR2Redux` folder and double-click **`RDR2ReduxSetup.exe`**.
+2. Windows may show a warning. If it does, pause: the installer has no paid code-signing certificate. Check that it came from a release of [this repository](https://github.com/enzoCayetano/rdr2-redux/releases) and read [the safety notes](https://github.com/enzoCayetano/rdr2-redux#is-it-safe) before deciding whether to run it.
 3. If Windows asks for permission to make changes, review the request before approving it. The installer needs permission to copy files into your chosen game folder and add the game's Windows Firewall rule.
 4. The setup window automatically finds your RDR2 folder (Steam, Rockstar Games Launcher, or Epic). If it wasn't found or you have more than one copy, pick it from the dropdown or click **Browse...** and choose the folder containing `RDR2.exe`.
 
@@ -79,7 +79,7 @@ Pick **ONE** role below and fill in those exact fields, then click **Install / U
 5. Click **`Install / Update`**.
 
 ### Step 4: What the installer does automatically
-When you click **Install / Update**, `RDR2CoopSetup.exe`:
+When you click **Install / Update**, `RDR2ReduxSetup.exe`:
 - Downloads and installs **ScriptHookRDR2 1.0.1491.17** (if missing or older).
 - Copies `RDR2Coop.asi` and the `RDR2Coop\` folder into your game folder.
 - Writes your settings to `scripts\RDR2Coop.ini`.
@@ -89,11 +89,11 @@ When you click **Install / Update**, `RDR2CoopSetup.exe`:
 > If the installer ever says downloading ScriptHookRDR2 failed, download it manually from https://www.dev-c.com/rdr2/scripthookrdr2/ and copy `dinput8.dll` and `ScriptHookRDR2.dll` from its `bin` folder into your `Red Dead Redemption 2` folder (next to `RDR2.exe`).
 
 ### Law overhaul requirements (optional, for the tuned law system)
-The tuned law system needs two other mods, installed before you run `RDR2CoopSetup.exe`:
+The tuned law system needs two other mods, installed before you run `RDR2ReduxSetup.exe`:
 - **Lenny's Mod Loader (LML)**: https://www.rdr2mods.com/downloads/rdr2/tools/76-lennys-mod-loader-rdr/ Its contents (`vfs.asi`, `lml.ini`, the `lml\` folder) go next to `RDR2.exe`.
 - **Crime and Law Rebalance**: https://www.nexusmods.com/reddeadredemption2/mods/569 Its `crime_law` folder goes inside `lml\`, then open LML's Mod Manager once and make sure `crime_law` is listed and enabled.
 
-`RDR2CoopSetup.exe` checks for both, adds the tuned values as `lml\rdr2coop_law` right after `crime_law`, and enables it. Co-op still works without them; the game shows a one-time note that the law overhaul is off. Everyone in the group needs both so crimes play out the same way.
+`RDR2ReduxSetup.exe` checks for both, adds the tuned values as `lml\rdr2coop_law` right after `crime_law`, and enables it. Co-op still works without them; the game shows a one-time note that the law overhaul is off. Everyone in the group needs both so crimes play out the same way.
 
 ---
 
@@ -107,14 +107,14 @@ Red Dead Redemption 2/
   RDR2.exe
   dinput8.dll               <- from ScriptHookRDR2's bin/ folder
   ScriptHookRDR2.dll        <- from ScriptHookRDR2's bin/ folder
-  RDR2Coop.asi              <- from inside the RDR2-Coop zip
-  RDR2Coop/                 <- folder from inside the RDR2-Coop zip
+  RDR2Coop.asi              <- from inside the RDR2Redux zip
+  RDR2Coop/                 <- folder from inside the RDR2Redux zip
   scripts/
     RDR2Coop.ini            <- from inside the zip's scripts/ folder
 ```
 
 **3 classic mistakes when installing by hand:**
-1. Dropping the outer `RDR2-Coop` folder into `Red Dead Redemption 2/` instead of putting `RDR2Coop.asi` and `RDR2Coop/` directly next to `RDR2.exe`.
+1. Dropping the outer `RDR2Redux` folder into `Red Dead Redemption 2/` instead of putting `RDR2Coop.asi` and `RDR2Coop/` directly next to `RDR2.exe`.
 2. Putting `RDR2Coop.ini` in the main game folder instead of inside `scripts/`.
 3. Leaving an old `scripts\RDR2Coop.dll` or `ScriptHookRDRDotNet.asi` in the folder. Delete `scripts\RDR2Coop.dll` and rename `ScriptHookRDRDotNet.asi` to `ScriptHookRDRDotNet.asi.off`.
 
@@ -124,7 +124,7 @@ Then open `scripts\RDR2Coop.ini` in Notepad and set:
 - **Friends:** `RunServer=No` and `Server=HostsAddressHere` (or leave `Server=` blank and use `F10` twice -> `F` in game).
 
 ### Linux (Steam + Proton)
-1. Download BOTH **`RDR2-Coop-<version>.zip`** and **`RDR2-Coop-Linux-Installer-<version>.zip`** from [this repository's Releases](https://github.com/enzoCayetano/rdr2-coop/releases). No release yet? Build with `./build.sh` and follow [BUILDING.md](BUILDING.md).
+1. Download BOTH **`RDR2Redux-<version>.zip`** and **`RDR2Redux-Linux-Installer-<version>.zip`** from [this repository's Releases](https://github.com/enzoCayetano/rdr2-redux/releases). No release yet? Build with `./build.sh` and follow [BUILDING.md](BUILDING.md).
 2. Unpack both zips into the same folder so `setup.py` sits next to `RDR2Coop.asi` and `RDR2Coop/`.
 3. Open a terminal in that folder and run:
    ```bash
@@ -173,7 +173,7 @@ Your friends do **NOT** need to install Playit or make an account. Only the **ho
 4. Fill in the tunnel settings **EXACTLY** like this:
    - **Region:** Global Anycast (default)
    - **Tunnel Type:** **`Custom UDP`**
-     > **CRITICAL:** It **MUST** be **Custom UDP**. Do **NOT** pick TCP, Minecraft, or anything else! RDR2 Co-op only uses UDP.
+     > **CRITICAL:** It **MUST** be **Custom UDP**. Do **NOT** pick TCP, Minecraft, or anything else! RDR2 Redux only uses UDP.
    - **Local Address / IP:** **`127.0.0.1`** (default)
    - **Local Port:** **`27460`**
 5. Click **Add Tunnel**. Wait a few seconds for Playit to finish creating it.
@@ -182,7 +182,7 @@ Your friends do **NOT** need to install Playit or make an account. Only the **ho
    - **Yes, the number after `:` (like `:12345`) is supposed to be different from `27460`!** Playit assigns a random public port and sends traffic from it to `27460` on your PC.
    - Copy the **ENTIRE** address **including `:12345`** at the end.
 7. Save it in the mod so `F10` displays it in game:
-   - Either paste it when `RDR2CoopSetup.exe` asks for `Using Playit? Paste your tunnel's address`, **OR**
+   - Either paste it when `RDR2ReduxSetup.exe` asks for `Using Playit? Paste your tunnel's address`, **OR**
    - Open `Red Dead Redemption 2\scripts\RDR2Coop.ini` in Notepad, find `ShareAddress=`, and make it:
      ```ini
      ShareAddress=example-tunnel.gl.at.ply.gg:12345
@@ -191,7 +191,7 @@ Your friends do **NOT** need to install Playit or make an account. Only the **ho
 8. **Keep the Playit app open in the background** whenever you host! If Playit is closed, the tunnel stops working.
 
 #### Friend (guest) steps with Playit:
-- **During setup:** paste the host's full Playit address (`example-tunnel.gl.at.ply.gg:12345`, **including `:port`**) and the room password when `RDR2CoopSetup.exe` asks.
+- **During setup:** paste the host's full Playit address (`example-tunnel.gl.at.ply.gg:12345`, **including `:port`**) and the room password when `RDR2ReduxSetup.exe` asks.
 - **Or in-game anytime:**
   1. Press **`F10` twice** to open the co-op menu.
   2. Press **`F`** (Search / Join by address).
@@ -266,11 +266,11 @@ On a Deck, **Steam + X** opens its keyboard for addresses, passwords and chat.)*
 
 ## Part 4: Troubleshooting ("It Doesn't Work!")
 
-- **`RDR2CoopSetup.exe` errors out or does nothing:**
-  You probably ran it from inside the `.zip` preview without extracting first. Extract the whole `.zip` to a folder like `Downloads\RDR2-Coop` first, then run `RDR2CoopSetup.exe`. If Windows denies folder access, right-click `RDR2CoopSetup.exe` -> **Run as administrator**.
+- **`RDR2ReduxSetup.exe` errors out or does nothing:**
+  You probably ran it from inside the `.zip` preview without extracting first. Extract the whole `.zip` to a folder like `Downloads\RDR2Redux` first, then run `RDR2ReduxSetup.exe`. If Windows denies folder access, right-click `RDR2ReduxSetup.exe` -> **Run as administrator**.
 - **`F10` does nothing in game:**
   1. On a laptop, try **`Fn+F10`**.
-  2. Make sure `dinput8.dll`, `ScriptHookRDR2.dll`, `RDR2Coop.asi`, and the `RDR2Coop\` folder are **directly next to `RDR2.exe`** (not inside an extra `RDR2-Coop` subfolder).
+  2. Make sure `dinput8.dll`, `ScriptHookRDR2.dll`, `RDR2Coop.asi`, and the `RDR2Coop\` folder are **directly next to `RDR2.exe`** (not inside an extra `RDR2Redux` subfolder).
   3. Make sure `scripts\RDR2Coop.ini` is inside `Red Dead Redemption 2\scripts\`.
   4. Make sure `scripts\RDR2Coop.dll` (old version) is **deleted** and `ScriptHookRDRDotNet.asi` is **not active** (it should be renamed to `ScriptHookRDRDotNet.asi.off` or removed).
   5. On Linux/Proton, verify Steam Launch Options has `WINEDLLOVERRIDES="dinput8=n,b" %command%`.
@@ -279,17 +279,17 @@ On a Deck, **Steam + X** opens its keyboard for addresses, passwords and chat.)*
   2. Check the tunnel's local port in Playit: it **MUST** be **`27460`** (or whatever `Port=` is in the host's `RDR2Coop.ini`), and local address **`127.0.0.1`**.
   3. Make sure the friend typed the **Playit port at the end** (e.g. `name.ply.gg:12345`), NOT `:27460`. A friend stuck on `Co-op: calling name.ply.gg:27460` has the address without Playit's port (27460 is the *Local Address* port on the host's PC): send them the whole Shareable Address again.
   4. Make sure the **Playit app is still open** on the host PC, and the **host is loaded into Story Mode** (not sitting on the main title menu).
-  5. Check Windows Firewall on the host PC: allow `Red Dead Redemption 2` (`RDR2.exe`) on both **Private** and **Public** networks (running `RDR2CoopSetup.exe` as host sets this up automatically).
+  5. Check Windows Firewall on the host PC: allow `Red Dead Redemption 2` (`RDR2.exe`) on both **Private** and **Public** networks (running `RDR2ReduxSetup.exe` as host sets this up automatically).
 - **Tailscale won't connect:**
   1. Make sure Tailscale is **Connected** in the system tray on **every** PC.
   2. Make sure the friend actually opened the Tailscale Share link and clicked **Accept** (both PCs must see each other in Tailscale).
   3. Make sure the friend is typing the host's **`100.x.y.z`** Tailscale IP (and port `27460`), not a `192.168...` IP.
 - **Wrong password / empty password:**
-  `RunServer=Yes` refuses to start if `Password=` is empty. Run `RDR2CoopSetup.exe` again (or check `scripts\RDR2Coop.ini`) and make sure host and friends have the exact same password.
+  `RunServer=Yes` refuses to start if `Password=` is empty. Run `RDR2ReduxSetup.exe` again (or check `scripts\RDR2Coop.ini`) and make sure host and friends have the exact same password.
 - **Friend is stuck in the snow / Colter:**
   The friend loaded a Chapter 1 save. Have the friend load a save from **Chapter 2 or later**, then join again.
 - **Still stuck?**
-  Press **`F10` twice** -> **More** -> **Save logs to the Desktop**. That creates a zip with your logs (`scripts\RDR2Coop.log`, `RDR2Coop.Host.log`, `RDR2Coop.Core.log`, and `RDR2Coop.prev.log` for the game before this one when the game closed by itself). A game that closes by itself is noticed on the next start, with an on-screen note pointing to this. Open an issue at https://github.com/enzoCayetano/rdr2-coop/issues and attach that zip.
+  Press **`F10` twice** -> **More** -> **Save logs to the Desktop**. That creates a zip with your logs (`scripts\RDR2Coop.log`, `RDR2Coop.Host.log`, `RDR2Coop.Core.log`, and `RDR2Coop.prev.log` for the game before this one when the game closed by itself). A game that closes by itself is noticed on the next start, with an on-screen note pointing to this. Open an issue at https://github.com/enzoCayetano/rdr2-redux/issues and attach that zip.
 
 ---
 
@@ -297,6 +297,6 @@ On a Deck, **Steam + X** opens its keyboard for addresses, passwords and chat.)*
 
 - **Updating:** This fork does not check for updates or install them by itself (`UpdateCheck=No` and `AutoUpdate=No` in `scripts\RDR2Coop.ini`). To update, install the new build the same way you installed this one, and keep everyone in the group on the same version.
 - **Uninstalling:**
-  - **Windows:** run `RDR2CoopSetup.exe` again and click **`Uninstall`**.
+  - **Windows:** run `RDR2ReduxSetup.exe` again and click **`Uninstall`**.
   - **Linux:** run `python3 setup.py --uninstall`.
   *(Or manually delete `RDR2Coop.asi`, the `RDR2Coop\` folder, and `scripts\RDR2Coop.ini`.)*

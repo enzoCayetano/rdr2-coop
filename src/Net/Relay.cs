@@ -64,7 +64,7 @@ namespace RDR2Coop.Net
 
         public Relay(string password, Func<double> clock, Action<string> log, string roomName = null)
         {
-            _roomName = string.IsNullOrWhiteSpace(roomName) ? "RDR2 Co-op server" : roomName;
+            _roomName = string.IsNullOrWhiteSpace(roomName) ? "RDR2 Redux server" : roomName;
             _key = Encoding.UTF8.GetBytes(password ?? "");
             _clock = clock;
             _log = log ?? (_ => { });

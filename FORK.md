@@ -1,4 +1,4 @@
-# RDR2 Co-op (Enzo's fork)
+# RDR2 Redux
 
 A fork of [Erekle's fork](https://github.com/Erekle2909/rdr2-coop) at 0.9.0-beta.22, itself a
 fork of [BigCheeseThe3st/rdr2-coop](https://github.com/BigCheeseThe3st/rdr2-coop) started from
@@ -40,7 +40,7 @@ it, so the parts below are where this fork goes its own way.
 - **No calls to upstream's services.** The mod and `server/relay.py` have no default online room
   list, so games are found on the LAN unless `ListServer=` / `--list-server` names one you run.
   Upstream's ko-fi row and Discord pointers are gone, and help goes to this repository's issues.
-- **Name.** "RDR2 Co-op (Enzo's fork)" in the README, README-PLAYERS, INSTALL-GUIDE and
+- **Name.** "RDR2 Redux" in the README, README-PLAYERS, INSTALL-GUIDE and
   FORK (NOTICE keeps the lineage). File, folder and zip names are unchanged, because the loader
   and `setup.py` depend on them.
 - **Features merged there.** These were sent upstream as PRs #27–#41 and are closed there with
@@ -182,9 +182,9 @@ No release has been published yet. When you make one:
    the private enRage build for the .NET 4.8 mod.
 6. Put the download on the repository's Releases page and keep the release notes honest: the
    fork does not update itself, so players must install the new build by hand. The download holds
-   `RDR2-Coop-<version>.zip` (the mod and the Windows installer `RDR2CoopSetup.exe`),
-   `RDR2-Coop-Server-<version>.zip` (standalone server) and
-   `RDR2-Coop-Linux-Installer-<version>.zip` (`python3 setup.py`).
+   `RDR2Redux-<version>.zip` (the mod and the Windows installer `RDR2ReduxSetup.exe`),
+   `RDR2Redux-Server-<version>.zip` (standalone server) and
+   `RDR2Redux-Linux-Installer-<version>.zip` (`python3 setup.py`).
 
 ## The release key
 

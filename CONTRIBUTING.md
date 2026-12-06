@@ -1,6 +1,6 @@
 # Contributing
 
-This is RDR2 Co-op (Enzo's fork), based on Erekle's fork, with the full history. Pull requests are
+This is RDR2 Redux, based on Erekle's fork, with the full history. Pull requests are
 welcome; accepted ones ship in the next release with credit in the CHANGELOG.
 FORK.md says how this fork differs from upstream and why.
 
@@ -24,7 +24,7 @@ original mod's name or update channel.
 Paste this as your first message, then name the issue you're taking:
 
 ```
-You are helping me contribute to RDR2 Co-op, an open-source (GPL-3) story-mode co-op mod for
+You are helping me contribute to RDR2 Redux, an open-source (GPL-3) story-mode co-op mod for
 Red Dead Redemption 2. I am NOT the maintainer: all my work goes in as pull requests from my
 fork, and the maintainer merges. Nothing I do may push to the upstream repo's main.
 
