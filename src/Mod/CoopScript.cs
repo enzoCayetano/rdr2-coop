@@ -985,6 +985,10 @@ namespace RDR2Coop.Mod
             _lastTickMs = now;
             // The game's own prompts answer a question while a pad is in use; PadMap's Up/Down holds stay out of the way.
             QuestionPromptsShowing = PadInput.InUse && !NativePrompt.Broken && QuestionUp && !HudHidden();
+            // A menu leaves the game no controls, and it does so before anything reads the pad: blocking afterwards
+            // made a held button read as let go on some frames (the menu's tick boxes flickered on a controller).
+            PadContext padContext = CurrentPadContext();
+            if (padContext == PadContext.Menu) PAD.DISABLE_ALL_CONTROL_ACTIONS(0);
             // A pad press becomes the key it stands for, so the menu, its lists and the Y/N questions need no mapping.
             // A throwing handler is one frame's error, not the rest of the tick's.
             try
@@ -998,7 +1002,7 @@ namespace RDR2Coop.Mod
                     if (_noPrompt.Show("No")) OnKeyDown(this, new KeyEventArgs(Keys.N));
                 }
                 else { _yesPrompt.Hide(); _noPrompt.Hide(); }
-                _pad.Tick(CurrentPadContext(), now, k => OnKeyDown(this, new KeyEventArgs(k)), () => { if (!_browser.IsOpen) _browser.Toggle(); });
+                _pad.Tick(padContext, now, k => OnKeyDown(this, new KeyEventArgs(k)), () => { if (!_browser.IsOpen) _browser.Toggle(); });
             }
             catch (Exception ex) when (ex.GetType().Name != "ScriptAbortedException") { TickFailed(ex); }
             if (gap > 2000)

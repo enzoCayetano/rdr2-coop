@@ -227,16 +227,54 @@ namespace RDR2Coop.Mod
         // The footer's text is a little narrower than the body's; 20 measures closest, 25 in the plain font.
         static float FooterEm => Visuals.GameFont ? 20f : 25f;
 
+        const float CapW = 22f, CapH = 20f;
+
+        // The pad's own shapes: a face button is round, a D-pad direction a cross. A keyboard key stays a box.
+        static readonly string[] Face = { "A", "B", "X", "Y" };
+        static bool IsFace(string key) => Array.IndexOf(Face, key) >= 0;
+        static bool IsDpad(string key) => key.StartsWith("DPAD", StringComparison.Ordinal);
+
         // A key cap (parchment, dark letters), the letter centred both ways; returns its width.
         // draw false: its width only, for laying out the row.
         static float Cap(string key, float x, float y, bool draw = true)
         {
+            if (IsDpad(key)) { if (draw) Cross(key, x, y); return CapW; }
             float s = key.Length == 1 ? 0.30f : 0.24f;
-            float w = Math.Max(22f, 14f + Width(key, s, Em()));
+            float w = IsFace(key) ? CapW : Math.Max(CapW, 14f + Width(key, s, Em()));
             if (!draw) return w;
-            Ui.Box(x, y, w, 20f, KeyCap);
+            if (IsFace(key)) Circle(x, y - 1f, CapW);
+            else Ui.Box(x, y, w, CapH, KeyCap);
             Ui.TextAt(key, x + w / 2f, y + (key.Length == 1 ? 2f : 4f), s, KeyText, Ui.TitleFont, TextSide.Centre);
             return w;
+        }
+
+        // A filled circle from thin bars: the game has no round cap texture the mod loads.
+        static void Circle(float x, float y, float d)
+        {
+            const int Bars = 11;
+            for (int i = 0; i < Bars; i++)
+            {
+                float t = (i + 0.5f) / Bars * 2f - 1f;
+                float w = d * (float)Math.Sqrt(1f - t * t);
+                Ui.Box(x + (d - w) / 2f, y + i * d / Bars, w, d / Bars + 0.5f, KeyCap);
+            }
+        }
+
+        // A D-pad cross: the arms the key names in cream, the rest grey, as the game's HUD draws them.
+        static void Cross(string key, float x, float y)
+        {
+            const float Arm = 6f;
+            float cx = x + CapW / 2f, cy = y + CapH / 2f;
+            bool up = key == "DPAD_UD" || key.EndsWith("UP", StringComparison.Ordinal);
+            bool down = key == "DPAD_UD" || key.EndsWith("DOWN", StringComparison.Ordinal);
+            bool left = key == "DPAD_LR" || key.EndsWith("LEFT", StringComparison.Ordinal);
+            bool right = key == "DPAD_LR" || key.EndsWith("RIGHT", StringComparison.Ordinal);
+            Ui.Box(cx - Arm / 2f, cy - CapH / 2f, Arm, CapH, Faint);
+            Ui.Box(cx - CapW / 2f, cy - Arm / 2f, CapW, Arm, Faint);
+            if (up) Ui.Box(cx - Arm / 2f, cy - CapH / 2f, Arm, CapH / 2f, Cream);
+            if (down) Ui.Box(cx - Arm / 2f, cy, Arm, CapH / 2f, Cream);
+            if (left) Ui.Box(cx - CapW / 2f, cy - Arm / 2f, CapW / 2f, Arm, Cream);
+            if (right) Ui.Box(cx, cy - Arm / 2f, CapW / 2f, Arm, Cream);
         }
     }
 }
