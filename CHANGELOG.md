@@ -4,6 +4,8 @@ Servers and players must run the same protocol version; when it changes, update
 the server's relay.py together with the mod.
 
 ## Unreleased
+- Running into a partner no longer knocks their stand-in down in your game only; when they really fall, you still see it (from BigCheese's 0.9.1-beta.8). Not tested in game yet.
+- The beta's mission recorder is now off unless you set `[Testing] RecordMissions=Yes`; with it on, about 1 in 12 story cutscenes crashed against about 1 in 75 with it off (from BigCheese's 0.9.1-beta.6).
 - Lawmen answering a crime outside story missions now appear further away and ride in, instead of spawning right behind you (`[Gameplay] LawRidesIn`; off in missions, where the game stages its own law).
 - A bodyguard's record now counts the nemeses he helped kill and the ambushes he came through (enRage patch 0.7.7), and the crew menu shows both.
 - Fixed: a downed bodyguard now stays down until he bleeds out or you revive him, instead of standing up again after a few seconds.
