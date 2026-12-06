@@ -1918,6 +1918,7 @@ namespace RDR2Coop.Mod
             if (Visuals.Wear) Wear.Ours(me.Handle, now, ref s);
             if (Visuals.Emotes) s.Scenario = Emotes.Ours(me.Handle, now);
             Carrying.Capture(me.Handle, s.Mounted ? horse.Handle : 0, ref s, now);
+            if (Visuals.Actions) PartnerActions.Capture(me.Handle, ref s);
             return s;
         }
 

@@ -4,6 +4,9 @@ Servers and players must run the same protocol version; when it changes, update
 the server's relay.py together with the mod.
 
 ## Unreleased
+- Partners' eating, drinking, smoking and journal now show on their stand-in: the item and its game state are
+  sent along, so the game plays its own animation. Off with `[Visuals] Actions=No`. Looting and skinning are
+  recognised but their animation is still to do.
 
 ## 0.10.0-beta.12 (beta, 5 Dec 2026) - protocol 14
 - enRage: the unofficial co-op patch now works with enRage 0.9.7.1 and ships with the mod

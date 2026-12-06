@@ -224,6 +224,10 @@ namespace RDR2Coop.Net
         public byte VehicleOwner; // whose world VehicleId is in (bubbles: every game has its own vehicles), 0 = the area owner's as before
         // Sent after VehicleOwner. 0 = an older packet (no honor line). Otherwise HonorTag.Pack.
         public byte Honor;
+        // Sent after Honor (partner actions, src/Mod/PartnerActions.cs); older versions stop before it, theirs read as none.
+        public PartnerAct Act;    // an item use, or looting or skinning
+        public uint ActItem;      // the item they use
+        public uint ActState;     // the game's step of that use (the item interaction state)
 
         public bool Mounted => (Flags & StateFlags.Mounted) != 0;
         public bool Dead => (Flags & StateFlags.Dead) != 0;
@@ -618,6 +622,9 @@ namespace RDR2Coop.Net
             w.Write(s.RidingWith);
             w.Write(s.VehicleOwner);
             w.Write(s.Honor);
+            w.Write((byte)s.Act);
+            w.Write(s.ActItem);
+            w.Write(s.ActState);
         }
 
         static PlayerState ReadState(BinaryReader r)
@@ -653,6 +660,9 @@ namespace RDR2Coop.Net
                 s.RidingWith = r.ReadByte();
                 if (r.BaseStream.Length - r.BaseStream.Position >= 1) s.VehicleOwner = r.ReadByte();   // absent before 0.9.0-beta.9
                 if (r.BaseStream.Length - r.BaseStream.Position >= 1) s.Honor = r.ReadByte();          // absent before the honor line
+                if (r.BaseStream.Length - r.BaseStream.Position >= 1) s.Act = (PartnerAct)r.ReadByte(); // absent before partner actions
+                if (r.BaseStream.Length - r.BaseStream.Position >= 4) s.ActItem = r.ReadUInt32();
+                if (r.BaseStream.Length - r.BaseStream.Position >= 4) s.ActState = r.ReadUInt32();
             }
             return s;
         }

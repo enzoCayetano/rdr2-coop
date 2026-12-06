@@ -149,6 +149,7 @@ namespace RDR2Coop.Mod
                 case "GET /state": return Ok(DevState());
                 case "GET /nearby": return Ok(DevNearby(q.QFloat("radius", 60f), q.QInt("limit", 60)));
                 case "GET /net": return Ok(DevNet());
+                case "GET /tasks": return Ok(DevTasks(q.QInt("from", 0), q.QInt("to", 740)));
                 case "GET /watchdog": return Ok(DevWatchdog());
                 case "POST /watchdog":
                     _watchOff = q.Q("on", "1") == "0";
@@ -306,6 +307,30 @@ namespace RDR2Coop.Mod
                 j.End();
             }
             return j.End().End();
+        }
+
+        // Which of the game's tasks the player is running right now (partner actions, plan step 1): indices of
+        // eTaskType, plus what an item interaction is and who it targets. Dev only: a full scan is 740 checks.
+        Json DevTasks(int from, int to)
+        {
+            from = Math.Max(0, Math.Min(from, 740));
+            to = Math.Max(from, Math.Min(to, 740));
+            int ped = PLAYER.PLAYER_PED_ID();
+            var j = new Json().Obj().Key("ok").Bool(true).Key("from").Num(from).Key("to").Num(to).Key("active").Arr();
+            for (int i = from; i < to; i++) if (TASK.GET_IS_TASK_ACTIVE(ped, i)) j.Num(i);
+            j.End();
+            j.Key("item").Obj()
+             .Key("running").Bool(TASK.IS_PED_RUNNING_TASK_ITEM_INTERACTION(ped))
+             .Key("item").Hex(TASK.GET_ITEM_INTERACTION_ITEM_ID(ped))
+             .Key("state").Hex(TASK.GET_ITEM_INTERACTION_STATE(ped)).End();
+            int lootTarget = PED.GET_LOOTING_PICKUP_TARGET_ENTITY(ped);
+            j.Key("inspection").Bool(TASK.IS_PED_RUNNING_INSPECTION_TASK(ped))
+             .Key("scenario").Bool(PED.IS_PED_USING_ANY_SCENARIO(ped))
+             .Key("ransack").Num((long)TASK.GET_RANSACK_SCENARIO_POINT_PED_IS_USING(ped))
+             .Key("lootTarget").Num(lootTarget)
+             .Key("lootModel").Hex(lootTarget != 0 && ENTITY.DOES_ENTITY_EXIST(lootTarget) ? ENTITY.GET_ENTITY_MODEL(lootTarget) : 0)
+             .Key("mount").Num(PED.IS_PED_ON_MOUNT(ped) ? PED.GET_MOUNT(ped) : 0);
+            return j.End();
         }
 
         Json DevNet()
