@@ -74,7 +74,10 @@ namespace RDR2Coop.Mod
 
         /// <summary>The line under his name on enRage's card.</summary>
         public string TitleLine =>
-            $"Hired gun - rode {Record.DaysRidden} day{(Record.DaysRidden == 1 ? "" : "s")} - {Record.Kills} kill{(Record.Kills == 1 ? "" : "s")}";
+            $"rode {Record.DaysRidden} day{(Record.DaysRidden == 1 ? "" : "s")} - {Record.Kills} kill{(Record.Kills == 1 ? "" : "s")}";
+
+        /// <summary>His page is asked for once a session; the backstory itself is kept for good.</summary>
+        public bool AskedPage;
 
         public static bool AloneNow(ServerLink link) =>
             BodyguardRules.Alone(link != null, link != null && link.State == LinkState.Connected, link != null && link.IAmHost, link != null ? link.Roster.Count : 0);

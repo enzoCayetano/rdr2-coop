@@ -139,8 +139,9 @@ namespace RDR2Coop.Mod
                 {
                     if (!ready || Spawned >= SpawnCap()) continue;
                     if (!m.TrySpawn(gateOpen, _men.IndexOf(m), now)) continue;
-                    if (string.IsNullOrEmpty(m.Record.Bio))
+                    if (!m.AskedPage)
                     {
+                        m.AskedPage = true;
                         string bio = EnrageCompanions.Bio(m.Record.Id, m.Name);
                         if (!string.IsNullOrEmpty(bio)) { m.Record.Bio = bio; m.Dirty = true; }
                     }

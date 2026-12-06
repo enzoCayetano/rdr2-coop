@@ -3,6 +3,9 @@
 For enRage 0.9.7.1 (Nexus mod 10967). Needs RDR2 Co-op; host only. For enRage 0.9.6, use patch 0.5.0;
 for 0.9.5.2, patch 0.4.3; for 0.9.5.1, patch 0.4.1.
 
+## 0.7.3 (5 Dec 2026) - for enRage 0.9.7.1; needs RDR2 Co-op 0.10.0-beta.19.1 or newer
+- Fixed: the bodyguard's card subtitle now shows (hired gun - days rode - kills), and his Van der Linde page is made on every session, not only for a man with no saved past.
+
 ## 0.7.2 (5 Dec 2026) - for enRage 0.9.7.1; needs RDR2 Co-op 0.10.0-beta.19 or newer
 - Your bodyguards have their own page in the Van der Linde gang: their name, past, rank and whether they are alive or dead, kept between sessions.
 - Their name card gets a line under the name: hired gun, days rode with you and kills.
