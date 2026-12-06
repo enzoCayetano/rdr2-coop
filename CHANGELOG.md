@@ -8,6 +8,15 @@ the server's relay.py together with the mod.
   sent along, so the game plays its own animation. Off with `[Visuals] Actions=No`. Looting and skinning are
   recognised but their animation is still to do.
 
+## 0.10.0-beta.12.2 (beta, 5 Dec 2026) - protocol 14
+- Insert (reload) leaves fewer old copies of the mod and enRage in memory: two of the things that kept
+  every old copy alive are gone, so enRage's "Two copies of enRage" count grows more slowly. Not fully
+  fixed yet: restarting the game still clears it (README, Known issues).
+
+## 0.10.0-beta.12.1 (beta, 5 Dec 2026) - protocol 14
+- Enemies (enRage's nemeses and fist fighters too) stop shooting a downed player and turn on whoever is still
+  standing; with nobody standing they hold their fire, and a nemesis gang that beat a guest stops attacking.
+
 ## 0.10.0-beta.12 (beta, 5 Dec 2026) - protocol 14
 - enRage: the unofficial co-op patch now works with enRage 0.9.7.1 and ships with the mod
   (`RDR2Coop\enrage-coop-patch\`, patch 0.6.0): install the official enRage 0.9.7.1 from Nexus and the

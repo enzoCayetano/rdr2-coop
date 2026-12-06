@@ -72,5 +72,27 @@ static class PosseDifficultyTests
         foes.Reverse(); fighters.Reverse();
         var reversed = new AggroSplit().Plan(foes, fighters, 1, 1000);
         check(reversed.Count == moves.Count && reversed.All(m => moves[m.Key] == m.Value), "scan and roster order do not alter target choices");
+        // A downed player is no target: even an enemy that isn't shared (a nemesis with its own grudge) is taken off them.
+        var hostDown = new List<AggroPlayer>
+        {
+            new AggroPlayer { Id = 1, CanFight = false, Downed = true, Position = origin },
+            new AggroPlayer { Id = 2, CanFight = true, Position = new Vec3(30, 0, 0) }
+        };
+        var grudge = new List<AggroEnemy> { new AggroEnemy { Key = 21, Shared = false, Target = 1, Position = new Vec3(5, 0, 0) } };
+        var off = new AggroSplit().Plan(grudge, hostDown, 1, 1000).ToDictionary(x => x.Key, x => x.Value);
+        check(off.Count == 1 && off[21] == 2, "an enemy on a downed host moves to the standing guest, shared or not");
+        var guestDown = new List<AggroPlayer>
+        {
+            new AggroPlayer { Id = 1, CanFight = true, Position = origin },
+            new AggroPlayer { Id = 2, CanFight = false, Downed = true, Position = new Vec3(80, 0, 0) }
+        };
+        var follower = new List<AggroEnemy> { new AggroEnemy { Key = 22, Shared = true, Target = 2, Position = new Vec3(70, 0, 0) } };
+        check(new AggroSplit().Plan(follower, guestDown, 1, 1000).Any(m => m.Key == 22 && m.Value == 1), "a guest out of reach who goes down: his enemies go back to the host");
+        var bothDown = new List<AggroPlayer>
+        {
+            new AggroPlayer { Id = 1, CanFight = false, Downed = true, Position = origin },
+            new AggroPlayer { Id = 2, CanFight = false, Downed = true, Position = new Vec3(30, 0, 0) }
+        };
+        check(new AggroSplit().Plan(grudge, bothDown, 1, 1000).Count == 0, "nobody standing: no move, the AI finds no target by itself");
     }
 }

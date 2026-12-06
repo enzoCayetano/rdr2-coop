@@ -1373,6 +1373,7 @@ namespace RDR2Coop.Mod
                 if (_ride.Carry(kv.Key, r.Puppet, st, myId, _remotes.TryGetValue(st.RidingWith, out var rider) ? rider.Puppet : null, now))
                     r.Puppet.ShowShots(st, now);
                 else if (!_tables.Sit(kv.Key, r.Puppet, st, now)) r.Puppet.Follow(st, now, vehicle);   // at a card table: seated there, not steered
+                if ((st.Flags & StateFlags.Downed) != 0) DownState.Untargetable(r.Puppet.Handle);   // a partner on the ground: enemies go for whoever still stands
                 var cargo = st;
                 if (_jobs.CarryingBounty(kv.Key)) { cargo.CarryKind = Carry.Nothing; cargo.Carrying = 0; }
                 r.Puppet.Carried.Show(r.Puppet, cargo, now);
@@ -1567,7 +1568,7 @@ namespace RDR2Coop.Mod
             }
             bool allOthersDown = partnerIds.Count > 0 && PartyDown.AllDown(partnerIds.Select(id => _remotes.TryGetValue(id, out var dr) && dr.HasLast && (dr.Last.Flags & (StateFlags.Downed | StateFlags.Dead)) != 0));
             bool fight = bubble ? _owned.ArmedCombatNear(me.Position, 60f, now) || _bubbleMirrors.Values.Any(m => m.CombatNear(me.Position, 150f, now))
-                       : owner != myId ? _mirror.CombatNear(me.Position, 150f, now) : _owned.ArmedCombatNear(me.Position, 60f, now);   // fist fights don't keep anyone down
+                       : owner != myId ? _mirror.CombatNear(me.Position, 150f, now) : _owned.ArmedCombatNear(me.Position, 60f, now, puppets.Values.Where(p => p != null).Select(p => p.Handle));   // fist fights don't keep anyone down
             if (!TableGames.Busy) _down.Tick(owner != myId, ownerPos, fight, ownerHidden, _link.NameOf(owner), partnerIds.Count, allOthersDown, now);
             if (_localState.HasValue) _support.Tick(_link, _localState.Value, PossePeer, _down, now);
             _jobs.Tick(_link, _owned, JobPeer, id => _remotes.TryGetValue(id, out var peer) ? peer.Puppet : null, _down.IsDown, now, HostCopyId);

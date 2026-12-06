@@ -60,6 +60,13 @@ Something wrong? [Open an issue](https://github.com/enzoCayetano/rdr2-coop/issue
 `RDR2Coop.prev.log` for the game before this one, kept when the game closed by itself);
 F10 > More > "Save logs to the Desktop" zips them for you.
 
+## Known issues
+
+- **Insert (reload) with enRage: "Two copies of enRage".** Each reload can leave the old copy of the mod
+  and enRage in memory, so enRage warns about "N other copies of the mod" and the count grows. It's
+  the same single `scripts\NemesisMod.dll`, not extra files: don't delete anything. Restarting the
+  game clears it. Reload less often in long sessions, as each leftover copy also uses memory.
+
 ## Is it safe?
 
 - Everything is built from the source here (GPL-3.0), so there is nothing to trust beyond it.

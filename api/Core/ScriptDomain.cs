@@ -33,13 +33,41 @@ namespace RDR2DN
 	public sealed class ScriptDomain : IDisposable
 	{
 		/// <summary>
-		/// The context script assemblies live in; collectible so a reload starts with fresh statics. Everything else resolves in the default context.
+		/// The context script assemblies live in; collectible so a reload starts with fresh statics. A script's own
+		/// dependency in scripts\ (enRage's Newtonsoft.Json) loads here too; everything else resolves in the default context.
 		/// </summary>
 		sealed class ScriptLoadContext : AssemblyLoadContext
 		{
-			public ScriptLoadContext() : base("RDR2Coop scripts", isCollectible: true) { }
-			protected override Assembly Load(AssemblyName name) => null;
+			readonly string _gameDir;
+			public ScriptLoadContext(string gameDir) : base("RDR2Coop scripts", isCollectible: true) { _gameDir = gameDir; }
+			protected override Assembly Load(AssemblyName name)
+			{
+				string path = ScriptDependencyPath(_gameDir, name.Name);
+				return path == null ? null : LoadFromStream(new MemoryStream(File.ReadAllBytes(path)));   // bytes: the file stays unlocked
+			}
 		}
+
+		/// <summary>
+		/// The scripts\ DLL a script's dependency loads from in the scripts' own context, or null for the default context.
+		/// In the default context it never unloaded: Newtonsoft.Json's static contract cache kept enRage's types, and with
+		/// them every unloaded copy of both mods, alive after each Insert ("N other copies of the mod" in enRage).
+		/// The API, Core, the RDR2Coop\ forwarders and the framework stay shared.
+		/// </summary>
+		internal static string ScriptDependencyPath(string gameDir, string name)
+		{
+			if (gameDir == null || string.IsNullOrEmpty(name) || name.StartsWith("RDR2Coop", StringComparison.OrdinalIgnoreCase)
+				|| name.StartsWith("System", StringComparison.OrdinalIgnoreCase) || name.StartsWith("Microsoft.", StringComparison.OrdinalIgnoreCase)
+				|| name.Equals("mscorlib", StringComparison.OrdinalIgnoreCase) || name.Equals("netstandard", StringComparison.OrdinalIgnoreCase)
+				|| File.Exists(Path.Combine(gameDir, "RDR2Coop", name + ".dll")))
+			{
+				return null;
+			}
+			string path = Path.Combine(gameDir, "scripts", name + ".dll");
+			return File.Exists(path) ? path : null;
+		}
+
+		/// <summary>Resolves an assembly by name the way a loaded script's reference does (tests).</summary>
+		internal Assembly ResolveForScripts(AssemblyName name) => _alc.LoadFromAssemblyName(name);
 
 		// Debugger.IsAttached does not detect a Visual Studio debugger
 		[SuppressUnmanagedCodeSecurity]
@@ -55,7 +83,7 @@ namespace RDR2DN
 		private SortedList<string, Tuple<string, Type>> _scriptTypes = new();
 		private bool _recordKeyboardEvents = true;
 		private bool[] _keyboardState = new bool[256];
-		private readonly ScriptLoadContext _alc = new();
+		private readonly ScriptLoadContext _alc;
 
 		/// <summary>
 		/// Gets the friendly name of this script domain.
@@ -103,6 +131,7 @@ namespace RDR2DN
 		internal ScriptDomain(string gameDir, bool loadApi)
 		{
 			GameDirectory = gameDir;
+			_alc = new ScriptLoadContext(gameDir);
 			CurrentDomain = this;
 
 			AppDomain.UnhandledException += HandleUnhandledException;
@@ -160,6 +189,7 @@ namespace RDR2DN
 			domain.Abort();
 			domain.Dispose();
 			ClearShared();
+			ClearTypeDescriptorCaches();
 
 			try
 			{
@@ -183,6 +213,55 @@ namespace RDR2DN
 		{
 			foreach (var key in SharedKeys)
 				try { AppDomain.CurrentDomain.SetData(key, null); } catch (Exception) { }
+		}
+
+		// TypeDescriptor (System.ComponentModel) caches what it learns about a type in statics for the life of the process;
+		// Newtonsoft.Json asks it about enRage's save types, so those caches kept every unloaded copy of both mods alive.
+		// .NET's hot reload empties most of them through the assembly's MetadataUpdateHandler; Insert does the same. Two
+		// it leaves (which types the default provider set up, and what that provider learned about each) lose the
+		// unloaded scripts' types by hand: private fields of the .NET 9 runtime the mod ships, so a missing one is logged.
+		static void ClearTypeDescriptorCaches()
+		{
+			const BindingFlags Static = BindingFlags.NonPublic | BindingFlags.Static, Instance = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
+			try
+			{
+				var td = typeof(System.ComponentModel.TypeDescriptor);
+				foreach (var handler in td.Assembly.GetCustomAttributes<System.Reflection.Metadata.MetadataUpdateHandlerAttribute>())
+				{
+					handler.HandlerType.GetMethod("ClearCache", Static | BindingFlags.Public, null, new[] { typeof(Type[]) }, null)
+						?.Invoke(null, new object[] { null });
+				}
+
+				object initialized = td.GetField("s_defaultProviderInitialized", Static)?.GetValue(null);
+				if (initialized == null || !(td.GetField("s_providerTable", Static)?.GetValue(null) is System.Collections.IEnumerable providers))
+				{
+					Log.Message(Log.Level.Warning, "TypeDescriptor's caches aren't where they were in .NET 9: unloaded scripts may stay in memory");
+					return;
+				}
+				int dropped = DropScriptTypes(initialized) + DropScriptTypes(td.GetField("s_providerTypeTable", Static)?.GetValue(null));
+				foreach (var entry in providers)
+				{
+					for (object node = (entry as System.Collections.DictionaryEntry?)?.Value; node != null; node = node.GetType().GetField("Next", Instance)?.GetValue(node))
+					{
+						object provider = node.GetType().GetField("Provider", Instance)?.GetValue(node);
+						dropped += DropScriptTypes(provider?.GetType().GetField("_typeData", Instance)?.GetValue(provider));
+					}
+				}
+				Log.Message(Log.Level.Debug, "TypeDescriptor let go of ", dropped.ToString(), " unloaded script type(s)");
+			}
+			catch (Exception ex)
+			{
+				Log.Message(Log.Level.Warning, "Couldn't clear TypeDescriptor's caches: ", ex.Message);
+			}
+		}
+
+		// Removes the keys that are types from collectible assemblies (at unload, only the unloaded scripts make those).
+		static int DropScriptTypes(object cache)
+		{
+			if (!(cache is System.Collections.IDictionary dict)) return 0;
+			var keys = dict.Keys.OfType<Type>().Where(t => t.Assembly.IsCollectible).ToList();
+			foreach (var key in keys) dict.Remove(key);
+			return keys.Count;
 		}
 
 		/// <summary>
