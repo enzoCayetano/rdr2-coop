@@ -242,27 +242,27 @@ namespace RDR2Coop.Mod
             float s = key.Length == 1 ? 0.30f : 0.24f;
             float w = IsFace(key) ? CapW : Math.Max(CapW, 14f + Width(key, s, Em()));
             if (!draw) return w;
-            if (IsFace(key))
-            {
-                // A half-pixel rim at half alpha, then the disc: the bars' step edges are blended instead of hard.
-                Circle(x - 0.5f, y - 1.5f, CapW + 1f, Color.FromArgb(110, KeyCap));
-                Circle(x, y - 1f, CapW, KeyCap);
-            }
+            if (IsFace(key)) Circle(x, y - 1f, CapW, KeyCap);
             else Ui.Box(x, y, w, CapH, KeyCap);
             Ui.TextAt(key, x + w / 2f, y + (key.Length == 1 ? 2f : 4f), s, KeyText, Ui.TitleFont, TextSide.Centre);
             return w;
         }
 
-        // A filled circle from thin bars: the game has no round cap texture the mod loads. One bar per pixel or so,
-        // so the edge isn't a staircase of 2 px steps.
+        // A filled circle from thin bars: the game has no round cap texture the mod loads. Each bar's sides and the
+        // top and bottom bars get a soft edge, so the width changes read as a curve instead of a staircase.
         static void Circle(float x, float y, float d, Color c)
         {
-            const int Bars = 24;
+            const int Bars = 26;
+            float bh = d / Bars;
+            var feather = Color.FromArgb(c.A * 2 / 5, c);
+            var cap = Color.FromArgb(c.A * 3 / 4, c);
             for (int i = 0; i < Bars; i++)
             {
                 float t = (i + 0.5f) / Bars * 2f - 1f;
-                float w = d * (float)Math.Sqrt(1f - t * t);
-                Ui.Box(x + (d - w) / 2f, y + i * d / Bars, w, d / Bars + 0.5f, c);
+                float w = d * (float)Math.Sqrt(1f - t * t), left = x + (d - w) / 2f;
+                Ui.Box(left, y + i * bh, w, bh + 0.4f, i == 0 || i == Bars - 1 ? cap : c);
+                Ui.Box(left - 0.6f, y + i * bh, 0.6f, bh + 0.4f, feather);
+                Ui.Box(left + w, y + i * bh, 0.6f, bh + 0.4f, feather);
             }
         }
 
