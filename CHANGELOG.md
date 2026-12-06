@@ -7,23 +7,15 @@ the server's relay.py together with the mod.
 - A bodyguard's record now counts the nemeses he helped kill and the ambushes he came through (enRage patch 0.7.7), and the crew menu shows both.
 
 ## 0.10.0-beta.19.5 (beta, 5 Dec 2026) - protocol 14
-- No game changes: docs for the bodyguard crew, their enRage pages and the name-tag reveal.
-- Fixed: with a controller, a setting's tick box no longer flickers while A is held (saving the setting re-applied the INI and dropped the pad's held-button state), D-pad Up no longer whistles for the horse in the co-op menu, and Y held after RB (the menu combo) no longer mounts the horse. A, B, X and Y labels are drawn round, and D-pad labels as a cross.
-
-## 0.10.0-beta.19.4 (beta, 5 Dec 2026) - protocol 14
-- A bodyguard's enRage page says he rides with you (patch 0.7.6).
-
-## 0.10.0-beta.19.3 (beta, 5 Dec 2026) - protocol 14
-- Fixed: a bodyguard's enRage page no longer reads as a murderous nemesis; his nature and past show (patch 0.7.5).
-
-## 0.10.0-beta.19.2 (beta, 5 Dec 2026) - protocol 14
-- Fixed: bodyguards now appear on enRage's Van der Linde page with their own entry (patch 0.7.4).
-
-## 0.10.0-beta.19.1 (beta, 5 Dec 2026) - protocol 14
-- Fixed the bodyguard's enRage card subtitle and Van der Linde page (patch 0.7.3): the line under his name shows, and his roster page is created for men who already had a saved backstory.
-
-## 0.10.0-beta.19 (beta, 5 Dec 2026) - protocol 14
-- Bodyguards join enRage's Van der Linde roster (patch 0.7.2): each man has his own page with his past, rank and alive-or-dead state, and a subtitle under his name on the name card.
+- Bodyguards now have their own page in enRage's Van der Linde gang, next to the story cast (patches
+  0.7.2 to 0.7.6): name, past, rank and alive-or-dead state, kept between sessions, with a subtitle
+  (hired gun - days rode - kills) under the name. The page reads him as a man who rides with you,
+  with his nature and past, instead of a nemesis who hunts you, and it is made for men who already
+  had a saved backstory.
+- Controller fixes in the co-op menu: a setting's tick box no longer flickers while A is held, D-pad
+  Up no longer whistles for the horse, and Y held after RB no longer mounts. A, B, X and Y labels are
+  drawn round, and D-pad labels as a cross.
+- Docs for the bodyguard crew, their enRage pages and the name-tag reveal.
 
 ## 0.10.0-beta.18 (beta, 5 Dec 2026) - protocol 14
 
