@@ -45,6 +45,7 @@ namespace RDR2Coop.Mod
         long _lastMinute = -1;
         Vector3 _lastPos;
         long _captureAt = -1;   // a fresh ped has no components yet: his look is read a second after he appears
+        long _applyAt = -1;     // and the game dresses him on its own first, so the saved look goes on after that
         bool _confirmLetGo;
         HoldFire _hold = new HoldFire();
 
@@ -84,7 +85,7 @@ namespace RDR2Coop.Mod
                 // components to read yet, so his whole look is captured a second later (Tick).
                 _captureAt = now + 1000;
             }
-            else Looks.Apply(ped, Record.Look);
+            else { Looks.Apply(ped, Record.Look); _applyAt = now + 1000; }   // again after the game has dressed him
             SetUp();
             _blip = MAP.BLIP_ADD_FOR_ENTITY(MISC.GET_HASH_KEY("BLIP_STYLE_FRIENDLY"), ped);
             if (_blip != 0) { MAP._SET_BLIP_NAME(_blip, $"{Name} (bodyguard)"); Blips.Note(_blip); }
@@ -161,6 +162,7 @@ namespace RDR2Coop.Mod
 
             int aimed = AimedAt();
             if (aimed != 0) { _lastAim = aimed; _lastAimMs = now; }
+            if (_applyAt >= 0 && now >= _applyAt) { Looks.Apply(_ped, Record.Look); _applyAt = -1; }
             if (_captureAt >= 0 && now >= _captureAt)
             {
                 var look = Looks.Capture(_ped);
