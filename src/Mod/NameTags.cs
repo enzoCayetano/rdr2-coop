@@ -29,6 +29,7 @@ namespace RDR2Coop.Mod
         {
             get
             {
+                if (Visuals.NamesAlways) return true;
                 int now = Environment.TickCount;
                 bool held = PAD.IS_CONTROL_PRESSED(0, (uint)eInputType.HudSpecial) || PAD.IS_CONTROL_PRESSED(0, (uint)eInputType.FrontendDown);
                 if (held)
@@ -49,6 +50,7 @@ namespace RDR2Coop.Mod
         {
             get
             {
+                if (Visuals.NamesAlways) return 1f;
                 int now = Environment.TickCount;
                 float fade = Math.Min(1f, unchecked(now - _revealStart) / 250f);
                 int left = unchecked(_revealUntil - now);

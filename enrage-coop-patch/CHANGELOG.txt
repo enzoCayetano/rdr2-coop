@@ -3,6 +3,9 @@
 For enRage 0.9.7.1 (Nexus mod 10967). Needs RDR2 Co-op; host only. For enRage 0.9.6, use patch 0.5.0;
 for 0.9.5.2, patch 0.4.3; for 0.9.5.1, patch 0.4.1.
 
+## 0.7.1 (5 Dec 2026) - for enRage 0.9.7.1; needs RDR2 Co-op 0.10.0-beta.18 or newer
+- enRage's name cards can stay on all the time: the co-op mod's new Name tags always on setting turns the HUD reveal off for them too.
+
 ## 0.7.0 (5 Dec 2026) - for enRage 0.9.7.1; needs RDR2 Co-op 0.10.0-beta.17 or newer
 - Works with the co-op mod's bodyguards: enRage shows each man's real name on its name cards,
   writes his past from the same life stories as everyone else, and counts his kills and damage as

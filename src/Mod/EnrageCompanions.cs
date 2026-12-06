@@ -20,6 +20,9 @@ namespace RDR2Coop.Mod
         const string BioKey = "rdr2coop.companionBio";
         const string DiedKey = "rdr2coop.companionDied";
         const string EventsKey = "rdr2coop.companionEvents";
+        const string NamesAlwaysKey = "rdr2coop.namesAlways";
+
+        static bool _namesAlwaysPublished;
 
         static int[] _handles = new int[0], _publishedHandles = new int[0];
         static string[] _ids = new string[0], _names = new string[0], _publishedIds = new string[0], _publishedNames = new string[0];
@@ -69,6 +72,12 @@ namespace RDR2Coop.Mod
         public static void Publish(IReadOnlyList<(int handle, string id, string name)> men, long now)
         {
             _handles = men.Select(m => m.handle).ToArray();
+            bool always = Visuals.NamesAlways;
+            if (always != _namesAlwaysPublished)
+            {
+                _namesAlwaysPublished = always;
+                AppDomain.CurrentDomain.SetData(NamesAlwaysKey, always);
+            }
             if (now - _lastPublish < 250) return;
             _lastPublish = now;
             _ids = men.Select(m => m.id).ToArray();
