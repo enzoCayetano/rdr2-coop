@@ -38,6 +38,13 @@ namespace RDR2Coop.Mod
         int _lastAim, _myTarget;
         NativePrompt _revivePrompt;
         BodyguardOrder _order = BodyguardOrder.Follow;
+        readonly FightTracker _fights = new FightTracker();
+        readonly HashSet<int> _killsSeen = new HashSet<int>();
+        int _day, _dayMinutes;
+        float _dayMeters;
+        long _lastMinute = -1;
+        Vector3 _lastPos;
+        bool _confirmLetGo;
         HoldFire _hold = new HoldFire();
 
         public Bodyguard(GuardRecord rec) { Record = rec; }
@@ -45,6 +52,16 @@ namespace RDR2Coop.Mod
         public string Name => Record.Name;
         public bool Spawned => Peds.Exists(_ped);
         public bool KilledByPlayer { get; private set; }   // read on the Died tick, before the ped is gone
+        public int Handle => _ped;
+
+        public string StateText =>
+            Spawned ? "riding with you" : Record.State == GuardState.OffDuty ? "off duty"
+            : Record.State == GuardState.LaidUp ? "laid up" : Record.State == GuardState.Downed ? "down" : "away";
+
+        /// <summary>One line for the menu: what he has done with you.</summary>
+        public string RecordLine =>
+            $"rode {Record.DaysRidden} day{(Record.DaysRidden == 1 ? "" : "s")}, survived {Record.FightsSurvived} fight{(Record.FightsSurvived == 1 ? "" : "s")}, {Record.Kills} kill{(Record.Kills == 1 ? "" : "s")}"
+            + (Record.NemesesKilled > 0 ? $", {Record.NemesesKilled} nemesis killed" : "");
 
         public static bool AloneNow(ServerLink link) =>
             BodyguardRules.Alone(link != null, link != null && link.State == LinkState.Connected, link != null && link.IAmHost, link != null ? link.Roster.Count : 0);
@@ -201,6 +218,58 @@ namespace RDR2Coop.Mod
 
         public bool NearPlayer(float meters) =>
             Spawned && Peds.Position(_ped).DistanceTo(Peds.Position(PLAYER.PLAYER_PED_ID())) <= meters;
+
+        /// <summary>A fight for him: anyone fighting near the player; survived once it has been quiet and he is up.</summary>
+        public void TrackFight(bool anyoneFighting, long now)
+        {
+            if (!Spawned) return;
+            if (_fights.Update(anyoneFighting, Record.State == GuardState.Downed, now))
+            {
+                Record.FightsSurvived++;
+                Dirty = true;
+            }
+        }
+
+        /// <summary>Days he rode with you: out for 8 game hours and 500 m that day (GuardRules.CountsAsDay).</summary>
+        public void TrackDay(long minute, Vector3 playerPos)
+        {
+            if (minute <= 0) return;
+            int today = (int)(minute / GuardRules.LaidUpMinutes);
+            if (_lastMinute < 0) { _lastMinute = minute; _day = today; _lastPos = playerPos; return; }
+            if (today != _day)
+            {
+                if (GuardRules.CountsAsDay(_dayMinutes, _dayMeters))
+                {
+                    Record.DaysRidden++;
+                    Record.LastRiddenDay = _day;
+                    Dirty = true;
+                }
+                _dayMinutes = 0; _dayMeters = 0; _day = today;
+            }
+            _dayMinutes = Math.Min(GuardRules.LaidUpMinutes, _dayMinutes + (int)Math.Max(0, minute - _lastMinute));
+            float moved = playerPos.DistanceTo(_lastPos);
+            if (moved > 0 && moved < 100f) _dayMeters += moved;   // a fast travel or a teleport is not riding
+            _lastPos = playerPos;
+            _lastMinute = minute;
+        }
+
+        /// <summary>A man he killed, by the game's own source of death. Only his record: the player's scoreboard is the player's.</summary>
+        public void CountKill(int ped, int source)
+        {
+            if (!Spawned || source != _ped) return;
+            if (_killsSeen.Count > 200) _killsSeen.Clear();   // shortcut: handles come back around after the peds go
+            if (_killsSeen.Add(ped)) { Record.Kills++; Dirty = true; }
+        }
+
+        public void Command(BodyguardOrder order) { if (Spawned) Order(order); }
+        public void AttackNow() { if (Spawned) Attack(); }
+        public void SendOffDuty()
+        {
+            Record.State = GuardState.OffDuty;
+            Dirty = true;
+            DespawnPed();
+            CoopScript.Say($"{Name} heads off for a while.");
+        }
 
         /// <summary>Laid-up men come back to the roster when their game day is up.</summary>
         public void Recover(long minute)
@@ -493,26 +562,36 @@ namespace RDR2Coop.Mod
             NameTags.DrawExtra(_ped, Name, Peds.Position(PLAYER.PLAYER_PED_ID()), menusOpen);
         }
 
-        // The commands list (src/Mod/PickList.cs): one row per order, the same list the key opens.
-        public void Open()
+        // The commands list (src/Mod/PickList.cs): one row per order, his record, and the two ways to part.
+        // canCommand false (a partner is in the game) leaves the record and the confirm read-only.
+        public void Open(bool canCommand)
         {
-            if (!Peds.Exists(_ped))
+            var rows = new List<(string, Action)>();
+            if (_confirmLetGo)
             {
-                if (Record.State == GuardState.OffDuty)
-                    CoopScript.Say($"{Name} is off duty. Send him to ride with you from the crew list.");
-                else CoopScript.Say($"{Name} is laid up and will be fit again soon.");
+                rows.Add(($"Yes, let {Name} go for good", () => { WantsRelease = true; Dirty = true; }));
+                rows.Add(("No, keep him", () => { _confirmLetGo = false; Open(canCommand); }));
+                PickList.Open("BODYGUARD", rows, null, "He won't come back, and his name won't be used again.");
                 return;
             }
-            PickList.Open("BODYGUARD", new List<(string, Action)>
+
+            rows.Add((RecordLine, () => { }));
+            if (!string.IsNullOrEmpty(Record.Bio)) rows.Add(("His story: " + Record.Bio, () => { }));
+            if (canCommand && Spawned)
             {
-                ("Follow me", () => Order(BodyguardOrder.Follow)),
-                ("Hold this spot", () => Order(BodyguardOrder.Hold)),
-                ("Attack my target", Attack),
-                ("Stay close", () => Order(BodyguardOrder.Close)),
-                (PED.IS_PED_ON_MOUNT(_ped) ? "Get down" : "Mount up", () => Order(BodyguardOrder.Mount)),
-                ("Send off duty", () => { Record.State = GuardState.OffDuty; Dirty = true; Despawn(); CoopScript.Say($"{Name} heads off."); }),
-                ("Let go (he won't come back)", () => { WantsRelease = true; Dirty = true; }),
-            }, null, $"{Name}: aim at someone, then pick Attack my target (up to 20 s after you aim).");
+                rows.Add(("Follow me", () => Order(BodyguardOrder.Follow)));
+                rows.Add(("Hold this spot", () => Order(BodyguardOrder.Hold)));
+                rows.Add(("Attack my target", Attack));
+                rows.Add(("Stay close", () => Order(BodyguardOrder.Close)));
+                rows.Add((PED.IS_PED_ON_MOUNT(_ped) ? "Get down" : "Mount up", () => Order(BodyguardOrder.Mount)));
+                rows.Add(("Send off duty", SendOffDuty));
+            }
+            if (canCommand && Record.State == GuardState.OffDuty)
+                rows.Add(("Call him up", () => { Record.State = GuardState.Active; Dirty = true; }));
+            if (canCommand) rows.Add(($"Let go...", () => { _confirmLetGo = true; Open(canCommand); }));
+            PickList.Open("BODYGUARD", rows, null, canCommand
+                ? $"{Name}: aim at someone, then pick Attack my target (up to 20 s after you aim)."
+                : $"{Name} is waiting until you ride alone.");
         }
 
         void Attack()

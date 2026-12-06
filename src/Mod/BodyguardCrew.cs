@@ -46,7 +46,7 @@ namespace RDR2Coop.Mod
                 CoopScript.Say("Co-op: your bodyguard save couldn't be read; the old one is kept beside it as .bad");
             }
 
-            _slots = save.SlotsUnlocked;
+            _slots = GuardRules.SlotsFor(save.SlotsUnlocked, save.Men);
             long now = NowGameMinutes();
             foreach (var r in save.Men)
             {
@@ -78,7 +78,7 @@ namespace RDR2Coop.Mod
             if (!Sync.Bodyguard || guest || MenuLabel(alone, playerDown, guest) == null) return;
             if (!alone) { CoopScript.Say("Your men are waiting until you ride alone."); return; }
             if (_men.Count == 0) { Hire(now); return; }
-            Open();
+            Open(alone);
         }
 
         public bool OnKey(Keys key, bool alone, bool playerDown, bool guest, long now)
@@ -130,6 +130,65 @@ namespace RDR2Coop.Mod
 
             if (Spawned > 0 && now - _lastSave >= GuardRules.SaveEveryMs) Save(now);
             else if (_men.Any(m => m.Dirty)) Save(now);
+            Track(now, minute);
+        }
+
+        // Fights, kills and days for every man's record; then a slot when one of them has earned it.
+        void Track(long now, long minute)
+        {
+            int me = PLAYER.PLAYER_PED_ID();
+            if (me != 0)
+            {
+                bool fight = PED.IS_PED_SHOOTING(me) || PED.IS_PED_IN_COMBAT(me, 0)
+                    || _men.Any(m => m.Spawned && PED.IS_PED_IN_COMBAT(m.Handle, 0));
+                var pos = Peds.Position(me);
+                foreach (var m in _men)
+                {
+                    m.TrackFight(fight, now);
+                    if (m.Spawned) m.TrackDay(minute, pos);
+                }
+            }
+            ScanKills(now);
+            CheckSlots(now);
+        }
+
+        long _lastKillScan;
+
+        void ScanKills(long now)
+        {
+            if (Spawned == 0 || now - _lastKillScan < 500) return;
+            _lastKillScan = now;
+            if (MissionProbe.InMissionScene || Cutscenes.Playing) return;   // a scene tick takes no entity calls
+            int me = PLAYER.PLAYER_PED_ID();
+            if (me == 0) return;
+            foreach (int ped in EntityScan.Peds(new[] { Peds.Position(me) }, 150f))
+            {
+                if (!ENTITY.IS_ENTITY_DEAD(ped) || !PED.IS_PED_HUMAN(ped)) continue;
+                int source = PED.GET_PED_SOURCE_OF_DEATH(ped);
+                if (source == 0) continue;
+                foreach (var m in _men) m.CountKill(ped, source);
+            }
+        }
+
+        void CheckSlots(long now)
+        {
+            int want = GuardRules.SlotsFor(_slots, _men.Select(m => m.Record));
+            if (want <= _slots) return;
+            _slots = want;
+            string who = _men.Count > 0 ? _men[0].Name : "your man";
+            CoopScript.Say($"Word gets around: {who} vouches for a friend. You can hire another man.");
+            CoopScript.Log($"bodyguard: slot unlocked: {_slots}");
+            Save(now);
+        }
+
+        /// <summary>Testing only (the dev bridge): set the first living man's record and let a slot fall out of it.</summary>
+        public void DevSetRecord(int fights, int days)
+        {
+            if (_men.Count == 0) return;
+            _men[0].Record.FightsSurvived = fights;
+            _men[0].Record.DaysRidden = days;
+            _men[0].Dirty = true;
+            CheckSlots(0);
         }
 
         int SpawnCap() => GuardRules.SpawnCap(0);   // enRage's camp companions join this in Task 6
@@ -186,18 +245,39 @@ namespace RDR2Coop.Mod
             CoopScript.Log($"bodyguard: hired {rec.Model:X8} '{name}' {kit.longGun}/{kit.sidearm}");
         }
 
-        void Open()
+        void Open(bool alone)
         {
             var rows = new List<(string, Action)>();
-            foreach (var m in _men)
+            foreach (var m in _men) rows.Add(($"{m.Name} ({m.StateText})", () => m.Open(alone)));
+            if (alone && GuardRules.CanHire(_men.Count, _slots)) rows.Add(("Hire a bodyguard", () => Hire(0)));
+            if (alone && _men.Any(m => m.Spawned))
             {
-                string state = m.Spawned ? "riding with you" : m.Record.State == GuardState.OffDuty ? "off duty" : "laid up";
-                rows.Add(($"{m.Name} ({state})", m.Open));
-                if (m.Record.State == GuardState.OffDuty)
-                    rows.Add(($"Call up {m.Name}", () => { m.Record.State = GuardState.Active; m.Dirty = true; }));
+                rows.Add(("All: follow me", () => CommandAll(BodyguardOrder.Follow)));
+                rows.Add(("All: hold this spot", () => CommandAll(BodyguardOrder.Hold)));
+                rows.Add(("All: attack my target", AttackAll));
+                rows.Add(("All: mount up", () => CommandAll(BodyguardOrder.Mount)));
             }
-            rows.Add(("Hire a bodyguard", () => Hire(0)));
-            PickList.Open("BODYGUARDS", rows, null, "Each man has his own orders and record.");
+            if (_fallen.Count > 0) rows.Add(($"Fallen ({_fallen.Count})", OpenFallen));
+            PickList.Open("BODYGUARDS", rows, null,
+                alone ? "Each man has his own orders and record." : "Your men are waiting until you ride alone.");
+        }
+
+        void CommandAll(BodyguardOrder order)
+        {
+            foreach (var m in _men) m.Command(order);
+        }
+
+        void AttackAll()
+        {
+            foreach (var m in _men) m.AttackNow();
+        }
+
+        void OpenFallen()
+        {
+            var rows = new List<(string, Action)>();
+            foreach (var f in _fallen)
+                rows.Add(($"{f.Name}: day {f.DiedDay}, killed by {f.KilledBy ?? "a stranger"}", () => { }));
+            PickList.Open("FALLEN", rows, null, "The men you lost. Their names are not used again.");
         }
 
         public void Save(long now)

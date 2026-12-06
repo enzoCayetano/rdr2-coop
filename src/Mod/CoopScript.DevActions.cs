@@ -79,7 +79,8 @@ namespace RDR2Coop.Mod
 
         DevBridge.Answer DevAction(DevRequest q)
         {
-            bool action = q.Path.StartsWith("/act/") || q.Path.StartsWith("/world/") || q.Path.StartsWith("/mission/");
+            bool action = q.Path.StartsWith("/act/") || q.Path.StartsWith("/world/") || q.Path.StartsWith("/mission/")
+                || q.Path.StartsWith("/bodyguard/");
             if (!action) return null;
             if (q.Method != "POST" && q.Path != "/mission/list" && q.Path != "/mission/story") return Bad("actions are POST");
             var me = Game.Player.Character;
@@ -93,6 +94,14 @@ namespace RDR2Coop.Mod
                 case "/world/spawn": return WorldSpawn(q, me);
                 case "/world/clear": { int n = Cheats.Spawned; DevActionsStop(); return Done("removed", n); }
                 case "/world/env": return WorldEnv(q, me);
+                case "/bodyguard/record":   // testing aid: set the first living man's record, so a slot can unlock
+                    {
+                        int fights = int.TryParse(q.Q("fights"), out var f) ? f : 0;
+                        int days = int.TryParse(q.Q("days"), out var d) ? d : 0;
+                        _crew.DevSetRecord(fights, days);
+                        Log($"dev bridge: bodyguard record {fights} fights, {days} days");
+                        return Done("fights", fights);
+                    }
                 case "/world/hide-standins":   // test aid: hide every partner's stand-in as a cutscene could (ShowStandIn brings them back)
                     {
                         int n = 0;
