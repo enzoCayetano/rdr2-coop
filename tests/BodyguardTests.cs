@@ -56,18 +56,52 @@ static class BodyguardTests
             && BodyguardRules.ParseWeapons(" fists ") == BodyguardRules.GuardWeapons.Fists
             && BodyguardRules.ParseWeapons("nonsense") == BodyguardRules.GuardWeapons.All
             && BodyguardRules.ParseWeapons(null) == BodyguardRules.GuardWeapons.All, "the weapons setting parses loosely, All otherwise");
-        check(BodyguardRules.WantedWeapon(BodyguardRules.GuardWeapons.Fists, true, false, 0) == BodyguardRules.HeldWeapon.Unarmed,
+        check(BodyguardRules.WantedWeapon(BodyguardRules.GuardWeapons.Fists, BodyguardRules.Threat.Gun, true, false, 0) == BodyguardRules.HeldWeapon.Knife,
             "Fists mode never draws a gun");
-        check(BodyguardRules.WantedWeapon(BodyguardRules.GuardWeapons.All, false, false, 0) == BodyguardRules.HeldWeapon.LongGun,
+        check(BodyguardRules.WantedWeapon(BodyguardRules.GuardWeapons.All, BodyguardRules.Threat.Gun, false, false, 0) == BodyguardRules.HeldWeapon.LongGun,
             "right after a fight the gun is still in his hand");
-        check(BodyguardRules.WantedWeapon(BodyguardRules.GuardWeapons.All, false, false, BodyguardRules.HolsterAfterMs) == BodyguardRules.HeldWeapon.Unarmed,
+        check(BodyguardRules.WantedWeapon(BodyguardRules.GuardWeapons.All, BodyguardRules.Threat.Gun, false, false, BodyguardRules.HolsterAfterMs) == BodyguardRules.HeldWeapon.Unarmed,
             "idle for the wait: the gun is holstered");
-        check(BodyguardRules.WantedWeapon(BodyguardRules.GuardWeapons.All, true, false, 0) == BodyguardRules.HeldWeapon.LongGun,
+        check(BodyguardRules.WantedWeapon(BodyguardRules.GuardWeapons.All, BodyguardRules.Threat.Gun, true, false, 0) == BodyguardRules.HeldWeapon.LongGun,
             "fighting on foot: the long gun");
-        check(BodyguardRules.WantedWeapon(BodyguardRules.GuardWeapons.All, true, true, 0) == BodyguardRules.HeldWeapon.Sidearm,
+        check(BodyguardRules.WantedWeapon(BodyguardRules.GuardWeapons.All, BodyguardRules.Threat.Gun, true, true, 0) == BodyguardRules.HeldWeapon.Sidearm,
             "fighting in the saddle: the sidearm");
-        check(BodyguardRules.WantedWeapon(BodyguardRules.GuardWeapons.Sidearm, true, false, 0) == BodyguardRules.HeldWeapon.Sidearm,
+        check(BodyguardRules.WantedWeapon(BodyguardRules.GuardWeapons.Sidearm, BodyguardRules.Threat.Gun, true, false, 0) == BodyguardRules.HeldWeapon.Sidearm,
             "Sidearm mode: never the long gun");
+
+        // Fists first: he matches what the enemy does (asked for, 6 Dec).
+        check(BodyguardRules.WantedWeapon(BodyguardRules.GuardWeapons.All, BodyguardRules.Threat.Fists, true, false, 0) == BodyguardRules.HeldWeapon.Unarmed,
+            "a fist fight stays a fist fight");
+        check(BodyguardRules.WantedWeapon(BodyguardRules.GuardWeapons.All, BodyguardRules.Threat.Blade, true, false, 0) == BodyguardRules.HeldWeapon.Knife,
+            "a blade gets his knife");
+        check(BodyguardRules.WantedWeapon(BodyguardRules.GuardWeapons.Fists, BodyguardRules.Threat.Gun, true, false, 0) == BodyguardRules.HeldWeapon.Knife,
+            "Fists mode answers a gun with the knife at most");
+        check(BodyguardRules.ThreatOf(true, false, false) == BodyguardRules.Threat.Gun, "a shot is a gun");
+        check(BodyguardRules.ThreatOf(false, true, false) == BodyguardRules.Threat.Gun, "a gun out is a gun");
+        check(BodyguardRules.ThreatOf(false, false, true) == BodyguardRules.Threat.Blade, "a blade out is a blade");
+        check(BodyguardRules.ThreatOf(false, false, false) == BodyguardRules.Threat.Fists, "fists are fists");
+        check(BodyguardRules.Raise(BodyguardRules.Threat.Gun, BodyguardRules.Threat.Fists) == BodyguardRules.Threat.Gun,
+            "a holstered gun doesn't calm the fight");
+        check(BodyguardRules.Settle(BodyguardRules.Threat.Gun, false, BodyguardRules.HolsterAfterMs) == BodyguardRules.Threat.Fists,
+            "quiet for the wait: back to fists");
+        check(BodyguardRules.Settle(BodyguardRules.Threat.Gun, true, 99999) == BodyguardRules.Threat.Gun,
+            "a fight still on keeps the level");
+        check(BodyguardRules.Settle(BodyguardRules.Threat.Gun, false, 0) == BodyguardRules.Threat.Gun,
+            "the quiet clock starts when the fight does not");
+        check(BodyguardRules.KitFor(BodyguardRules.GuardWeapons.All, BodyguardRules.Threat.Fists) == (false, false, false),
+            "a fist fight: no kit at all");
+        check(BodyguardRules.KitFor(BodyguardRules.GuardWeapons.All, BodyguardRules.Threat.Blade) == (true, false, false),
+            "a blade: only the knife");
+        check(BodyguardRules.KitFor(BodyguardRules.GuardWeapons.All, BodyguardRules.Threat.Gun) == (true, true, true),
+            "a gun: the whole kit");
+        check(BodyguardRules.KitFor(BodyguardRules.GuardWeapons.Sidearm, BodyguardRules.Threat.Gun) == (true, true, false),
+            "Sidearm mode: no long gun in the kit");
+        check(BodyguardRules.KitFor(BodyguardRules.GuardWeapons.Fists, BodyguardRules.Threat.Gun) == (true, false, false),
+            "Fists mode: a gun in the enemy's hands still leaves him only the knife");
+        check(BodyguardRules.FollowGap(BodyguardOrder.Follow, 0, false) == 6f, "he follows at 6 m");
+        check(BodyguardRules.FollowGap(BodyguardOrder.Follow, 2, false) == 9f, "each man adds 1.5 m");
+        check(BodyguardRules.FollowGap(BodyguardOrder.Close, 2, true) == 2f, "close is still 2 m");
+        check(BodyguardRules.FollowGap(BodyguardOrder.Mount, 1, true) == 12f, "behind a wagon he keeps clear of it");
 
         var rng = new Random(7);
         var name = BodyguardRules.PickName(rng);

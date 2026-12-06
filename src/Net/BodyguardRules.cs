@@ -53,7 +53,9 @@ namespace RDR2Coop.Net
         // What he may carry, one setting for the whole crew ([Gameplay] BodyguardWeapons): All, Sidearm (no long
         // gun), Fists (no guns). Holstered when nothing is happening.
         public enum GuardWeapons : byte { All, Sidearm, Fists }
-        public enum HeldWeapon : byte { Unarmed, Sidearm, LongGun }
+        public enum HeldWeapon : byte { Unarmed, Sidearm, LongGun, Knife }
+        // What the enemy brings, smallest first: he matches it, and a level once raised stays until the fight is quiet.
+        public enum Threat : byte { Fists, Blade, Gun }
         public const int HolsterAfterMs = 5000;   // this long out of the fight and the gun goes away
 
         /// <summary>BodyguardWeapons: "Sidearm..." and "Fists..." are matched loosely; anything else is All.</summary>
@@ -65,14 +67,37 @@ namespace RDR2Coop.Net
             return GuardWeapons.All;
         }
 
-        /// <summary>The gun in his hands: none while nothing is happening, the long gun on foot in a fight, the
-        /// sidearm while mounted, and never a gun in Fists mode.</summary>
-        public static HeldWeapon WantedWeapon(GuardWeapons mode, bool fighting, bool mounted, long idleMs)
+        /// <summary>The weapon he holds: none while nothing is happening, fists against fists, the knife against a
+        /// blade (or ever in Fists mode), and the long gun on foot or the sidearm in the saddle against a gun.</summary>
+        public static HeldWeapon WantedWeapon(GuardWeapons mode, Threat threat, bool fighting, bool mounted, long idleMs)
         {
-            if (mode == GuardWeapons.Fists) return HeldWeapon.Unarmed;
             if (!fighting && idleMs >= HolsterAfterMs) return HeldWeapon.Unarmed;
+            if (threat == Threat.Fists) return HeldWeapon.Unarmed;
+            if (threat == Threat.Blade || mode == GuardWeapons.Fists) return HeldWeapon.Knife;
             return mounted || mode == GuardWeapons.Sidearm ? HeldWeapon.Sidearm : HeldWeapon.LongGun;
         }
+
+        /// <summary>What the enemy does, as the level he answers: a shot or a gun or bow out is Gun, any other melee
+        /// weapon out is Blade, and fists are Fists.</summary>
+        public static Threat ThreatOf(bool shooting, bool holdsGun, bool holdsBlade) =>
+            shooting || holdsGun ? Threat.Gun : holdsBlade ? Threat.Blade : Threat.Fists;
+
+        public static Threat Raise(Threat current, Threat seen) => seen > current ? seen : current;
+
+        /// <summary>A level once raised stays for the fight: only this long with nothing happening brings it back.</summary>
+        public static Threat Settle(Threat current, bool fighting, long idleMs) =>
+            !fighting && idleMs >= HolsterAfterMs ? Threat.Fists : current;
+
+        /// <summary>Which weapons he may carry at this level. A weapon he doesn't carry cannot be drawn by the
+        /// game's own combat AI, so the kit is the only lever that holds.</summary>
+        public static (bool knife, bool sidearm, bool longGun) KitFor(GuardWeapons mode, Threat threat) =>
+            (threat >= Threat.Blade, threat == Threat.Gun && mode != GuardWeapons.Fists,
+                threat == Threat.Gun && mode == GuardWeapons.All);
+
+        /// <summary>How far behind the player he follows: close when told, wider behind a wagon so he doesn't clip
+        /// it, and 1.5 m per extra man so the crew does not stack up.</summary>
+        public static float FollowGap(BodyguardOrder order, int slot, bool behindWagon) =>
+            order == BodyguardOrder.Close ? 2f : (behindWagon ? 10f + 2f * slot : 6f + 1.5f * slot);
 
         public static string PickName(Random r) =>
             FirstNames[r.Next(FirstNames.Length)] + " " + LastNames[r.Next(LastNames.Length)];
