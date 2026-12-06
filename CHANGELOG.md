@@ -6,312 +6,99 @@ the server's relay.py together with the mod.
 ## Unreleased
 
 ## 0.10.0-beta.18 (beta, 5 Dec 2026) - protocol 14
-- New setting [Gameplay] Name tags always on: show names all the time instead of only while holding the HUD reveal (Alt / D-pad down). enRage's own name cards follow it too (patch 0.7.1).
 
-## 0.10.0-beta.17 (beta, 5 Dec 2026) - protocol 14
-- enRage now knows your bodyguards (patch 0.7.0, shipped in `RDR2Coop\enrage-coop-patch\`): its name
-  cards show their real names, it writes their past, counts their kills as yours and reports their
-  deaths with the killer's name. enRage's own name cards also wait for the HUD reveal.
-- A bodyguard's "His story" opens his past, line by line, when enRage wrote one.
+First release of the fork's 0.10 line: everything below is new since upstream 0.9.0-beta.8.7.
 
-## 0.10.0-beta.17 (beta, 5 Dec 2026) - protocol 14
-- The F10 menu has more cheats: toggles for infinite ammo, no reload, infinite cores, infinite horse, never wanted and super jump/fast run; a new Testing tab teleports to your waypoint, travels to a story mission, fails the current one, or cancels a stuck fail screen.
+**Bodyguards**
+- Hire up to three lasting men from the co-op menu (`[Keys] Bodyguard`). Each keeps his own name,
+  face, clothes, guns, horse and record (days, fights, kills) between sessions and rides back with
+  you every time. A second and third slot unlock as your men rack up fights and days riding with
+  you; each man has his own orders and can be sent off duty or let go.
+- He follows on foot or horseback, fights whoever fights you, takes cover, shoots from a wagon seat,
+  and rides with you in wagons and carriages outside story missions. In story missions he holds
+  fire until you start the fight and never targets a known mission ally. He stands aside while a
+  partner is in your game and rides back when you're alone.
+- A lethal hit puts him down for a hold-to-revive with a bar; a headshot ends him. Revived, he walks
+  off to recover and is laid up for a game day. Left bleeding, shot again while down or killed
+  outright, he joins your Fallen, which keeps the date he fell (e.g. 28 Jan 1899) and who killed
+  him. A man killed outright stays on the ground, and a dead guard's horse is cleared away for a
+  fresh one.
+- With friendly fire on, your shots reach him and he takes them without shooting back; off, they
+  pass through.
+- The enRage patch (0.7.0, in `RDR2Coop\enrage-coop-patch\`) knows your bodyguards: its name cards
+  show their real names, it writes their past, counts their kills as yours and reports their deaths
+  with the killer's name. A bodyguard's "His story" opens what enRage wrote.
 
-## 0.10.0-beta.16.5 (beta, 5 Dec 2026) - protocol 14
-- With friendly fire on, your bodyguard takes your shots without shooting back.
+**Name tags and menus**
+- Name tags over partners, bodyguards and the host's named NPCs show while you hold the HUD reveal
+  (Alt / D-pad down), fading in and out, or all the time with the new `[Gameplay] Name tags always
+  on` setting. They use the game's title face with the player's honor, and a downed partner gets the
+  game's revive marker (40 m for the tag, 100 m for the marker, 150 m while down). enRage's own name
+  cards follow it too (patch 0.7.1).
+- Arrows round the screen edge point to a partner who is out of view, with their name and distance.
+- The F10 panel is the co-op menu's own panel, with each partner's health and distance and the
+  host's join addresses. The co-op menu (F10 twice) is a side panel with the game's materials,
+  sounds and scroll arrows, and settings change in place. A controller opens it with RB+Y, D-pad
+  moves, A picks, B goes back and LB/RB switch tabs.
+- A downed screen shows the time left, the nearest partner's distance and the revive's progress,
+  and the picture loses colour as you bleed out. A mission complete card shows the time, pay, posse
+  kills and headshots, and whether the host's honor rose or fell.
+- Co-op notes go by as the game's own right-side notification; questions and countdowns stay in the
+  notes box so they can't scroll past unanswered.
 
-## 0.10.0-beta.16.4 (beta, 5 Dec 2026) - protocol 14
-- Friendly fire on lets the player fire at his bodyguard: he is taken out of the player's group while the setting is on, which is what blocked the trigger.
-- The tag fade-in no longer double-plays.
+**Missions and co-op play**
+- Partners' eating, drinking, smoking and journal play on their stand-in; reloads, drunkenness,
+  weapon draws, taking cover and ladder climbs show too.
+- Shared slow motion (off by default) and shared pause: any player's pause menu holds every game.
+- Guests can buy from shops, greet and antagonize the host's people, and take cover with them.
+  Enemies share targets with the nearer partner, and hit and kill markers appear for a guest's shots.
+- A mission leash keeps a guest in the host's story from walking away (a warning from 150 m, a hold
+  at about 200 m), and a ready check asks the party when the host nears a mission marker.
+- Mission dialogue, objectives and the host's cutscenes play for guests, and joining mid-mission
+  cannot fail a guest's own story mission. A guest who arrives with their own mission running has it
+  ended once they are in the host's story, with their own save untouched.
+- Bigger guest gunfights: up to 192 of the host's people out to 424 m, mission enemies taking on
+  guests too. Four-player hardening across Chapters 1-6, Guarma and the Epilogue.
+- Companion play: a guest can wear the companion's face and outfit while their own saves are
+  guarded, and everyone sees "Playing as <name>" over the notes.
 
-## 0.10.0-beta.16.3 (beta, 5 Dec 2026) - protocol 14
-- Friendly fire on now really lets your shots hurt your bodyguard (the same enmity partner stand-ins use), and off turns it back.
-- Tapping the HUD reveal while tags are already up no longer replays the fade-in.
+**Law**
+- The installer checks for Lenny's Mod Loader and Crime and Law Rebalance and warns when a partner's
+  law files differ (`[Gameplay] LawFilesCheck`).
+- Masks hide who you are: a masked crime leaves no bounty in your name unless a witness sees you
+  take the mask off, and a mask in town draws a lawman's warning (`[Gameplay] Masks`).
 
-## 0.10.0-beta.16.2 (beta, 5 Dec 2026) - protocol 14
-- Friendly fire also applies to your bodyguard: with it on, your shots can reach him; off, they pass through.
-- Name tags fade in when revealed and fade out at the end of the four seconds.
+**Cheats**
+- A Cheats tab in F10 for the host or solo: god mode, heal, wanted, clock, weather, spawns, cash and
+  rounds. Guests see the effects; cash and items stay in the host's own save.
+- Toggles for infinite ammo, no reload, infinite cores, infinite horse, never wanted and super
+  jump/fast run, and a Testing tab that teleports to your waypoint, travels to a story mission,
+  fails the current one or cancels a stuck fail screen.
 
-## 0.10.0-beta.16.1 (beta, 5 Dec 2026) - protocol 14
-- Name tags show for four seconds after a tap of the HUD reveal (Alt or D-pad down), and the D-pad works.
-- A bodyguard's body stays on the ground when he is killed outright; he is no longer deleted.
-- A bodyguard riding in a wagon shoots at whoever fights you.
+**Fixes and tools**
+- enRage: the co-op patch now works with enRage 0.9.7.1 and ships with the mod. Install the official
+  enRage from Nexus and the loader patches it in memory at each start; enRage 0.9.6 runs without the
+  co-op link.
+- Logs: a crash or forced quit is noticed on the next start, each start begins a fresh
+  `RDR2Coop.log` and keeps the last as `RDR2Coop.prev.log`, real errors are tagged `[ERROR]`, and a
+  native fault names the mod step it was in. A missing .NET runtime file is named on screen.
+- Installer: an update copies the new files beside the old ones and swaps only when they are all
+  there, refuses to run while the game is open, writes the version marker itself so an older setup
+  cannot downgrade a newer install, keeps your checkpoint on uninstall and never copies the
+  developer's own `backup\`.
+- Relays: a forged-source Hello flood can no longer use up memory or slow every join, and a player
+  who floods after joining is cut to 1,000 packets a second.
+- Fixes ported from upstream, IceMunkz, Erekle and zzyrrup: story scenes no longer stop the mod, a
+  save folder outside `Documents\Rockstar Games` is found, stuck walking and recycled item sets,
+  doors and wagons, a partner out of sight after a cutscene comes back, and guests moved next to the
+  host land on clear floor.
+- The offline tests run on PRs and nightly, a workflow checks VERSION, CHANGELOG and protocol, and a
+  weekly one lists upstream commits missing from this fork.
 
-## 0.10.0-beta.16 (beta, 5 Dec 2026) - protocol 14
-- Name tags over partners, bodyguards and the host's named NPCs only show while you hold the HUD reveal (Alt / D-pad down), the same way the game's honor and money appear.
-- The dot above a tag is gone; the revive marker on a downed partner or bodyguard still shows without the hold.
-
-## 0.10.0-beta.15 (beta, 5 Dec 2026) - protocol 14
-- A bodyguard rides with you in wagons and carriages outside story missions, taking a passenger seat and getting out when you do.
-- A bodyguard's horse that dies is cleared away and a fresh one comes, instead of a corpse being dragged around.
-
-## 0.10.0-beta.14.9 (beta, 5 Dec 2026) - protocol 14
-- The Fallen rows are short enough to read without a cut-off.
-
-## 0.10.0-beta.14.8 (beta, 5 Dec 2026) - protocol 14
-- The Fallen list shows the date a man fell (e.g. 28 Jan 1899) instead of a day number.
-
-## 0.10.0-beta.14.7 (beta, 5 Dec 2026) - protocol 14
-- A bodyguard killed outright leaves his body where he fell instead of disappearing.
-
-## 0.10.0-beta.14.6 (beta, 5 Dec 2026) - protocol 14
-- Reviving a bodyguard is a hold with a bar, like a partner, and he walks off to recover instead of vanishing.
-
-## 0.10.0-beta.14.5 (beta, 5 Dec 2026) - protocol 14
-- A lethal hit now puts a bodyguard down for the revive instead of killing him outright; a headshot still ends him. A man who was dying no longer runs off alive after being counted dead.
-
-## 0.10.0-beta.14.4 (beta, 5 Dec 2026) - protocol 14
-- No game changes: a bodyguard can come back with different facial hair, noted under Known issues until it is fixed.
-
-## 0.10.0-beta.14.3 (beta, 5 Dec 2026) - protocol 14
-- Bodyguards keep their facial hair too: the saved look is put back once more after the game has finished dressing him.
-
-## 0.10.0-beta.14.2 (beta, 5 Dec 2026) - protocol 14
-- Bodyguards keep their own face and clothes between sessions: their look is read a second after they first appear, when the game has dressed them.
-
-## 0.10.0-beta.14.1 (beta, 5 Dec 2026) - protocol 14
-- Bodyguards keep their own face and clothes between sessions: these travellers have no outfit hash to save, so their whole look is saved and put back instead.
-
-## 0.10.0-beta.14 (beta, 5 Dec 2026) - protocol 14
-- Bodyguards are now lasting men: the co-op mod saves the one you hired (name, face, guns and horse) and he
-  rides back with you every session. He waits while a partner is in your game and returns when you're alone.
-- A bodyguard who is shot down can be revived (the revive key or the pad prompt); he is then laid up for a
-  game day. Left bleeding, shot again while down, or killed outright, he is gone for good and joins your Fallen.
-- Hire up to three bodyguards: a second and third slot unlock as your men rack up fights and days riding with
-  you. Each man keeps his own record (days, fights, kills), has his own orders, and can be sent off duty or let
-  go; the Fallen list keeps the men you lost and who killed them.
-
-## 0.10.0-beta.13 (beta, 5 Dec 2026) - protocol 14
-- Partners' eating, drinking, smoking and journal now show on their stand-in: the item and its game state are
-  sent along, so the game plays its own animation. Off with `[Visuals] Actions=No`. Looting and skinning are
-  recognised but their animation is still to do.
-
-## 0.10.0-beta.12.2 (beta, 5 Dec 2026) - protocol 14
-- Insert (reload) leaves fewer old copies of the mod and enRage in memory: two of the things that kept
-  every old copy alive are gone, so enRage's "Two copies of enRage" count grows more slowly. Not fully
-  fixed yet: restarting the game still clears it (README, Known issues).
-
-## 0.10.0-beta.12.1 (beta, 5 Dec 2026) - protocol 14
-- Enemies (enRage's nemeses and fist fighters too) stop shooting a downed player and turn on whoever is still
-  standing; with nobody standing they hold their fire, and a nemesis gang that beat a guest stops attacking.
-
-## 0.10.0-beta.12 (beta, 5 Dec 2026) - protocol 14
-- enRage: the unofficial co-op patch now works with enRage 0.9.7.1 and ships with the mod
-  (`RDR2Coop\enrage-coop-patch\`, patch 0.6.0): install the official enRage 0.9.7.1 from Nexus and the
-  loader applies the patch in memory each time the game starts. Ported from BigCheeseThe3st's enRage
-  co-op patch 0.5.0. enRage 0.9.6 now runs without the co-op link: update enRage.
-
-## 0.10.0-beta.11 (beta, 5 Dec 2026) - protocol 14
-- Cheats tab in the F10 menu for the host (or solo): god mode, heal, wanted, clock, weather, spawns, cash, a tonic
-  and revolver rounds. Guests see the effects; cash and items stay in the host's own save.
-
-## 0.10.0-beta.10.3 (beta, 5 Dec 2026) - protocol 14
-- Shared slow motion: the detector now measures real frame time from Windows, because the game's two time natives return the same value on this loader, so slow motion was never noticed.
-
-## 0.10.0-beta.10.2 (beta, 5 Dec 2026) - protocol 14
-- Relays: a forged-source Hello flood can no longer use up memory or turn every join into a long scan; the built-in server and `relay.py` both cap how many sources they remember.
-- Bubbles: a borrowed NPC stays with the partner it was lent to, and comes back by itself when that partner pauses or leaves the game sitting for a minute.
-- Bubbles: a partner whose game restarted no longer stays frozen on everyone's screen until they leave.
-- Travel: fast travel and joining a partner at a mission marker no longer stop the mod for seconds; partners keep moving on your screen while the fade plays.
-- Money: a mission payout shared just before a pause menu no longer pays the partner twice.
-- Installer: an update copies the new files beside the old ones and swaps only when they are all there, so a failed copy
-  leaves a working install. It refuses to run while the game is open, writes the version marker itself (an older setup
-  can no longer downgrade a newer install), keeps your checkpoint on uninstall and never copies the developer's own
-  `backup\` into it.
-- Relays: a player who floods after joining is cut to 1,000 packets a second, so one bad client can't make the room unplayable for the others.
-
-## 0.10.0-beta.10.1 (beta, 5 Dec 2026) - protocol 14
-- No game changes: the offline tests run on PRs and nightly, a workflow checks VERSION/CHANGELOG/protocol, and a weekly one lists upstream commits missing from this fork.
-
-## 0.10.0-beta.10 (beta, 5 Dec 2026) - protocol 14
-- Logs: the game closing by itself (a crash or a forced quit) is noticed on the next start. The log says the
-  last session didn't close cleanly and an on-screen note points to Save logs. Each game start begins a fresh
-  `RDR2Coop.log` and keeps the last one as `RDR2Coop.prev.log`, which Save logs now zips too. Real errors are
-  tagged `[ERROR]`, so a report's log can be searched for them.
-- Logs: quitting the game normally no longer shows the crash note on the next start. The game raises no Aborted
-  event on a quit, so the note now needs a crash line in the previous session's log; otherwise the log only
-  says, quietly, that the game closed without stopping the mod.
-- Crash trace (from BigCheeseThe3st 0.9.1-beta.7): when the game hits a native fault, the log says which of the
-  mod's steps it was in (`native fault: ... the tick's last steps: ...`), so a crash in the loader's own call
-  can be traced to where it happened. It can also appear for a native error the mod already handles safely.
-- From BigCheeseThe3st 0.9.1-beta.7 too: a missing .NET runtime file of the mod is named on screen, with what to
-  do (run RDR2CoopSetup.exe again), instead of a bare error every few seconds. A malformed shared-world packet
-  can no longer use up memory.
-
-## 0.10.0-beta.9.1 (beta, 5 Dec 2026) - protocol 14
-- Masks: a raised bandana is detected properly, so a solo masked crime leaves no bounty in your name.
-
-## 0.10.0-beta.9 (beta, 5 Dec 2026) - protocol 14
-- Law overhaul: the installer checks for Lenny's Mod Loader and Crime and Law Rebalance, adds tuned law values, and warns when a partner's law files differ ([Gameplay] LawFilesCheck).
-- Masks hide who you are: a masked crime leaves no bounty in your name, unless a witness sees you take the mask off at the scene ([Gameplay] Masks).
-- A mask in town draws a lawman's warning; a witness who sees you take the mask off gives the crime to you.
-
-## 0.10.0-beta.8.3 (beta, 5 Dec 2026) - protocol 14
-- No game changes: a new version number is now loaded into the game and checked there.
-
-## 0.10.0-beta.8.2 (beta, 5 Dec 2026) - protocol 14
-- No game changes: every merge into main now gets its own version, and the earlier fork work is
-  listed by version below.
-
-## 0.10.0-beta.8.1 (beta, 5 Dec 2026) - protocol 14
-- Name tags: the overhead marker is round instead of a stretched dot, a name near a screen edge shows only
-  the marker instead of breaking up letter by letter, and the tag follows smoothly instead of shivering
-  or stepping while the camera moves.
-
-## 0.10.0-beta.8 (beta, 4 Dec 2026) - protocol 14
-- Reviving: moving now cancels it at once, even mid kneel-in, instead of leaving you locked in the
-  crouch for the rest of the scenario.
-- Reviving a partner takes 1.8 s instead of 2.8 s.
-- Controller support: holding RB+Y (about half a second, or [Convenience] ControllerMenu) opens the co-op
-  menu; the D-pad moves, A picks, B goes back and LB/RB switch tabs. The game's own prompts show
-  "Revive <name>" next to a downed partner and Yes/No on D-pad Up/Down for a question, and
-  revive, teleport and chat are rows in the menu. The hints show button names while a pad is
-  in use ([Convenience] Controller=No turns it off).
-
-## 0.10.0-beta.7 (beta, 4 Dec 2026) - protocol 14
-- A bodyguard for a player with nobody else in their game: hire him from the co-op menu (or
-  `[Keys] Bodyguard`), and he follows on foot or horseback, fights whoever fights you and takes
-  cover. The orders are follow, hold this spot, attack my target, stay close, mount up and
-  dismiss. In story missions he holds fire until you start the fight and never targets a known
-  mission ally; he never takes a wagon, boat or train seat. He leaves, and is removed, when a
-  partner joins, and can be hired again after a minute once he dies. `[Gameplay] Bodyguard=No`
-  turns him off. The rules are unit tested; the in-game checks (follow, cover, missions, the
-  leave on join) have not been done yet.
-
-## 0.10.0-beta.6 (beta, 4 Dec 2026) - protocol 14
-- Fixes ported from IceMunkz's community fork (github.com/IceMunkz/rdr2-coop), two of them also in
-  BigCheeseThe3st 0.9.1-beta.5:
-  - Guests can't hurt the people a story mission watches the killer of (mob1's street kids, mudtown3's
-    store owner, marston4's ranch hands): a guest's shot used to land on the host's game credited to
-    their stand-in, which could stall or fail the mission. Mapped allies are protected as before, and
-    mission enemies are still fair game.
-  - Doors: a door unlocked and open in the host's game now swings open on guests' screens too, and a
-    door locked only in the guest's game that no script holds in the host's is unlocked there.
-  - Partners take cover: their stand-in goes into cover where they do, facing the same way, and leaves
-    it when they do. Both players need this version to see it.
-  - Down when your own story mission cuts to a cutscene: you're up at once and the scene keeps the
-    player, instead of being knocked back to the ground under it every half second.
-  - The game's death after a whole party goes down now waits 8 s, so a partner still being brought back
-    from their own death can get up first.
-  - The host's sleep, a wait or a mission setting the hour reaches guests at once, so their clock is set
-    behind the black screen instead of the sky jumping seconds after it lifts.
-  - Back in your own story after a session with a host in Guarma, its horizon and sea are switched off
-    again where you stand.
-  - The built-in server never shows an empty or stale router address: a failed address lookup keeps the
-    last good one, and 0.0.0.0 or junk counts as no address. Its notes queue instead of replacing one
-    you haven't read.
-  Not yet checked with two players.
-
-## 0.10.0-beta.5 (beta, 4 Dec 2026) - protocol 14
-- Joining a partner mid-mission is safe again: a guest whose own save is in a story mission (a chapter 1 save,
-  or one saved mid-mission) is not moved until that mission has ended, so being brought to the host can't fail
-  them for leaving it. F9 waits too, and a guest whose mission keeps starting again is told to rejoin from a
-  save outside one. Every move to the host (the party fetch, after a cutscene, the story restore) now waits for
-  the ground there to load before the guest stands: 2 s to give up once collision has loaded with no clear
-  floor, 10 s at most. Unit tests are in `tests/`; not yet checked with two players.
-
-## 0.10.0-beta.4 (beta, 4 Dec 2026) - protocol 14
-- The F10 panel (one press) is the co-op menu's own panel now: its ink edge, header plaque, title and body
-  fonts. It shows each partner's health and distance, and a host's join addresses under a rule, so the
-  status note no longer has to carry them (the full status goes to the log).
-- Arrows round the edge of the screen point to a partner who is out of view, with their name and distance;
-  they go once the partner is on screen and wait out cutscenes and menus. The party list and the posse HUD
-  then show the distance only ([Visuals] PartnerArrows=No brings the compass letters back).
-- Name tags: partners' names use the game's own title face, the one its name cards use, with its marker over
-  the head. Honorable or dishonorable sits under the name from that player's own Arthur. Both are centred
-  on the person, the tag still shrinks with distance, and a downed partner gets the game's revive marker
-  (40 m for the whole tag, 100 m for the marker alone, 150 m while they're down). Hidden in story cutscenes,
-  on a black screen and under the mod's own menus.
-- Downed screen: going down shows a panel low on screen with the time left, how far the nearest partner is and
-  the revive's progress, in place of a note that was cut off at 90 characters. You can look around while you're
-  down, and the picture loses colour as you bleed out ([Visuals] DownedEffect=No keeps it normal).
-- Fixes from the unfinished mission draft in Erekle's fork (Erekle2909/rdr2-coop#26). Not yet checked in
-  game here:
-  - `server/relay.py` sends each player's mod version in the player list, so the version mismatch
-    warning works on the Python server too. Update the server to get it.
-  - Saddle hints in a guest's shared objective read as words, not raw input codes.
-  - The end of the host's cutscene is repeated, so a guest who loses the first notices isn't left
-    waiting for the timeout.
-  - The shared objective comes back after the host retries a checkpoint.
-  - A death the game puts down to another ped no longer counts as your kill because you hit the target
-    earlier.
-  - A host's active horse that isn't their last mount is no longer treated as their waiting horse.
-  - Thanks, Erekle.
-
-## 0.10.0-beta.3 (beta, 4 Dec 2026) - protocol 14
-- Stability fixes from Erekle's fork (0.9.0-beta.25, beta.26 and beta.27):
-  - Story scenes no longer stop the mod. The mod made a new search area every scan, and in a busy
-    mission scene the game ran out and stopped the mod (or closed). It now moves one area, and if the
-    game still refuses it, carries on without one.
-  - Shared pause and shared slow motion stay out of story cutscenes, screen fades and loading screens,
-    and a game standing still in a load no longer tells partners it paused. A host's game had hung
-    and closed on the fade after a hunting mission's last cutscene. `NoSlowMotion` (the default here)
-    waits too: with Erekle's defaults it never ran during a fade, so his version leaves it out.
-  - A partner who went out of sight after a cutscene comes back by themselves: shown again within a
-    second, rebuilt if something keeps hiding it. Before, only a restart of their game helped.
-  - Nothing is spawned while a story is being swapped or a loading screen is up: a guest who rejoined
-    at that moment crashed their script in `CREATE_PED`. Not yet seen with two real players, only the
-    unit test.
-  - The test tools that came with them (`tools/scene_check.py`, `tools/playtest.py`, and whether a
-    stand-in is visible on the dev bridge). Thanks, Erekle.
-- Partner visuals from zzyrrup's fork (`zzyrrup/rdr2-coop`), rebuilt here: a partner who was behind
-  still climbs once they catch up (it used to skip that climb and stop walking); a reloading gun shows
-  on their stand-in (once per reload, at most 5 s, in the saddle too); and their drunkenness shows on
-  it with the same depth they have. The last two follow [Visuals] Stance.
-- Mission complete card: when the host's main story mission is completed, everyone in the mission
-  party sees one card with the time, the money each guest was paid, the posse's kills and headshots,
-  and whether the host's honor rose or fell. It waits out a cutscene and stays 12 s on screen
-  ([Visuals] MissionCard=No hides it; a host with it off still sends it). A failed attempt gets
-  none, a retry that wins does, and a replayed mission gets none: the card needs the save's own
-  record to say the mission was won
-  (`src/Net/MissionCard.cs`, `src/Mod/MissionCards.cs`). Everyone needs this version to see it.
-
-## 0.10.0-beta.2 (beta, 4 Dec 2026) - protocol 14
-- Fixes from BigCheeseThe3st's upstream (0.9.0-beta.8.8 to 0.9.1-beta.4): a story cutscene whose script memory
-  read came back short no longer throws every tick (0.9.0-beta.8.7); a partner or NPC that walks on the spot
-  against something only this game has (a door, a cart) is moved to where it should be after 1.5 s (#98); story
-  saves kept outside Documents\Rockstar Games (a moved Documents folder, OneDrive, another location) are found
-  by themselves, and [Gameplay] SaveFolder= names the folder when they still aren't (#92); mudtown3b is never
-  recorded, because recording it crashed the game (#99). Thanks, BigCheese.
-- Mission leash: in the host's story missions, a guest who goes too far is warned from 150 m and can't
-  walk or ride past about 200 m, so nobody drops out of the host's world mid-mission. Only movement away
-  from the host is held: turn round and head back is free, and past 300 m the leash lets go to the old
-  "going to the host" prompt. A guest driving a wagon only gets the warning. The host switches it off for
-  everyone (F10 > Settings > Keep guests near in missions, [Gameplay] MissionLeash=No). Everyone needs this
-  version for it.
-- Ready check: when the host comes near one of their mission markers, everyone in the mission party is
-  asked if they're coming (Y: ready, and brought to the host if far; N: sits this mission out, with no leash
-  or prompts for it). The count shows and the host can start any time. "Ask who's ready" in the co-op menu
-  asks any time ([Gameplay] ReadyCheck=No turns the automatic asks off).
-
-## 0.10.0-beta.1 (beta, 3 Dec 2026) - protocol 14
-- Shared slow motion no longer includes the weapon wheel and satchel: a partner switching weapons never
-  slows your game. Dead Eye is still shared. With both slow-motion settings off, the wheel's own
-  slow-down comes back without restarting the game.
-- Co-op notes: joins, gifts, downs and the like now go by as the game's own right-side notification.
-  Questions and countdowns stay in the notes box so they can't scroll past unanswered
-  ([Visuals] NativeUi=No brings the old box back for everything).
-- The co-op menu (F10 twice) is a side panel against the left edge now, on the game's own materials,
-  with the game's menu sounds, so the world stays visible beside it. Tabs show one name with a dot for
-  each; a setting's value is a tick box, changed in place with Enter. A list that runs past the panel
-  shows the game's scroll arrows and how far down it is; descriptions use the panel's width, and text
-  lines up with the game's own alignment instead of guessed widths. The money and character pick-lists
-  use the same panel, and the party list no longer hides under the menu.
-- Note for anyone reading the code: the game's own player tags (HUD._CREATE_MP_GAMER_TAG_ON_ENTITY)
-  look perfect and crash Story Mode (two crashes, 3 Dec), so the mod draws its own markers.
-- Fixes from the native UI audit:
-  - Long co-op notes stay readable: the game keeps a notification's text for the whole session now,
-    instead of it being freed 5 s after it was posted.
-  - A contest's countdown stays on one line in the notes box again; joins, call-offs and GO still
-    go by as the game's own notification.
-  - The question about bringing back your money, horse and items after leaving a host's story
-    without saving stays on screen and shows its Y / N (it was cut off before).
-  - Shared slow motion ignores the clocks' jitter: it starts only under x0.7 for 20 frames and ends
-    after three normal frames in a row, so a busy fight no longer slows every game.
-  - Name, room name, UPnP and PreferHost apply at your next host or join instead of after a restart,
-    and changing a setting in F10 updates the same setting on another tab.
-  - A crash while saving a setting is much less likely to leave a half-written RDR2Coop.ini: the file is
-    written beside the old one and swapped in.
+**Known issues**
+- A bodyguard can come back with different facial hair.
+- Insert reload leaves old copies of the mod and enRage in memory; restarting the game clears them.
+- Looting and skinning play on a partner's stand-in as actions, but their animation is still to do.
 
 ## 0.9.0-beta.22 (upstream features, 4 Dec 2026) - protocol 14
 
