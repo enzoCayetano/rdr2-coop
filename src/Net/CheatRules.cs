@@ -1,5 +1,6 @@
-// The F10 Cheats tab's decisions, kept out of the game so the tests can check them: who may cheat (the host, or
-// solo), the hours, weathers and cash steps the menu offers, the spawn presets, and the spawn cap.
+// The F10 menu's decisions, kept out of the game so the tests can check them: who may cheat (the host, or
+// solo), the toggles and the one line each help shows, the hours, weathers and cash steps the menu offers, the
+// spawn presets, and the spawn cap.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -8,8 +9,23 @@ namespace RDR2Coop.Net
 {
     public static class CheatRules
     {
-        public const string Tab = "Cheats";
+        public const string Tab = "Cheats", TestingTab = "Testing";
         public const int MaxSpawns = 40, SpawnCount = 3;
+
+        // The Cheats tab's on/off rows (Cheats.Switch): each is re-asserted every tick while on.
+        public const string InfiniteAmmo = "INF_AMMO", NoReload = "NO_RELOAD", Cores = "CORES",
+                            Horse = "HORSE", NeverWanted = "NEVER_WANTED", SuperMove = "SUPER_MOVE";
+
+        /// <summary>The toggles as the menu lists them, with the one line its help shows.</summary>
+        public static readonly (string Key, string Label, string Hint)[] Toggles =
+        {
+            (InfiniteAmmo, "Infinite ammo", "Your guns never run out of rounds."),
+            (NoReload, "No reload", "Your guns never need reloading."),
+            (Cores, "Infinite cores", "Health, stamina and Dead Eye cores stay full."),
+            (Horse, "Infinite horse", "Your horse's health and stamina stay full."),
+            (NeverWanted, "Never wanted", "The law ignores you; no bounty sticks."),
+            (SuperMove, "Super jump and fast run", "Jump high and run faster."),
+        };
 
         /// <summary>Cheats are the host's, or a solo player's: a guest's game runs the host's world.</summary>
         public static bool Allowed(bool connected, bool iAmHost) => !connected || iAmHost;

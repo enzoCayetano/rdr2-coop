@@ -362,7 +362,7 @@ namespace RDR2Coop.Mod
                     PickList.Open("Partners see me as", rows);
                 }, MenuExtra.Settings,
                 () => "The character your partners see. You still see yourself as usual. Outfits are only copied for your own character."));
-            CheatsTab.Register(() => CheatRules.Allowed(Connected, _link != null && _link.IAmHost));
+            CheatsTab.Register(this, () => CheatRules.Allowed(Connected, _link != null && _link.IAmHost));
             SettingsTab.Register(_iniPath, fresh =>
             {
                 LoadHosting(fresh);   // Name, RoomName, UPnP and PreferHost: the next host or join
