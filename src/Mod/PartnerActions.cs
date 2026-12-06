@@ -1,7 +1,8 @@
 // A partner's everyday actions on our screen (0.10.0, [Visuals] Actions): their item use is sent whole (the item
 // and the game's step of it) and run on their stand-in, so the game plays its own animation for eating, drinking,
-// smoking or the journal. Looting and skinning are detected but not yet replayed: the real loot task on a copy of a
-// body could loot that copy, so its animation is still to do (FORK.md).
+// smoking or the journal. Looting and skinning are only detected: the game's loot dictionaries play nothing on a
+// player ped through TASK_PLAY_ANIM (tried 5 Dec: mech_pickup@loot_body@*, mech_skin@duck@carcass_loot), and the
+// real loot task would loot our copy of a body for real. See FORK.md.
 using RDR2.Native;
 using RDR2Coop.Net;
 

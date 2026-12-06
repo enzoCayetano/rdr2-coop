@@ -102,6 +102,11 @@ it, so the parts below are where this fork goes its own way.
   started, or the only one: two candidates with no clear winner keeps the host's story out
   (guarding the wrong folder would let the host's world overwrite the real saves). `[Gameplay]
   SaveFolder=` names the folder when the search fails.
+- A partner's item use shows on their stand-in (`src/Mod/PartnerActions.cs`): the item and the game's
+  step of it ride on the end of the status report, and the receiving game runs the same item task. Looting
+  and skinning are detected but not replayed: the loot dictionaries (`mech_pickup@loot_body@*`,
+  `mech_skin@duck@carcass_loot`) play nothing on a player ped through `TASK_PLAY_ANIM`, and the real loot
+  task would loot our own copy of the body (tried in game 5 Dec).
 - A note for the feed: explicit notes still use the game's notification (`[Visuals] NativeUi`),
   questions stay in the notes box, and routine posse updates use the box while the posse HUD is on.
 - `PoseFlags.Reloading = 32768`, `NoticeKind.Drunk = 204` and `NoticeKind.MissionCard = 203` are this

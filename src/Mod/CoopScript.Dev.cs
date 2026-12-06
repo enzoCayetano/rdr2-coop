@@ -157,6 +157,7 @@ namespace RDR2Coop.Mod
                     return Ok(DevWatchdog());
                 case "GET /global": return DevGlobal(q);
                 case "GET /log": return Ok(DevLog(q.QInt("after", 0), q.QInt("max", 100)));
+                case "POST /anim": return Ok(DevAnim(q.Q("dict", ""), q.Q("clip", "base"), q.QInt("ms", 2000), q.QInt("flags", 0), q.QInt("ped", 0)));
                 case "POST /cmd": return DevCmd(q.Body.Length > 0 ? q.Body : q.Q("line", ""));
             }
             return DevAction(q);   // CoopScript.DevActions.cs: /act, /world, /mission
@@ -331,6 +332,17 @@ namespace RDR2Coop.Mod
              .Key("lootModel").Hex(lootTarget != 0 && ENTITY.DOES_ENTITY_EXIST(lootTarget) ? ENTITY.GET_ENTITY_MODEL(lootTarget) : 0)
              .Key("mount").Num(PED.IS_PED_ON_MOUNT(ped) ? PED.GET_MOUNT(ped) : 0);
             return j.End();
+        }
+
+        // Plays one animation on the player (or a ped) from the game's dictionaries, for testing a clip by eye.
+        Json DevAnim(string dict, string clip, int ms, int flags, int ped)
+        {
+            if (ped == 0 || !Peds.Exists(ped)) ped = PLAYER.PLAYER_PED_ID();
+            bool exists = dict.Length > 0 && STREAMING.DOES_ANIM_DICT_EXIST(dict);
+            if (exists) STREAMING.REQUEST_ANIM_DICT(dict);
+            bool loaded = exists && STREAMING.HAS_ANIM_DICT_LOADED(dict);
+            if (loaded) TASK.TASK_PLAY_ANIM(ped, dict, clip, 8f, -8f, ms, flags, 0f, false, 0, false, "", false);
+            return new Json().Obj().Key("ok").Bool(true).Key("ped").Num(ped).Key("exists").Bool(exists).Key("loaded").Bool(loaded).End();
         }
 
         Json DevNet()
