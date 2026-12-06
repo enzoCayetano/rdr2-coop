@@ -30,6 +30,7 @@ static partial class NetTests
         Run("posse job routes and bounty custody messages", () => BountyCarryTests.Run(Check));
         Run("bodyguard: who may hire, when it leaves, whom it may shoot", () => BodyguardTests.Run(Check));
         Run("bodyguard crew: the record, its file, and every read failure", () => BodyguardCrewTests.Run(Check));
+        Run("bodyguard crew: down, recovery, slots, fights and names", () => BodyguardCrewTests.RunRules(Check));
         Run("posse HUD: partner health, role, direction and revive state", () => PosseHudTests.Run(Check));
         Run("HUD motion: reveal, glide, angle, stack shift, line fade", () => MotionTests.Run(Check));
         Run("partner visuals: reloads play once, drunkenness is sent and lapses", () => PartnerVisualTests.Run(Check));

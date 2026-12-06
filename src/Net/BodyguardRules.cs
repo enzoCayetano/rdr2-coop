@@ -1,6 +1,7 @@
 // The bodyguard's rules (src/Mod/Bodyguard.cs uses them): who may hire one, when it leaves, what it may shoot,
 // whether it may start a fight in a story mission, and what name and kit each hire gets. Pure: no game calls.
 using System;
+using System.Collections.Generic;
 
 namespace RDR2Coop.Net
 {
@@ -58,6 +59,18 @@ namespace RDR2Coop.Net
 
         public static string PickName(Random r) =>
             FirstNames[r.Next(FirstNames.Length)] + " " + LastNames[r.Next(LastNames.Length)];
+
+        // A name no living or fallen man already has; null after 50 draws (900 possible names, so only a full
+        // roster of the same kinds of names could do it).
+        public static string UniqueName(Random r, ICollection<string> taken)
+        {
+            for (int i = 0; i < 50; i++)
+            {
+                string name = PickName(r);
+                if (taken == null || !taken.Contains(name)) return name;
+            }
+            return null;
+        }
 
         public static (string sidearm, string longGun) PickLoadout(Random r) =>
             (Sidearms[r.Next(Sidearms.Length)], LongGuns[r.Next(LongGuns.Length)]);
