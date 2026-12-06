@@ -4,6 +4,8 @@ Servers and players must run the same protocol version; when it changes, update
 the server's relay.py together with the mod.
 
 ## Unreleased
+- Fixed: a bodyguard now fights beside you in a story mission even when the mission calls your attackers allies, as in the Valentine bar brawl.
+- New bodyguard command: "Keep your distance" (15 m), the opposite of "Stay close".
 - The mod is now called RDR2 Redux, with a new logo, installer and website. Files in your game folder keep their names, so nothing needs reinstalling.
 - Running into a partner no longer knocks their stand-in down in your game only; when they really fall, you still see it (from BigCheese's 0.9.1-beta.8). Not tested in game yet.
 - The beta's mission recorder is now off unless you set `[Testing] RecordMissions=Yes`; with it on, about 1 in 12 story cutscenes crashed against about 1 in 75 with it off (from BigCheese's 0.9.1-beta.6).
