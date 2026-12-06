@@ -314,6 +314,9 @@ namespace RDR2Coop.Mod
             PED.REMOVE_PED_FROM_GROUP(_ped);
             TASK.CLEAR_PED_TASKS_IMMEDIATELY(_ped, true, true);
             PED.SET_PED_TO_RAGDOLL(_ped, GuardRules.BleedOutMs, GuardRules.BleedOutMs, 0, false, false, null);
+            // The game's own injured-on-ground behaviour is what stood him up and made him crawl (5-6 Dec);
+            // our ragdoll loop owns that now.
+            PED.DISABLE_PED_INJURED_ON_GROUND_BEHAVIOUR(_ped);
             if (_blip != 0) MAP._SET_BLIP_NAME(_blip, $"{Name} (down, revive him)");
             _lastBleedTick = now;
             _lastRagdoll = now;
@@ -385,6 +388,12 @@ namespace RDR2Coop.Mod
             {
                 Record.FirstDownAt = now;
                 Record.State = GuardState.Active;
+                // Getting up, not just a health change: the game still has him fatally injured otherwise, and the
+                // next tick put him back down (reported 6 Dec). Only a truly injured body is resurrected, since
+                // RESURRECT_PED on a healthy one can drop it through the map.
+                if (ENTITY.IS_ENTITY_DEAD(_ped) || PED.IS_PED_DEAD_OR_DYING(_ped, true) || PED.IS_PED_FATALLY_INJURED(_ped))
+                    PED.RESURRECT_PED(_ped);
+                PED.DISABLE_PED_INJURED_ON_GROUND_BEHAVIOUR(_ped);
                 ENTITY.SET_ENTITY_HEALTH(_ped, GuardRules.MaxHealth / 2, 0);
                 TASK.CLEAR_PED_TASKS_IMMEDIATELY(_ped, true, true);
                 // With friend fire on he stays out of the group, or the player's fists could not reach him again.
@@ -748,9 +757,13 @@ namespace RDR2Coop.Mod
 
         void TickOrder(long now)
         {
-            if (_friendlyFire && (PED.IS_PED_IN_COMBAT(_ped, PLAYER.PLAYER_PED_ID()) || PED.GET_CURRENT_TARGET_FOR_PED(_ped) == PLAYER.PLAYER_PED_ID()))
+            // Shot by the player: never shoot back, go back to following. Not while he is in a fist fight or a
+            // grapple with the player: clearing his tasks there cancels the pair mid-animation (reported 6 Dec).
+            int myPed = PLAYER.PLAYER_PED_ID();
+            bool melee = PED.IS_PED_IN_MELEE_COMBAT(myPed) || PED.GET_PED_IS_BEING_GRAPPLED(_ped);
+            if (_friendlyFire && !melee
+                && (PED.IS_PED_IN_COMBAT(_ped, myPed) || PED.GET_CURRENT_TARGET_FOR_PED(_ped) == myPed))
             {
-                // Shot by the player: never shoot back, go back to following.
                 TASK.CLEAR_PED_TASKS_IMMEDIATELY(_ped, true, true);
                 _order = BodyguardOrder.Follow;
                 _lastTask = 0;
