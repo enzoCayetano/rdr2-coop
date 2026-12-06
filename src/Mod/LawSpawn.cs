@@ -14,7 +14,7 @@ namespace RDR2Coop.Mod
     {
         readonly HashSet<int> _seen = new HashSet<int>();   // lawmen already logged
         bool _active;
-        long _appliedMs = -60000, _scanMs = -60000;
+        long _scanMs = -60000;
 
         // Every frame, with or without a session: the law and its dispatch are the game's own either way.
         public void Tick(long now)
@@ -24,13 +24,13 @@ namespace RDR2Coop.Mod
             if (active != _active)
             {
                 _active = active;
-                if (active) Apply(now, true);
+                if (active) Apply(true);
                 else Reset(mission ? "a mission runs its own law: the game's spawn distances are back"
                                    : "switched off: the game's spawn distances are back");
                 return;
             }
             if (!active) return;
-            if (LawSpawnRules.ShouldReapply(now, _appliedMs)) Apply(now, false);
+            Apply(false);   // every frame: the game may put its own settings back, and this costs three calls
             if (now - _scanMs < 500) return;
             _scanMs = now;
             int me = PLAYER.PLAYER_PED_ID();
@@ -41,16 +41,17 @@ namespace RDR2Coop.Mod
             {
                 if (ped == me || !LawSync.IsLawman(ped) || !_seen.Add(ped)) continue;
                 float d = Peds.Position(ped).DistanceTo(at);
-                CoopScript.Log($"law spawn: lawman first seen at {d:0} m" + (LawSpawnRules.AppearedClose(d) ? ", too close" : ""));
+                bool mounted = PED.IS_PED_ON_MOUNT(ped) || PED.IS_PED_IN_ANY_VEHICLE(ped, false);
+                CoopScript.Log($"law spawn: lawman first seen at {d:0} m, {(mounted ? "mounted" : "on foot")}"
+                    + (LawSpawnRules.AppearedClose(d) ? ", too close" : ""));
             }
         }
 
-        void Apply(long now, bool say)
+        void Apply(bool say)
         {
             MISC._SET_DISPATCH_MIN_SPAWN_DISTANCE(LawSpawnRules.MinMetres);
             MISC.SET_DISPATCH_IDEAL_SPAWN_DISTANCE(LawSpawnRules.IdealMetres);
             MISC._SET_DISPATCH_MAX_SPAWN_DISTANCE(LawSpawnRules.MaxMetres);
-            _appliedMs = now;
             if (say) CoopScript.Log("law spawn: lawmen answering a crime appear 80-250 m out (ideal 150) and ride in");
         }
 

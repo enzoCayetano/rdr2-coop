@@ -11,7 +11,6 @@ static class LawSpawnTests
         check(!LawSpawnRules.Active(false, false, false), "switched off: nothing");
         check(LawSpawnRules.MinMetres < LawSpawnRules.IdealMetres && LawSpawnRules.IdealMetres < LawSpawnRules.MaxMetres,
               "min is closer than ideal, ideal closer than max");
-        check(!LawSpawnRules.ShouldReapply(4999, 0) && LawSpawnRules.ShouldReapply(5000, 0), "re-applied every 5 s");
         check(LawSpawnRules.AppearedClose(39.9f) && !LawSpawnRules.AppearedClose(40f), "under 40 m counts as close");
     }
 }

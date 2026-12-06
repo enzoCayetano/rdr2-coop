@@ -187,7 +187,7 @@ static partial class NetTests
         Run("law tuning: meta values, call-outs and the mods.xml entry", () => LawTuningTests.Run(Check));
         Run("installer: the checkpoint survives, the developer's backup doesn't ship in, a failed copy rolls back, uninstall keeps it", () => ModInstallTests.Run(Check));
         Run("law: masks hide who you are until the law is watching", () => DisguiseTests.Run(Check));
-        Run("law spawn: further out outside missions, every 5 s, close means under 40 m", () => LawSpawnTests.Run(Check));
+        Run("law spawn: further out outside missions, close means under 40 m", () => LawSpawnTests.Run(Check));
         Run("door list: the doors the game's scripts lock, all on the map", DoorList);
         Run("door notices: round trip, fit one notice, hostile lines dropped", DoorNotices);
         Run("upnp: answers parsed, gateways told apart, only http locations", UpnpReplies);
