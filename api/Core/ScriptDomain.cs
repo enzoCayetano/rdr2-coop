@@ -328,17 +328,22 @@ namespace RDR2DN
 		/// Collects until the unloaded scripts are really gone from the process (a collectible context only goes at a
 		/// garbage collection). Without it the next load sees the old assemblies still listed: enRage takes its own last
 		/// copy for a second install and warns "two copies of enRage" after Insert. True when they went.
+		/// Abort does not join the script threads, so an old thread can still be unwinding (and holding the scripts) when this
+		/// starts, and nothing collects again for a long while after it gives up: it keeps trying until timeoutMs.
 		/// </summary>
-		public static bool WaitCollected(WeakReference old, int tries = 10)
+		public static bool WaitCollected(WeakReference old, int timeoutMs = 3000)
 		{
-			for (int i = 0; i < tries && old.IsAlive; i++)
+			var clock = System.Diagnostics.Stopwatch.StartNew();
+			while (true)
 			{
 				GC.Collect();
 				GC.WaitForPendingFinalizers();
+				if (!old.IsAlive || clock.ElapsedMilliseconds >= timeoutMs) break;
+				Thread.Sleep(20);
 			}
 			Log.Message(old.IsAlive ? Log.Level.Warning : Log.Level.Debug, old.IsAlive
-				? "The unloaded scripts are still in memory (something holds on to them): enRage may see its old copy"
-				: "The unloaded scripts are gone from memory");
+				? "The unloaded scripts are still in memory after " + clock.ElapsedMilliseconds + " ms (something holds on to them): enRage may see its old copy"
+				: "The unloaded scripts are gone from memory after " + clock.ElapsedMilliseconds + " ms");
 			return !old.IsAlive;
 		}
 
