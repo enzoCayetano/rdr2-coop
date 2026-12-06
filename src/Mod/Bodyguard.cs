@@ -38,6 +38,7 @@ namespace RDR2Coop.Mod
         long _lastAction = -1000;    // last time he was in a fight or an order: the holster clock runs from it
         long _rideInUntil, _lastRideIn = -10000, _lastRideTry = -1000;   // the ride-in window, its task clock, and the spawn retry
         bool _rideInRetry;   // the ride-in is waiting on a model; he must not pop in beside you meanwhile
+        long _rideInRetryAt; // when that wait started; after 30 s the beside spawn is allowed again
         long _lastHorseTry, _horseDeadAt = -1;   // -1 = no horse died yet
         int _horseAttempt;                        // which of HorseSpot's three tries the next spawn uses
         bool _wasMounted;
@@ -116,9 +117,11 @@ namespace RDR2Coop.Mod
                     CoopScript.Log($"bodyguard: riding in {riding} '{Name}' from {Peds.Position(riding).DistanceTo(Peds.Position(myPed)):0} m");
                     return true;
                 }
-                if (retry) { _rideInRetry = true; return false; }   // the models are still streaming: never pop in at his elbow now
+                if (retry) { if (!_rideInRetry) { _rideInRetry = true; _rideInRetryAt = now; } return false; }   // the models are still streaming: never pop in at his elbow now
                 _rideInRetry = false;                               // no road there: he appears beside you, as before
             }
+            // A model that never streams must not lock him out for good: after 30 s the beside spawn is allowed.
+            if (_rideInRetry && now - _rideInRetryAt > 30000) _rideInRetry = false;
             if (_rideInRetry) return false;   // waiting on the ride-in models; the next second tries again
 
             Vector3 at = ENTITY.GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS(myPed, slot * 1.5f, -3f, 0f);
@@ -135,6 +138,8 @@ namespace RDR2Coop.Mod
         {
             _ped = ped; _slot = slot; _leaving = false;
             _rideInRetry = false;
+            _friendlyFire = false;   // a fresh ped starts outside the PvP group: TickFriendlyFire puts it back on
+            _horseAttempt = 0;
             _masked = false; _maskTold = false; _lastMask = -1000;
             _rideInUntil = 0; _lastRideIn = -10000;
             _horseDeadAt = -1;
@@ -175,9 +180,9 @@ namespace RDR2Coop.Mod
             if (at.DistanceTo(behind) > 80f || at.DistanceTo(Peds.Position(myPed)) < 40f) return 0;
             float z = 0f;
             if (MISC.GET_GROUND_Z_FOR_3D_COORD(at.X, at.Y, at.Z + 50f, &z, false)) at.Z = z;
-            int h = Peds.TrySpawn(Record.Horse, at, 0f);
+            int h = Peds.TrySpawn(Record.Horse, at, ENTITY.GET_ENTITY_HEADING(myPed));
             if (h == 0) { retry = true; return 0; }
-            int ped = Peds.TrySpawn(Record.Model, at, 0f);
+            int ped = Peds.TrySpawn(Record.Model, at, ENTITY.GET_ENTITY_HEADING(myPed));
             if (ped == 0) { Peds.Delete(h); retry = true; return 0; }
             horse = h;
             return ped;
@@ -190,7 +195,7 @@ namespace RDR2Coop.Mod
             DeleteHorse();
             Blips.Remove(ref _blip);
             _ped = 0; _leaving = false; _target = 0; _myTarget = 0; _wasMounted = false;
-            _rideInRetry = false;
+            _rideInRetry = false; _friendlyFire = false;
             _masked = false; _maskTold = false; _lastMask = -1000; _rideInUntil = 0;
             _mountingUntil = _dismountUntil = 0; _order = BodyguardOrder.Follow;
             _lastMinute = -1;   // the gap while he was away is not time rode with you
@@ -571,6 +576,13 @@ namespace RDR2Coop.Mod
             CoopScript.Log($"bodyguard: horse {horse}: tack applied");
         }
 
+        // The ground under a spot, for a horse the game could otherwise drop into water or onto a roof.
+        static unsafe Vector3 OnGround(Vector3 at)
+        {
+            float z = 0f;
+            return MISC.GET_GROUND_Z_FOR_3D_COORD(at.X, at.Y, at.Z + 50f, &z, false) ? new Vector3(at.X, at.Y, z) : at;
+        }
+
         // Tack is a shop item, not an outfit: dress the horse directly. The player's saddle pointers stay untouched.
         // Hashes are single-player items from rdr3_discoveries clothes/cloth_hash_names.lua (saddle, blanket,
         // stirrups, saddlebag, bedroll).
@@ -789,6 +801,12 @@ namespace RDR2Coop.Mod
             {
                 _rideInUntil = 0;
                 _lastTask = 0;
+                // He rode in mounted: if you are on foot, step him down (TickRide only dismounts on a change).
+                if (!PED.IS_PED_ON_MOUNT(PLAYER.PLAYER_PED_ID()) && PED.IS_PED_ON_MOUNT(_ped))
+                {
+                    _dismountUntil = now + 8000;
+                    _lastMount = 0;
+                }
                 CoopScript.Log(near <= 12f ? "bodyguard: rode in" : "bodyguard: the ride in took too long, he follows from there");
                 return;
             }
@@ -818,9 +836,9 @@ namespace RDR2Coop.Mod
                     if (!Peds.Exists(_horse) || _order == BodyguardOrder.Hold) return;
                     if (Peds.Position(_horse).DistanceTo(Peds.Position(_ped)) > 6f)
                     {
-                        // Brought to him from behind the player, never on top of him.
+                        // Brought to him from behind the player, never on top of him, and on the ground.
                         var (ox, oy) = GuardRules.HorseSpot(_slot, 0);
-                        ENTITY.SET_ENTITY_COORDS(_horse, ENTITY.GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS(myPed, ox, oy, 0f), false, false, false, true);
+                        ENTITY.SET_ENTITY_COORDS(_horse, OnGround(ENTITY.GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS(myPed, ox, oy, 0f)), false, false, false, true);
                     }
                     _mountingUntil = now + 8000;
                     _lastMount = 0;

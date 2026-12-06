@@ -39,7 +39,7 @@ namespace RDR2Coop.Net
         [DataMember] public int DiedDay;
         [DataMember] public GuardState State;
         [DataMember] public long LaidUpUntil;    // game minutes; see GuardRules.GameMinutes
-        [DataMember] public long FirstDownAt;    // game minutes he first went down without getting fully well; 0 = none
+        [DataMember] public long FirstDownAt;    // game minutes of his first down in this spell (stamped at that revive); 0 = none
         [DataMember] public int BledMs;          // bleed-out already counted; paused time is never added
     }
 
