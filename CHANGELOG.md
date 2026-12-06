@@ -5,6 +5,15 @@ the server's relay.py together with the mod.
 
 ## Unreleased
 
+## 0.10.0-beta.14 (beta, 5 Dec 2026) - protocol 14
+- Bodyguards are now lasting men: the co-op mod saves the one you hired (name, face, guns and horse) and he
+  rides back with you every session. He waits while a partner is in your game and returns when you're alone.
+- A bodyguard who is shot down can be revived (the revive key or the pad prompt); he is then laid up for a
+  game day. Left bleeding, shot again while down, or killed outright, he is gone for good and joins your Fallen.
+- Hire up to three bodyguards: a second and third slot unlock as your men rack up fights and days riding with
+  you. Each man keeps his own record (days, fights, kills), has his own orders, and can be sent off duty or let
+  go; the Fallen list keeps the men you lost and who killed them.
+
 ## 0.10.0-beta.13 (beta, 5 Dec 2026) - protocol 14
 - Partners' eating, drinking, smoking and journal now show on their stand-in: the item and its game state are
   sent along, so the game plays its own animation. Off with `[Visuals] Actions=No`. Looting and skinning are
