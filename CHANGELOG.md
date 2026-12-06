@@ -5,6 +5,9 @@ the server's relay.py together with the mod.
 
 ## Unreleased
 
+## 0.10.0-beta.16.5 (beta, 5 Dec 2026) - protocol 14
+- With friendly fire on, your bodyguard takes your shots without shooting back.
+
 ## 0.10.0-beta.16.4 (beta, 5 Dec 2026) - protocol 14
 - Friendly fire on lets the player fire at his bodyguard: he is taken out of the player's group while the setting is on, which is what blocked the trigger.
 - The tag fade-in no longer double-plays.

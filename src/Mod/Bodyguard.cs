@@ -451,6 +451,9 @@ namespace RDR2Coop.Mod
             // The player cannot fire on his own group members at all, whatever their relationship group.
             if (on) PED.REMOVE_PED_FROM_GROUP(_ped);
             else PED.SET_PED_AS_GROUP_MEMBER(_ped, PLAYER.GET_PLAYER_GROUP(PLAYER.PLAYER_ID()));
+            // The enmity is only for the player's bullets: he must not start a fight with his own employer.
+            PED.SET_PED_COMBAT_ATTRIBUTES(_ped, 46, !on);   // CA_ALWAYS_FIGHT
+            PED.SET_PED_COMBAT_ATTRIBUTES(_ped, 5, !on);    // CA_CAN_FIGHT_ARMED_PEDS_WHEN_NOT_ARMED
         }
 
         static uint _pvpGroup;
@@ -533,6 +536,13 @@ namespace RDR2Coop.Mod
 
         void TickOrder(long now)
         {
+            if (_friendlyFire && (PED.IS_PED_IN_COMBAT(_ped, PLAYER.PLAYER_PED_ID()) || PED.GET_CURRENT_TARGET_FOR_PED(_ped) == PLAYER.PLAYER_PED_ID()))
+            {
+                // Shot by the player: never shoot back, go back to following.
+                TASK.CLEAR_PED_TASKS_IMMEDIATELY(_ped, true, true);
+                _order = BodyguardOrder.Follow;
+                _lastTask = 0;
+            }
             if (Peds.VehicleOf(_ped) != 0) { TickShootFromSeat(now); return; }   // in the player's wagon
             if (_vehicleTarget != 0) return;   // walking to the player's wagon
             int group = PLAYER.GET_PLAYER_GROUP(PLAYER.PLAYER_ID());
