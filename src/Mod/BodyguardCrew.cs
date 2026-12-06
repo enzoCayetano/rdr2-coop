@@ -178,7 +178,7 @@ namespace RDR2Coop.Mod
 
         void PublishEnrage(long now)
         {
-            var men = _men.Where(m => m.Spawned).Select(m => (m.Handle, m.Record.Id, m.Name)).ToList();
+            var men = _men.Where(m => m.Spawned).Select(m => (m.Handle, m.Record.Id, m.Name, m.TitleLine)).ToList();
             EnrageCompanions.Publish(men, now);
         }
 

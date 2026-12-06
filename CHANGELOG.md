@@ -5,6 +5,9 @@ the server's relay.py together with the mod.
 
 ## Unreleased
 
+## 0.10.0-beta.19 (beta, 5 Dec 2026) - protocol 14
+- Bodyguards join enRage's Van der Linde roster (patch 0.7.2): each man has his own page with his past, rank and alive-or-dead state, and a subtitle under his name on the name card.
+
 ## 0.10.0-beta.18 (beta, 5 Dec 2026) - protocol 14
 
 First release of the fork's 0.10 line: everything below is new since upstream 0.9.0-beta.8.7.

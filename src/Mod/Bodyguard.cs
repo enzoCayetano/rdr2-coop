@@ -72,6 +72,10 @@ namespace RDR2Coop.Mod
             $"rode {Record.DaysRidden} day{(Record.DaysRidden == 1 ? "" : "s")}, survived {Record.FightsSurvived} fight{(Record.FightsSurvived == 1 ? "" : "s")}, {Record.Kills} kill{(Record.Kills == 1 ? "" : "s")}"
             + (Record.NemesesKilled > 0 ? $", {Record.NemesesKilled} nemesis killed" : "");
 
+        /// <summary>The line under his name on enRage's card.</summary>
+        public string TitleLine =>
+            $"Hired gun - rode {Record.DaysRidden} day{(Record.DaysRidden == 1 ? "" : "s")} - {Record.Kills} kill{(Record.Kills == 1 ? "" : "s")}";
+
         public static bool AloneNow(ServerLink link) =>
             BodyguardRules.Alone(link != null, link != null && link.State == LinkState.Connected, link != null && link.IAmHost, link != null ? link.Roster.Count : 0);
 

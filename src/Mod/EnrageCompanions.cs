@@ -16,6 +16,7 @@ namespace RDR2Coop.Mod
         const string HandlesKey = "rdr2coop.companions";
         const string IdsKey = "rdr2coop.companionIds";
         const string NamesKey = "rdr2coop.companionNames";
+        const string TitlesKey = "rdr2coop.companionTitles";
         const string CampKey = "rdr2coop.enrageCompanions";
         const string BioKey = "rdr2coop.companionBio";
         const string DiedKey = "rdr2coop.companionDied";
@@ -25,7 +26,8 @@ namespace RDR2Coop.Mod
         static bool _namesAlwaysPublished;
 
         static int[] _handles = new int[0], _publishedHandles = new int[0];
-        static string[] _ids = new string[0], _names = new string[0], _publishedIds = new string[0], _publishedNames = new string[0];
+        static string[] _ids = new string[0], _names = new string[0], _titles = new string[0];
+        static string[] _publishedIds = new string[0], _publishedNames = new string[0], _publishedTitles = new string[0];
         static long _lastPublish;
 
         /// <summary>enRage runs here with patch 0.7.0 or newer: it knows bodyguards, so our own tag steps aside.</summary>
@@ -69,7 +71,7 @@ namespace RDR2Coop.Mod
         }
 
         /// <summary>Shares the spawned men; new arrays only when they change, like ShareWithEnrage.</summary>
-        public static void Publish(IReadOnlyList<(int handle, string id, string name)> men, long now)
+        public static void Publish(IReadOnlyList<(int handle, string id, string name, string title)> men, long now)
         {
             _handles = men.Select(m => m.handle).ToArray();
             bool always = Visuals.NamesAlways;
@@ -82,8 +84,10 @@ namespace RDR2Coop.Mod
             _lastPublish = now;
             _ids = men.Select(m => m.id).ToArray();
             _names = men.Select(m => m.name).ToArray();
+            _titles = men.Select(m => m.title).ToArray();
             if (!_ids.SequenceEqual(_publishedIds)) { _publishedIds = _ids; AppDomain.CurrentDomain.SetData(IdsKey, _ids); }
             if (!_names.SequenceEqual(_publishedNames)) { _publishedNames = _names; AppDomain.CurrentDomain.SetData(NamesKey, _names); }
+            if (!_titles.SequenceEqual(_publishedTitles)) { _publishedTitles = _titles; AppDomain.CurrentDomain.SetData(TitlesKey, _titles); }
             if (!_handles.SequenceEqual(_publishedHandles)) { _publishedHandles = _handles; AppDomain.CurrentDomain.SetData(HandlesKey, _handles); }
         }
 
