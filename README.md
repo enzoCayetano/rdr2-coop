@@ -62,6 +62,11 @@ F10 > More > "Save logs to the Desktop" zips them for you.
 
 ## Known issues
 
+- **Partner animations are only partly there.** Eating, drinking, smoking and the journal show on a
+  partner's stand-in. Looting a body, skinning an animal, and brushing or feeding a horse don't: the
+  game's loot animations play nothing on a player character, and brushing and feeding report the same
+  game action, so they can't be told apart. Checked in game with a bot guest; a two-player check of
+  the item animations is still owed.
 - **Insert (reload) with enRage: "Two copies of enRage".** Each reload can leave the old copy of the mod
   and enRage in memory, so enRage warns about "N other copies of the mod" and the count grows. It's
   the same single `scripts\NemesisMod.dll`, not extra files: don't delete anything. Restarting the
