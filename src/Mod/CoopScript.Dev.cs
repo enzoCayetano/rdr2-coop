@@ -158,6 +158,7 @@ namespace RDR2Coop.Mod
                 case "GET /global": return DevGlobal(q);
                 case "GET /log": return Ok(DevLog(q.QInt("after", 0), q.QInt("max", 100)));
                 case "POST /anim": return Ok(DevAnim(q.Q("dict", ""), q.Q("clip", "base"), q.QInt("ms", 2000), q.QInt("flags", 0), q.QInt("ped", 0)));
+                case "POST /brush": return Ok(DevBrush(q.QInt("ped", 0), q.QInt("target", 0), q.Q("type", "Interaction_Brush")));
                 case "POST /cmd": return DevCmd(q.Body.Length > 0 ? q.Body : q.Q("line", ""));
             }
             return DevAction(q);   // CoopScript.DevActions.cs: /act, /world, /mission
@@ -343,6 +344,15 @@ namespace RDR2Coop.Mod
             bool loaded = exists && STREAMING.HAS_ANIM_DICT_LOADED(dict);
             if (loaded) TASK.TASK_PLAY_ANIM(ped, dict, clip, 8f, -8f, ms, flags, 0f, false, 0, false, "", false);
             return new Json().Obj().Key("ok").Bool(true).Key("ped").Num(ped).Key("exists").Bool(exists).Key("loaded").Bool(loaded).End();
+        }
+
+        // The game's own horse care on a ped and a horse, for testing the animation by eye.
+        Json DevBrush(int ped, int target, string type)
+        {
+            if (ped == 0 || !Peds.Exists(ped)) ped = PLAYER.PLAYER_PED_ID();
+            if (target == 0) target = PED.IS_PED_ON_MOUNT(ped) ? PED.GET_MOUNT(ped) : PED._GET_LAST_MOUNT(ped);
+            if (target != 0) TASK.TASK_ANIMAL_INTERACTION(ped, target, MISC.GET_HASH_KEY(type), MISC.GET_HASH_KEY("p_brushHorse02x"), true);
+            return new Json().Obj().Key("ok").Bool(target != 0).Key("ped").Num(ped).Key("target").Num(target).End();
         }
 
         Json DevNet()
