@@ -15,6 +15,7 @@ static class BodyguardTests
         check(BodyguardRules.MayTarget(MissionRole.Enemy, false, false), "targets a mapped enemy");
         check(BodyguardRules.MayTarget(MissionRole.Enemy, true, false), "the map wins over the friendly guess");
         check(BodyguardRules.MayTarget(MissionRole.None, false, false), "an unmapped, unfriendly ped is a target");
+        check(BodyguardRules.MayTarget(MissionRole.None, false, true), "an unmapped man fighting us is a target");
         check(BodyguardRules.MayTarget(MissionRole.Ally, true, true), "a mission ally who fights us is fair game (the bar brawl)");
         check(BodyguardRules.MayTarget(MissionRole.Enemy, true, true), "a mapped enemy fighting us stays a target");
 
@@ -113,7 +114,8 @@ static class BodyguardTests
         check(BodyguardRules.FollowGap(BodyguardOrder.Close, 2, true) == 2f, "close is still 2 m");
         check(BodyguardRules.FollowGap(BodyguardOrder.Follow, 0, true) == 10f, "behind a wagon the gap opens up");
         check(BodyguardRules.FollowGap(BodyguardOrder.Far, 0, false) == 15f, "keep your distance: 15 m");
-        check(BodyguardRules.FollowGap(BodyguardOrder.Far, 1, true) == 25f, "keep your distance behind a wagon: 25 m");
+        check(BodyguardRules.FollowGap(BodyguardOrder.Far, 2, false) == 18f, "keep your distance gives each man room too");
+        check(BodyguardRules.FollowGap(BodyguardOrder.Far, 1, true) == 27f, "keep your distance behind a wagon: 25 m and room");
         check(BodyguardRules.FollowGap(BodyguardOrder.Mount, 1, true) == 12f, "behind a wagon he keeps clear of it");
 
         var rng = new Random(7);

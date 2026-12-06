@@ -19,8 +19,9 @@ namespace RDR2Coop.Net
             !linked || !connected || host && rosterCount <= 1;
 
         // The mission map decides when it knows the ped; the friendly guess (OwnedWorld.MissionAlly) decides otherwise.
-        // Anyone fighting us is fair game either way: a mission's own man can turn on us (the bar brawl), and the
-        // same rule already lets a guest hit a hostile ally (Net/MissionMap.cs, MissionHit.ByMap).
+        // Anyone fighting us is fair game either way: a mission's own man can turn on us (the bar brawl). Guests
+        // already hit an ally who is hostile (Net/MissionMap.cs, MissionHit.ByMap); this is the same idea, narrowed
+        // to a man actually in a fight with us.
         public static bool MayTarget(MissionRole mapped, bool fallbackAlly, bool hostile) =>
             hostile || mapped == MissionRole.Enemy || (mapped == MissionRole.None && !fallbackAlly);
 
@@ -105,7 +106,7 @@ namespace RDR2Coop.Net
         /// clip it, and 1.5 m per extra man so the crew does not stack up.</summary>
         public static float FollowGap(BodyguardOrder order, int slot, bool behindWagon) =>
             order == BodyguardOrder.Close ? 2f
-            : order == BodyguardOrder.Far ? (behindWagon ? 25f : 15f)
+            : order == BodyguardOrder.Far ? (behindWagon ? 25f + 2f * slot : 15f + 1.5f * slot)
             : (behindWagon ? 10f + 2f * slot : 6f + 1.5f * slot);
 
         public static string PickName(Random r) =>
