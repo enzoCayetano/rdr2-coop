@@ -439,14 +439,29 @@ namespace RDR2Coop.Mod
         }
 
         /// <summary>[Gameplay] FriendlyFire also lets the player's shots reach his own man; off, they pass through
-        /// him as before. He is never made to fight the player.</summary>
+        /// him as before. The enmity is what makes the game apply player damage at all (as partner puppets use).</summary>
         void TickFriendlyFire()
         {
             bool on = Sync.FriendlyFire;
             if (on == _friendlyFire) return;
             _friendlyFire = on;
+            PED.SET_PED_RELATIONSHIP_GROUP_HASH(_ped, on ? PvpGroup() : MISC.GET_HASH_KEY("PLAYER"));
             PED.SET_PED_CAN_BE_TARGETTED(_ped, on);
-            PED.SET_PED_CONFIG_FLAG(_ped, 233, on);   // PCF_PedIsEnemyToPlayer: without it friendly shots do nothing
+            PED.SET_PED_CONFIG_FLAG(_ped, 233, on);   // PCF_PedIsEnemyToPlayer
+        }
+
+        static uint _pvpGroup;
+
+        // The same temporary group partner puppets use: red reticle and real player damage (src/Mod/Puppet.cs).
+        static unsafe uint PvpGroup()
+        {
+            if (_pvpGroup != 0) return _pvpGroup;
+            uint g = 0;
+            PED.ADD_RELATIONSHIP_GROUP("COOP_PVP", &g);
+            uint player = MISC.GET_HASH_KEY("PLAYER");
+            PED.SET_RELATIONSHIP_BETWEEN_GROUPS(6, g, player);
+            PED.SET_RELATIONSHIP_BETWEEN_GROUPS(6, player, g);
+            return _pvpGroup = g;
         }
 
         /// <summary>Rides with the player in a wagon or carriage (outside story missions, where a seat can be

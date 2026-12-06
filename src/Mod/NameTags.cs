@@ -31,8 +31,11 @@ namespace RDR2Coop.Mod
             {
                 int now = Environment.TickCount;
                 bool held = PAD.IS_CONTROL_PRESSED(0, (uint)eInputType.HudSpecial) || PAD.IS_CONTROL_PRESSED(0, (uint)eInputType.FrontendDown);
-                if (held && !_held) _revealStart = now;
-                if (held) _revealUntil = now + 4000;
+                if (held)
+                {
+                    if (!_held && unchecked(_revealUntil - now) <= 0) _revealStart = now;   // fade in only from hidden
+                    _revealUntil = now + 4000;
+                }
                 _held = held;
                 return held || unchecked(_revealUntil - now) > 0;
             }
