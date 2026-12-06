@@ -33,13 +33,41 @@ namespace RDR2DN
 	public sealed class ScriptDomain : IDisposable
 	{
 		/// <summary>
-		/// The context script assemblies live in; collectible so a reload starts with fresh statics. Everything else resolves in the default context.
+		/// The context script assemblies live in; collectible so a reload starts with fresh statics. A script's own
+		/// dependency in scripts\ (enRage's Newtonsoft.Json) loads here too; everything else resolves in the default context.
 		/// </summary>
 		sealed class ScriptLoadContext : AssemblyLoadContext
 		{
-			public ScriptLoadContext() : base("RDR2Coop scripts", isCollectible: true) { }
-			protected override Assembly Load(AssemblyName name) => null;
+			readonly string _gameDir;
+			public ScriptLoadContext(string gameDir) : base("RDR2Coop scripts", isCollectible: true) { _gameDir = gameDir; }
+			protected override Assembly Load(AssemblyName name)
+			{
+				string path = ScriptDependencyPath(_gameDir, name.Name);
+				return path == null ? null : LoadFromStream(new MemoryStream(File.ReadAllBytes(path)));   // bytes: the file stays unlocked
+			}
 		}
+
+		/// <summary>
+		/// The scripts\ DLL a script's dependency loads from in the scripts' own context, or null for the default context.
+		/// In the default context it never unloaded: Newtonsoft.Json's static contract cache kept enRage's types, and with
+		/// them every unloaded copy of both mods, alive after each Insert ("N other copies of the mod" in enRage).
+		/// The API, Core, the RDR2Coop\ forwarders and the framework stay shared.
+		/// </summary>
+		internal static string ScriptDependencyPath(string gameDir, string name)
+		{
+			if (gameDir == null || string.IsNullOrEmpty(name) || name.StartsWith("RDR2Coop", StringComparison.OrdinalIgnoreCase)
+				|| name.StartsWith("System", StringComparison.OrdinalIgnoreCase) || name.StartsWith("Microsoft.", StringComparison.OrdinalIgnoreCase)
+				|| name.Equals("mscorlib", StringComparison.OrdinalIgnoreCase) || name.Equals("netstandard", StringComparison.OrdinalIgnoreCase)
+				|| File.Exists(Path.Combine(gameDir, "RDR2Coop", name + ".dll")))
+			{
+				return null;
+			}
+			string path = Path.Combine(gameDir, "scripts", name + ".dll");
+			return File.Exists(path) ? path : null;
+		}
+
+		/// <summary>Resolves an assembly by name the way a loaded script's reference does (tests).</summary>
+		internal Assembly ResolveForScripts(AssemblyName name) => _alc.LoadFromAssemblyName(name);
 
 		// Debugger.IsAttached does not detect a Visual Studio debugger
 		[SuppressUnmanagedCodeSecurity]
@@ -55,7 +83,7 @@ namespace RDR2DN
 		private SortedList<string, Tuple<string, Type>> _scriptTypes = new();
 		private bool _recordKeyboardEvents = true;
 		private bool[] _keyboardState = new bool[256];
-		private readonly ScriptLoadContext _alc = new();
+		private readonly ScriptLoadContext _alc;
 
 		/// <summary>
 		/// Gets the friendly name of this script domain.
@@ -103,6 +131,7 @@ namespace RDR2DN
 		internal ScriptDomain(string gameDir, bool loadApi)
 		{
 			GameDirectory = gameDir;
+			_alc = new ScriptLoadContext(gameDir);
 			CurrentDomain = this;
 
 			AppDomain.UnhandledException += HandleUnhandledException;

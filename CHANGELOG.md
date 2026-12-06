@@ -4,6 +4,8 @@ Servers and players must run the same protocol version; when it changes, update
 the server's relay.py together with the mod.
 
 ## Unreleased
+- Insert (reload) no longer leaves the old copy of the mod and enRage in memory: enRage stops warning
+  "Two copies of enRage" with a growing count, and the game's memory no longer grows with every reload.
 
 ## 0.10.0-beta.12.1 (beta, 5 Dec 2026) - protocol 14
 - Enemies (enRage's nemeses and fist fighters too) stop shooting a downed player and turn on whoever is still

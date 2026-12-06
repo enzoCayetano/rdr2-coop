@@ -46,6 +46,7 @@ namespace CoreTests
 			Run("after Unload the old scripts really go (Insert: enRage mustn't see its last copy)", Collected);
 			Run("a thread that swallowed its abort cannot join the new domain's handshake", StaleThread);
 			Run("a swallowed abort still ends the script thread", SwallowedAbort);
+			Run("a script's own dependency in scripts\\ loads into the scripts' collectible context", ScriptDependency);
 
 			Console.WriteLine($"{_passed} passed, {_failed} failed");
 			try { Directory.Delete(_tmp, true); } catch { }
@@ -344,6 +345,32 @@ namespace CoreTests
 			LoadAndUnload();
 			Check(AppDomain.CurrentDomain.GetData("rdr2coop.nameOf") == null && AppDomain.CurrentDomain.GetData("enRAGE.active") == null,
 				  "Unload clears the shared slots (a delegate there kept the old scripts alive; enRage counted the old copy)");
+		}
+
+		// A managed DLL named name in folder, as a script's dependency would be.
+		static void EmitDll(string folder, string name)
+		{
+			var ab = new System.Reflection.Emit.PersistedAssemblyBuilder(new System.Reflection.AssemblyName(name), typeof(object).Assembly);
+			ab.DefineDynamicModule(name).DefineType(name + ".Marker", System.Reflection.TypeAttributes.Public).CreateType();
+			ab.Save(Path.Combine(folder, name + ".dll"));
+		}
+
+		static void ScriptDependency()
+		{
+			string scripts = Path.Combine(_tmp, "scripts"), coop = Path.Combine(_tmp, "RDR2Coop");
+			EmitDll(scripts, "LeakDep");
+			EmitDll(scripts, "SharedDep");
+			EmitDll(coop, "SharedDep");
+			Check(ScriptDomain.ScriptDependencyPath(_tmp, "LeakDep") == Path.Combine(scripts, "LeakDep.dll"), "a scripts\\ dependency loads with the scripts");
+			Check(ScriptDomain.ScriptDependencyPath(_tmp, "SharedDep") == null, "one the mod's folder also has stays shared");
+			Check(ScriptDomain.ScriptDependencyPath(_tmp, "RDR2Coop.Api") == null && ScriptDomain.ScriptDependencyPath(_tmp, "System.Memory") == null,
+				  "the API and the framework stay shared");
+			Check(ScriptDomain.ScriptDependencyPath(_tmp, "Missing") == null, "nothing there: the default context's turn");
+			var d = NewDomain();
+			var asm = d.ResolveForScripts(new System.Reflection.AssemblyName("LeakDep"));
+			Check(System.Runtime.Loader.AssemblyLoadContext.GetLoadContext(asm)?.IsCollectible == true,
+				  "Newtonsoft.Json in the default context kept every unloaded copy of both mods alive (its static cache holds their types)");
+			ScriptDomain.Unload(d);
 		}
 
 		static void Unload()
