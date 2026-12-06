@@ -694,7 +694,7 @@ namespace RDR2Coop.Mod
         {
             if (enrageCard || !Visuals.Names || TableGames.Busy || Cutscenes.Playing || !Spawned) return;
             if (PLAYER.PLAYER_PED_ID() == 0) return;
-            NameTags.DrawExtra(_ped, Name, Peds.Position(PLAYER.PLAYER_PED_ID()), menusOpen);
+            NameTags.DrawExtra(_ped, Name, Peds.Position(PLAYER.PLAYER_PED_ID()), menusOpen, Record.State == GuardState.Downed);
         }
 
         // The commands list (src/Mod/PickList.cs): one row per order, his record, and the two ways to part.

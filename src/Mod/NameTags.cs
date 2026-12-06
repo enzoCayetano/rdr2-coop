@@ -8,6 +8,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using RDR2;
 using RDR2.Math;
 using RDR2.Native;
 using RDR2Coop.Net;
@@ -20,7 +21,10 @@ namespace RDR2Coop.Mod
         static readonly Color TraitColour = Color.FromArgb(230, 196, 168, 120);
         static readonly Color Shadow = Color.FromArgb(160, 0, 0, 0);
         const string Dict = "overhead";
-        const string NormalIcon = "overhead_normal", ReviveIcon = "overhead_revive";
+        const string ReviveIcon = "overhead_revive";
+
+        /// <summary>The same gesture that shows the game's honor and money (hold Alt / D-pad down).</summary>
+        public static bool HudShown => PAD.IS_CONTROL_PRESSED(0, (uint)eInputType.HudSpecial);
 
         public static unsafe void Draw(IDictionary<byte, Puppet> puppets, Func<byte, string> nameOf, Func<byte, bool> isDown,
                                        Func<byte, byte> honorOf, Vector3 me, bool menusOpen)
@@ -34,11 +38,11 @@ namespace RDR2Coop.Mod
             }
         }
 
-        // The bodyguard's own tag (src/Mod/Bodyguard.cs): a name, no honor line, the normal overhead icon.
-        public static void DrawExtra(int handle, string name, Vector3 me, bool menusOpen)
+        // The bodyguard's own tag (src/Mod/Bodyguard.cs): a name with no honor line, and the revive icon when down.
+        public static void DrawExtra(int handle, string name, Vector3 me, bool menusOpen, bool down)
         {
             if (Hidden(menusOpen)) return;
-            DrawOne(handle, name, down: false, honor: 0, me);
+            DrawOne(handle, name, down, honor: 0, me);
         }
 
         static bool Hidden(bool menusOpen) =>
@@ -50,6 +54,8 @@ namespace RDR2Coop.Mod
 
         static unsafe void DrawOne(int handle, string rawName, bool down, byte honor, Vector3 me)
         {
+            // Names only while the player holds the HUD reveal; the revive marker on a downed man always shows.
+            if (!down && !HudShown) return;
             var spot = Peds.Position(handle) + new Vector3(0f, 0f, 1.1f);   // just over their head, on foot or riding
             float d = spot.DistanceTo(me);
             var level = NameTag.Level(d, down);
@@ -64,10 +70,13 @@ namespace RDR2Coop.Mod
             string name = NameTag.Clean(rawName);
             float scale = NameTag.Scale(d);
 
-            // The game's own overhead marker: the revive one on a partner who's down (also the icon-only level).
+            // Only the revive marker is drawn: no dot for a healthy man (the HUD reveals his name instead).
             // Square on screen at any window shape (it was 60x44 on the grid, a stretched dot).
-            float ih = 44f * scale, iw = ih * (16f / 9f) / Ui.Aspect(), px = x * 1280f, py = y * 720f;
-            Ui.Sprite(Dict, down ? ReviveIcon : NormalIcon, px - iw / 2f, py - 100f * scale, iw, ih, Colour);
+            if (down)
+            {
+                float ih = 44f * scale, iw = ih * (16f / 9f) / Ui.Aspect(), px = x * 1280f, py = y * 720f;
+                Ui.Sprite(Dict, ReviveIcon, px - iw / 2f, py - 100f * scale, iw, ih, Colour);
+            }
             if (level < TagLevel.Full || name.Length == 0) return;
 
             // Centred on them by the game's own alignment, sitting on that point (text hangs down from y).

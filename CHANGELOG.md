@@ -5,6 +5,10 @@ the server's relay.py together with the mod.
 
 ## Unreleased
 
+## 0.10.0-beta.16 (beta, 5 Dec 2026) - protocol 14
+- Name tags over partners, bodyguards and the host's named NPCs only show while you hold the HUD reveal (Alt / D-pad down), the same way the game's honor and money appear.
+- The dot above a tag is gone; the revive marker on a downed partner or bodyguard still shows without the hold.
+
 ## 0.10.0-beta.15 (beta, 5 Dec 2026) - protocol 14
 - A bodyguard rides with you in wagons and carriages outside story missions, taking a passenger seat and getting out when you do.
 - A bodyguard's horse that dies is cleared away and a fresh one comes, instead of a corpse being dragged around.

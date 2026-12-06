@@ -40,6 +40,7 @@ namespace RDR2Coop.Mod
         // Name tags over the copies of the area owner's named NPCs.
         public void DrawNames(byte owner, Func<ushort, int> handleOf)
         {
+            if (!NameTags.HudShown) return;   // the same hold that shows the game's HUD reveals names
             if (owner != _namesFrom || _names.Count == 0) return;
             var me = RDR2.Game.Player.Character.Position;
             foreach (var kv in _names)
