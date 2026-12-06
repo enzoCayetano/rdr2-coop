@@ -117,8 +117,9 @@ namespace RDR2Coop.Mod
         public void DespawnAfterDeath()
         {
             _revivePrompt?.Hide();
-            // Only a man the mod counted dead while the game still has him alive is taken away; a real body stays.
-            if (!ENTITY.IS_ENTITY_DEAD(_ped) && !PED.IS_PED_DEAD_OR_DYING(_ped, true)) Peds.Delete(_ped);
+            // A man the mod counted dead while the game still has him alive is put down on the spot, never
+            // deleted: the body stays where he fell.
+            if (!ENTITY.IS_ENTITY_DEAD(_ped) && !PED.IS_PED_DEAD_OR_DYING(_ped, true)) ENTITY.SET_ENTITY_HEALTH(_ped, 0, 0);
             DeleteHorse();
             Blips.Remove(ref _blip);
             _ped = 0;
@@ -475,9 +476,34 @@ namespace RDR2Coop.Mod
             return int.MinValue;
         }
 
+        // From a seat he cannot follow or take cover, but he can still shoot: the same targets as on foot.
+        void TickShootFromSeat(long now)
+        {
+            if (!_hold.MayEngage || now - _lastFight < TaskEveryMs) return;
+            _lastFight = now;
+            int myPed = PLAYER.PLAYER_PED_ID();
+            int target = PlayerTarget();
+            bool attacking = PED.IS_PED_SHOOTING(myPed) || PED.IS_PED_IN_MELEE_COMBAT(myPed);
+            if (!attacking || target == 0 || target == _ped || !Peds.Exists(target) || ENTITY.IS_ENTITY_DEAD(target)
+                || !PED.IS_PED_HUMAN(target) || !MayTarget(target) || Peds.Ours.Contains(target))
+            {
+                target = 0;
+                foreach (int h in EntityScan.Peds(new[] { Peds.Position(myPed) }, 40f))
+                {
+                    if (h == myPed || h == _ped || !Peds.Exists(h) || ENTITY.IS_ENTITY_DEAD(h) || !PED.IS_PED_HUMAN(h)) continue;
+                    if (PED.GET_CURRENT_TARGET_FOR_PED(h) != myPed && !PED.IS_PED_IN_COMBAT(h, myPed)) continue;
+                    if (Peds.Ours.Contains(h) || !MayTarget(h)) continue;
+                    target = h;
+                    break;
+                }
+            }
+            if (target != 0) TASK.TASK_VEHICLE_SHOOT_AT_PED(_ped, target, 0.5f);
+        }
+
         void TickOrder(long now)
         {
-            if (Peds.VehicleOf(_ped) != 0 || _vehicleTarget != 0) return;   // riding in, or walking to, the player's wagon
+            if (Peds.VehicleOf(_ped) != 0) { TickShootFromSeat(now); return; }   // in the player's wagon
+            if (_vehicleTarget != 0) return;   // walking to the player's wagon
             int group = PLAYER.GET_PLAYER_GROUP(PLAYER.PLAYER_ID());
             if (_order != BodyguardOrder.Hold && !PED.IS_PED_ON_MOUNT(_ped)
                 && !PED.IS_PED_GROUP_MEMBER(_ped, group, false))

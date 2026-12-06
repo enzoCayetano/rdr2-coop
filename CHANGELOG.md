@@ -5,6 +5,11 @@ the server's relay.py together with the mod.
 
 ## Unreleased
 
+## 0.10.0-beta.16.1 (beta, 5 Dec 2026) - protocol 14
+- Name tags show for four seconds after a tap of the HUD reveal (Alt or D-pad down), and the D-pad works.
+- A bodyguard's body stays on the ground when he is killed outright; he is no longer deleted.
+- A bodyguard riding in a wagon shoots at whoever fights you.
+
 ## 0.10.0-beta.16 (beta, 5 Dec 2026) - protocol 14
 - Name tags over partners, bodyguards and the host's named NPCs only show while you hold the HUD reveal (Alt / D-pad down), the same way the game's honor and money appear.
 - The dot above a tag is gone; the revive marker on a downed partner or bodyguard still shows without the hold.

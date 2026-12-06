@@ -23,8 +23,20 @@ namespace RDR2Coop.Mod
         const string Dict = "overhead";
         const string ReviveIcon = "overhead_revive";
 
-        /// <summary>The same gesture that shows the game's honor and money (hold Alt / D-pad down).</summary>
-        public static bool HudShown => PAD.IS_CONTROL_PRESSED(0, (uint)eInputType.HudSpecial);
+        /// <summary>A tap of the same gesture that shows the game's honor and money (Alt / D-pad down) shows tags
+        /// for four seconds; holding it keeps them up.</summary>
+        public static bool HudShown
+        {
+            get
+            {
+                int now = Environment.TickCount;
+                if (PAD.IS_CONTROL_PRESSED(0, (uint)eInputType.HudSpecial) || PAD.IS_CONTROL_PRESSED(0, (uint)eInputType.FrontendDown))
+                    _revealUntil = now + 4000;
+                return unchecked(_revealUntil - now) > 0;
+            }
+        }
+
+        static int _revealUntil;
 
         public static unsafe void Draw(IDictionary<byte, Puppet> puppets, Func<byte, string> nameOf, Func<byte, bool> isDown,
                                        Func<byte, byte> honorOf, Vector3 me, bool menusOpen)
