@@ -653,32 +653,20 @@ static class Setup
             BackColor = BodyBg;
             var bodyFont = new Font("Segoe UI", 9.5f);
             Font = bodyFont;
-            ClientSize = new Size(600, 710);
+            ClientSize = new Size(600, 808);
 
             _hasPayload = HasModPayload();
 
-            // Header
-            var header = new Panel { Dock = DockStyle.Top, Height = 74, BackColor = HeaderBg, Padding = new Padding(18, 12, 18, 10) };
-            var accent = new Panel { Dock = DockStyle.Bottom, Height = 4, BackColor = HeaderRed };
-            var titleLbl = new Label
+            // Header: the RDR2 Redux banner (art/header-1300x372.png, embedded).
+            var header = new Panel { Dock = DockStyle.Top, Height = 172, BackColor = HeaderBg };
+            var strip = new PictureBox { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.StretchImage };
+            try
             {
-                Text = "RDR2 CO-OP SETUP" + (ver.Length > 0 ? "  \u2022  " + ver : ""),
-                ForeColor = HeaderBone,
-                Font = new Font("Segoe UI", 14f, FontStyle.Bold),
-                AutoSize = true,
-                Location = new Point(18, 11)
-            };
-            var subLbl = new Label
-            {
-                Text = "Erekle fork  \u2022  Story Mode Co-op Installer (Host && Friends)",
-                ForeColor = HeaderSub,
-                Font = new Font("Segoe UI", 9f),
-                AutoSize = true,
-                Location = new Point(20, 41)
-            };
-            header.Controls.Add(titleLbl);
-            header.Controls.Add(subLbl);
-            header.Controls.Add(accent);
+                using (var s = typeof(SetupForm).Assembly.GetManifestResourceStream("Header.png"))
+                    if (s != null) strip.Image = Image.FromStream(s);
+            }
+            catch (Exception) { /* a missing banner must not stop the install */ }
+            header.Controls.Add(strip);
 
             // Root scrollable-safe container
             var main = new TableLayoutPanel

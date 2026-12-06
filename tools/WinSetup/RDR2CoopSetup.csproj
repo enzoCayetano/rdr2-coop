@@ -4,7 +4,8 @@
   <PropertyGroup>
     <TargetFramework>net48</TargetFramework>
     <OutputType>WinExe</OutputType>
-    <AssemblyName>RDR2CoopSetup</AssemblyName>
+    <AssemblyName>RDR2ReduxSetup</AssemblyName>
+    <ApplicationIcon>..\..\art\icon.ico</ApplicationIcon>
     <LangVersion>7.3</LangVersion>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -22,5 +23,6 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../../src/Net/UpdateCheck.cs" />   <!-- version order: never put an older mod over a newer one -->
+    <EmbeddedResource Include="../../art/header-1300x372.png" LogicalName="Header.png" />
   </ItemGroup>
 </Project>
