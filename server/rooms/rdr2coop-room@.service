@@ -1,5 +1,5 @@
 [Unit]
-Description=RDR2 Co-op dedicated room on UDP %i (started from Discord by rooms_agent.py)
+Description=RDR2 Redux dedicated room on UDP %i (started from Discord by rooms_agent.py)
 
 [Service]
 Type=simple

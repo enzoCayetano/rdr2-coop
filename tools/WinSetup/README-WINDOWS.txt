@@ -1,9 +1,9 @@
 RDR2 Redux - installing on Windows
 ================================================
 1. Right-click the downloaded zip -> "Extract All..." into a normal folder such
-   as Downloads\RDR2-Coop (NOT inside the game folder, and do NOT run the
+   as Downloads\RDR2Redux (NOT inside the game folder, and do NOT run the
    installer from inside the unopened zip preview).
-2. Open the extracted RDR2-Coop folder and double-click RDR2ReduxSetup.exe.
+2. Open the extracted RDR2Redux folder and double-click RDR2ReduxSetup.exe.
    Windows may say "Windows protected your PC", because the installer isn't
    signed: click "More info", then "Run anyway". Its source is on GitHub
    (tools/WinSetup in https://github.com/enzoCayetano/rdr2-redux).

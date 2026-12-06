@@ -7,7 +7,7 @@ namespace RDR2Coop.Net
     public static class InstallCheck
     {
         // Where people put the settings by mistake: the game folder itself, or the unpacked download's own folder.
-        static readonly string[] Misplaced = { "RDR2Coop.ini", Path.Combine("RDR2-Coop", "scripts", "RDR2Coop.ini"), Path.Combine("RDR2-Coop", "RDR2Coop.ini") };
+        static readonly string[] Misplaced = { "RDR2Coop.ini", Path.Combine("RDR2Redux", "scripts", "RDR2Coop.ini"), Path.Combine("RDR2Redux", "RDR2Coop.ini"), Path.Combine("RDR2-Coop", "scripts", "RDR2Coop.ini"), Path.Combine("RDR2-Coop", "RDR2Coop.ini") };
 
         /// <summary>
         /// The runtime file a FileNotFoundException names, "System.Foo.dll", or null when it isn't one of the mod's

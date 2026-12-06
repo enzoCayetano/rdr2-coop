@@ -224,8 +224,8 @@ text(d,(110,529),'github.com/enzoCayetano/rdr2-redux/issues',42,CREAM,True)
 text(d,(110,612),'F10 twice > More > Save logs to the Desktop',39,CREAM)
 d.rounded_rectangle((110,715,1810,893),radius=18,fill=PANEL)
 text(d,(145,741),'Original mod: BigCheeseThe3st/rdr2-coop  •  GPL-3.0',34,GOLD,True)
-text(d,(145,802),'Independent Erekle fork. Unofficial early beta.',35,CREAM)
-save(im,'Guide, support and credit','Use the setup page for current downloads and complete instructions. Report this fork’s bugs at github.com/enzoCayetano/rdr2-redux/issues. F10 twice, More, Save logs to the Desktop collects logs. Original mod by BigCheeseThe3st. Independent Erekle fork, GPL-3.0, unofficial early beta.')
+text(d,(145,802),'Not made or supported by the original authors. Unofficial early beta.',35,CREAM)
+save(im,'Guide, support and credit','Use the setup page for current downloads and complete instructions. Report this fork’s bugs at github.com/enzoCayetano/rdr2-redux/issues. F10 twice, More, Save logs to the Desktop collects logs. Original mod by BigCheeseThe3st. Not made or supported by the original authors. GPL-3.0, unofficial early beta.')
 
 def srt_time(t):
     return f'{t//3600:02d}:{t//60%60:02d}:{t%60:02d},000'

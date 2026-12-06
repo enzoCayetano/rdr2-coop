@@ -1,6 +1,6 @@
 # RDR2 Redux (Enzo's Fork): sharing templates
 
-Reusable copy for Enzo's fork of RDR2 Redux, based on [Erekle's fork](https://github.com/Erekle2909/rdr2-coop) of BigCheeseThe3st's mod. These templates assume a published release zip: this fork has none yet, so until it publishes one the install steps are "build it ([BUILDING.md](BUILDING.md)) or install by hand" ([INSTALL-GUIDE.md](INSTALL-GUIDE.md)). Check the current release, confirm that each feature described matches it, and read the destination’s current rules before publishing. Credit the original author, BigCheeseThe3st, and retain the early-beta limitations.
+Reusable copy for RDR2 Redux, based on [Erekle's fork](https://github.com/Erekle2909/rdr2-coop) of BigCheeseThe3st's mod. These templates assume a published release zip: this fork has none yet, so until it publishes one the install steps are "build it ([BUILDING.md](BUILDING.md)) or install by hand" ([INSTALL-GUIDE.md](INSTALL-GUIDE.md)). Check the current release, confirm that each feature described matches it, and read the destination’s current rules before publishing. Credit the original author, BigCheeseThe3st, and retain the early-beta limitations.
 
 If this project has already been shared in a community or listed on a mod site, update the existing post or listing where appropriate. Avoid duplicate submissions.
 
@@ -285,13 +285,13 @@ https://github.com/enzoCayetano/rdr2-redux/blob/main/INSTALL-GUIDE.md
 
 Download and follow the host/friend setup steps above.
 
-This is Enzo's fork of BigCheeseThe3st's RDR2 Redux, based on Erekle's fork of it. Early beta: please report this fork's bugs at https://github.com/enzoCayetano/rdr2-redux/issues and include your version and logs. F10 twice > More > Save logs to the Desktop collects them.
+This is RDR2 Redux, based on Erekle's fork of BigCheeseThe3st's RDR2 Co-op. Early beta: please report this fork's bugs at https://github.com/enzoCayetano/rdr2-redux/issues and include your version and logs. F10 twice > More > Save logs to the Desktop collects them.
 ```
 
 ### Tags
 
 ```text
-RDR2 co op, Red Dead Redemption 2 co op, RDR2 story mode co op, RDR2 multiplayer mod, RDR2 install guide, Playit, Tailscale, CGNAT, Enzo's fork
+RDR2 co op, Red Dead Redemption 2 co op, RDR2 story mode co op, RDR2 multiplayer mod, RDR2 install guide, Playit, Tailscale, CGNAT, RDR2 Redux
 ```
 
 **Publication check:** use a normal video upload. Clickable external links in long-form descriptions/comments require access to YouTube advanced features; Shorts descriptions/comments do not provide clickable URLs. After publishing, use the actual resulting video URL in the Steam Guide.
@@ -305,13 +305,13 @@ This template is intended for a community whose rules permit it. Do not paste it
 ### Suggested title for an initial post
 
 ```text
-RDR2 story co-op: beginner setup guide for Enzo's fork (Playit / Tailscale)
+RDR2 Redux: beginner setup guide (Playit / Tailscale)
 ```
 
 ### Post body, or replacement body for an existing post
 
 ```markdown
-I maintain Enzo's fork of RDR2 Redux, based on Erekle's fork of the mod. The original mod is by **BigCheeseThe3st** — full credit to them: https://github.com/BigCheeseThe3st/rdr2-coop
+I maintain RDR2 Redux, based on Erekle's fork of the mod. The original mod is by **BigCheeseThe3st** — full credit to them: https://github.com/BigCheeseThe3st/rdr2-coop
 
 I've put the installation and host/friend steps on one page, including options for people who cannot use router port forwarding:
 

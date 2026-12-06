@@ -517,11 +517,11 @@ namespace RDR2Coop.Mod
             catch (Exception e) { CoopScript.Log("new loader: not moved yet (" + e.Message + "); the next start tries again"); return false; }
         }
 
-        // The zip's RDR2-Coop/RDR2Coop/... and RDR2-Coop/RDR2Coop.asi into the game folder; the asi last, so the loader never
+        // The zip's RDR2Redux/RDR2Coop/... and RDR2Redux/RDR2Coop.asi into the game folder; the asi last, so the loader never
         // starts beside a half-written folder.
         static void Unpack(byte[] zip, string game)
         {
-            const string Top = "RDR2-Coop/";
+            const string Top = "RDR2Redux/";
             string root = Path.GetFullPath(game).TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
             using (var z = new System.IO.Compression.ZipArchive(new MemoryStream(zip)))
             {

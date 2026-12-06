@@ -1,5 +1,5 @@
 [Unit]
-Description=RDR2 Co-op dedicated rooms: starts and stops rooms for the Discord's #find-a-partner
+Description=RDR2 Redux dedicated rooms: starts and stops rooms for the Discord's #find-a-partner
 After=network-online.target
 Wants=network-online.target
 
