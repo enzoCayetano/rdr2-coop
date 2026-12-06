@@ -48,6 +48,8 @@ namespace RDR2Coop.Mod
         long _captureAt = -1;   // a fresh ped has no components yet: his look is read a second after he appears
         long _applyAt = -1;     // and the game dresses him on its own first, so the saved look goes on after that
         long _reviveAt = -1, _reviveLeftAt = -1;   // the hold in progress, and his walk-off after getting up
+        long _lastVehicleTask, _vehicleSince = -1;
+        int _vehicleTarget;
         bool _confirmLetGo;
         HoldFire _hold = new HoldFire();
 
@@ -184,6 +186,8 @@ namespace RDR2Coop.Mod
                 if (look.Tags != null && look.Tags.Count > 0) { Record.Look = look; Dirty = true; _captureAt = -1; }
                 else _captureAt = now + 1000;   // not streamed in yet: ask again in a second
             }
+            TickVehicle(now);
+            if (Peds.Exists(_horse) && ENTITY.IS_ENTITY_DEAD(_horse)) DeleteHorse();   // a dead horse is no horse
             if (!Peds.Exists(_horse)) TryHorse();
             TickRide(PLAYER.PLAYER_PED_ID(), now);
             TickSeats(now);
@@ -431,8 +435,49 @@ namespace RDR2Coop.Mod
             _horse = 0;
         }
 
+        /// <summary>Rides with the player in a wagon or carriage (outside story missions, where a seat can be
+        /// scripted): walks to a free passenger seat, never the driver's, and gets out when the player does.</summary>
+        void TickVehicle(long now)
+        {
+            int myVehicle = Peds.VehicleOf(PLAYER.PLAYER_PED_ID());
+            int his = Peds.VehicleOf(_ped);
+            bool mission = MissionProbe.StoryMission;
+            PED.SET_PED_CONFIG_FLAG(_ped, 53, mission);   // PCF_DontEnterVehiclesInPlayersGroup: missions only
+
+            if (mission || myVehicle == 0)
+            {
+                _vehicleTarget = 0;
+                _vehicleSince = -1;
+                if (his != 0 && now - _lastVehicleTask > 1500)
+                {
+                    _lastVehicleTask = now;
+                    TASK.TASK_LEAVE_VEHICLE(_ped, his, 0, 0);
+                }
+                return;
+            }
+            if (his == myVehicle) { _vehicleTarget = 0; _vehicleSince = -1; return; }
+            if (PED.IS_PED_GETTING_INTO_A_VEHICLE(_ped)) return;
+
+            if (_vehicleTarget != myVehicle) { _vehicleTarget = myVehicle; _vehicleSince = now; _lastVehicleTask = 0; }
+            int seat = FreeSeat(myVehicle);
+            if (seat == int.MinValue) { _vehicleTarget = 0; return; }   // a one-seat wagon: nowhere for him
+            if (now - _vehicleSince > 6000) { Peds.SitIn(_ped, myVehicle, seat); _vehicleSince = now; return; }
+            if (now - _lastVehicleTask < 2000) return;
+            _lastVehicleTask = now;
+            TASK.TASK_ENTER_VEHICLE(_ped, myVehicle, -1, seat, 2f, 0, 0);
+        }
+
+        static int FreeSeat(int vehicle)
+        {
+            int max = VEHICLE.GET_VEHICLE_MAX_NUMBER_OF_PASSENGERS(vehicle);
+            for (int seat = 0; seat < max; seat++)
+                if (VEHICLE.IS_VEHICLE_SEAT_FREE(vehicle, seat)) return seat;
+            return int.MinValue;
+        }
+
         void TickOrder(long now)
         {
+            if (Peds.VehicleOf(_ped) != 0 || _vehicleTarget != 0) return;   // riding in, or walking to, the player's wagon
             int group = PLAYER.GET_PLAYER_GROUP(PLAYER.PLAYER_ID());
             if (_order != BodyguardOrder.Hold && !PED.IS_PED_ON_MOUNT(_ped)
                 && !PED.IS_PED_GROUP_MEMBER(_ped, group, false))
@@ -474,6 +519,7 @@ namespace RDR2Coop.Mod
         // in the saddle, so the dismount is re-asked until he is down (the author, 5 Dec).
         void TickRide(int myPed, long now)
         {
+            if (Peds.VehicleOf(_ped) != 0) return;   // in a wagon: the seat owns him until the player steps out
             bool meOn = PED.IS_PED_ON_MOUNT(myPed);
             bool himOn = PED.IS_PED_ON_MOUNT(_ped);
             if (himOn) _mountingUntil = 0; else _dismountUntil = 0;
@@ -578,6 +624,7 @@ namespace RDR2Coop.Mod
 
         void TickSeats(long now)
         {
+            if (!MissionProbe.StoryMission) return;   // outside one he may ride in the player's wagon
             if (now - _lastSeat < SeatCheckMs) return;
             _lastSeat = now;
             int vehicle = Peds.VehicleOf(_ped);

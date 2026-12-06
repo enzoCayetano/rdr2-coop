@@ -5,6 +5,10 @@ the server's relay.py together with the mod.
 
 ## Unreleased
 
+## 0.10.0-beta.15 (beta, 5 Dec 2026) - protocol 14
+- A bodyguard rides with you in wagons and carriages outside story missions, taking a passenger seat and getting out when you do.
+- A bodyguard's horse that dies is cleared away and a fresh one comes, instead of a corpse being dragged around.
+
 ## 0.10.0-beta.14.9 (beta, 5 Dec 2026) - protocol 14
 - The Fallen rows are short enough to read without a cut-off.
 
