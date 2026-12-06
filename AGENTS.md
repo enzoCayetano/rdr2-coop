@@ -1,5 +1,14 @@
 # Agent rules
 
+## Worktrees
+
+- Work in its own worktree, not the main checkout: the game loads one `RDR2Coop.dll` built from
+  whichever folder deployed last, so two sessions editing and deploying in one checkout overwrite
+  each other. Use a `feat/...` or `fix/...` branch off `main`. Skip this for trivial single-file
+  edits.
+- Only the integration worktree runs `python tools/ingame.py deploy`. Feature worktrees build and
+  test, then merge into it.
+
 ## Versions
 
 The fork has its own version line, separate from upstream (BigCheeseThe3st, Erekle). Never reuse an
