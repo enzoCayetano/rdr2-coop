@@ -22,7 +22,9 @@ downed partner ("Revive <name>"), and revive, teleport and chat have rows in the
 show button names while a pad is in use (`[Convenience] Controller=No` turns it off, and
 `ControllerMenu` changes the combo).
 
-Partners' names use the game's overhead markers, so they read like the game's own.
+Partners' names use the game's overhead markers, so they read like the game's own. They show for a
+few seconds when you tap the HUD reveal (Alt / D-pad down), the same gesture that shows honor and
+money, and stay up while you hold it. `[Gameplay] Name tags always on=Yes` keeps them up all the time.
 
 ![A partner across the yard with "Bot1" over their head](art/screenshots/name-tags.jpg)
 
@@ -53,7 +55,10 @@ normal).
   laid up for a game day. Left bleeding, shot again while down, or killed outright, he is gone for
   good. Up to three men ride with you, as slots unlock through a man's record. They wait while a
   partner is in your game and come back when you're alone (`[Gameplay] Bodyguard`, and `[Keys]
-  Bodyguard` for the crew).
+  Bodyguard` for the crew). They ride in your wagon or carriage outside story missions, shoot from
+  the seat, and a dead horse is replaced. With friendly fire on you can shoot them (they won't shoot
+  back). With enRage 0.9.7.1 and the co-op patch that ships with the mod, each man also has a page in
+  enRage's Van der Linde gang, a name card with his role line, and enRage writes his past.
 - **Partners see me as**: pick the story character your partners see you as.
 - **Shared slow motion**: one player's Dead Eye slows every game (the weapon wheel stays at normal
   speed; off by default).

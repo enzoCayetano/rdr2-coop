@@ -4,6 +4,9 @@ Servers and players must run the same protocol version; when it changes, update
 the server's relay.py together with the mod.
 
 ## Unreleased
+
+## 0.10.0-beta.19.5 (beta, 5 Dec 2026) - protocol 14
+- No game changes: docs for the bodyguard crew, their enRage pages and the name-tag reveal.
 - Fixed: with a controller, a setting's tick box no longer flickers while A is held, D-pad Up no longer whistles for the horse in the co-op menu, and holding RB before Y (the menu combo) no longer takes cover or mounts the horse. A, B, X and Y labels are drawn round, and D-pad labels as a cross.
 
 ## 0.10.0-beta.19.4 (beta, 5 Dec 2026) - protocol 14

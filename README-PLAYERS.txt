@@ -212,8 +212,10 @@ IN GAME
   (PartnerArrows=No under [Visuals] brings the compass letters back).
   PartyList= under [Keys] in RDR2Coop.ini sets a key that keeps it on.
   Partners' names over their heads and the co-op notes look like the game's
-  own: its markers over a player, its messages on the right. NativeUi=No under
-  [Visuals] brings the mod's older plain ones back.
+  own: its markers over a player, its messages on the right. Names show when
+  you tap the HUD reveal (Alt or D-pad down), the gesture that shows honor and
+  money; [Gameplay] NamesAlways=Yes (or its Settings row) keeps them on.
+  NativeUi=No under [Visuals] brings the mod's older plain ones back.
   F10 twice opens the menu as a panel on the left, so the world stays visible
   beside it; the arrows and Enter work it, and Esc or F10 closes it.
   F10 twice > Scoreboard shows the session's scoreboard (top right: everyone's
