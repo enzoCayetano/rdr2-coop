@@ -26,8 +26,8 @@ static class Setup
     const string ShrPage = "https://www.dev-c.com/rdr2/scripthookrdr2/";
     // Runs inside the game, so only the exact file we tested is installed.
     const string ShrSha256 = "a3be69dcd33e6cffe316d7c17ee5c4f7fcedf0c7b7fa8cf68177398e6594c39f";
-    const string GuideUrl = "https://erekle2909.github.io/rdr2-coop/";
-    const string ConnectGuideUrl = "https://erekle2909.github.io/rdr2-coop/#connect";
+    const string GuideUrl = "https://enzocayetano.github.io/rdr2-redux/";
+    const string ConnectGuideUrl = "https://enzocayetano.github.io/rdr2-redux/#connect";
     const string FirewallRule = "RDR2 Co-op server";
 
     static readonly Version ShrVersion = new Version(1, 0, 1491, 17);

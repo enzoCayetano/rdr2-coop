@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  var REPO = "Erekle2909/rdr2-coop";
+  var REPO = "enzoCayetano/rdr2-redux";
   var API_LATEST = "https://api.github.com/repos/" + REPO + "/releases/latest";
   var RELEASES_PAGE = "https://github.com/" + REPO + "/releases/latest";
 

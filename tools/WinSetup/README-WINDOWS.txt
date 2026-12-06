@@ -6,7 +6,7 @@ RDR2 Co-op (Erekle fork) - installing on Windows
 2. Open the extracted RDR2-Coop folder and double-click RDR2CoopSetup.exe.
    Windows may say "Windows protected your PC", because the installer isn't
    signed: click "More info", then "Run anyway". Its source is on GitHub
-   (tools/WinSetup in https://github.com/Erekle2909/rdr2-coop).
+   (tools/WinSetup in https://github.com/enzoCayetano/rdr2-redux).
    Windows then asks to let it make changes: say Yes (the game folder needs it).
 3. In the setup window:
    - it finds the game (Steam, Rockstar Games Launcher or Epic), or lets you
@@ -23,8 +23,8 @@ RDR2 Co-op (Erekle fork) - installing on Windows
 
 Run RDR2CoopSetup.exe again to change your settings, update, or click
 Uninstall. Something wrong? F10 > "Save logs to the Desktop" and attach that
-zip to an issue: https://github.com/Erekle2909/rdr2-coop/issues
+zip to an issue: https://github.com/enzoCayetano/rdr2-redux/issues
 Visual setup page (1-click download + Playit.gg / Tailscale):
-https://erekle2909.github.io/rdr2-coop/
+https://enzocayetano.github.io/rdr2-redux/
 Full offline guide: INSTALL-GUIDE.txt (in this folder).
 Manual install & standalone server details: README-PLAYERS.txt.

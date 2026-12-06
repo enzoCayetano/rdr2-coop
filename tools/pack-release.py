@@ -194,10 +194,10 @@ def main():
         open(notes_path, "w", encoding="utf-8", newline="\n").write(
             f"Based on [RDR2 Co-op](https://github.com/BigCheeseThe3st/rdr2-coop) 0.9.0-beta.8.7; this fork isn't made "
             f"or supported by its author, so please report problems "
-            f"[here](https://github.com/Erekle2909/rdr2-coop/issues).\n\n"
+            f"[here](https://github.com/enzoCayetano/rdr2-redux/issues).\n\n"
             f"### Downloads\n"
-            f"- **Don't want to deal with GitHub?** Use the **[One-Click Download & Interactive Setup Guide](https://erekle2909.github.io/rdr2-coop/)**.\n"
-            f"- **First time installing or stuck on CGNAT / port forwarding?** Follow the step-by-step [Install & Playit / Tailscale Guide](https://github.com/Erekle2909/rdr2-coop/blob/main/INSTALL-GUIDE.md) (also included in the zip as `INSTALL-GUIDE.txt`).\n"
+            f"- **Don't want to deal with GitHub?** Use the **[One-Click Download & Interactive Setup Guide](https://enzocayetano.github.io/rdr2-redux/)**.\n"
+            f"- **First time installing or stuck on CGNAT / port forwarding?** Follow the step-by-step [Install & Playit / Tailscale Guide](https://github.com/enzoCayetano/rdr2-redux/blob/main/INSTALL-GUIDE.md) (also included in the zip as `INSTALL-GUIDE.txt`).\n"
             f"- `RDR2-Coop-{version}.zip` (also published as `RDR2-Coop-Latest.zip`): the mod. On Windows, extract it anywhere and double-click `RDR2CoopSetup.exe` "
             f"(see `README-WINDOWS.txt`): it finds the game, installs ScriptHookRDR2 and sets your co-op options in a simple setup window. By hand: "
             f"`RDR2Coop.asi` and the `RDR2Coop` folder go in the game folder and `scripts/RDR2Coop.ini` in the game's "
@@ -206,7 +206,7 @@ def main():
             f"- `RDR2-Coop-Linux-Installer-{version}.zip`: `python3 setup.py` for Steam + Proton (unpack beside the mod zip).\n"
             f"- `RDR2Coop.net9.dll`, `latest.txt` and the `.sig` files are for the in-game update.\n\n"
             f"### Changes\n{section}\n")
-        run("gh", "release", "create", f"v{version}", "-R", "Erekle2909/rdr2-coop", "--draft", "--title", f"RDR2 Co-op (Erekle fork) {version}",
+        run("gh", "release", "create", f"v{version}", "-R", "enzoCayetano/rdr2-redux", "--draft", "--title", f"RDR2 Co-op (Erekle fork) {version}",
             "--notes-file", notes_path, *[os.path.join(UP, f) for f in sorted(os.listdir(UP))])
         print(f"draft v{version} created: check it, then publish it as latest (not a pre-release)")
 
