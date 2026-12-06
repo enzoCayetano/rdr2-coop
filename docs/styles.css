@@ -402,6 +402,18 @@ h3 {
   padding: 1.25rem;
 }
 
+figure.card {
+  margin: 0;
+}
+
+figure.card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-md);
+  margin-bottom: 0.75rem;
+}
+
 .step-num {
   display: inline-block;
   font-family: var(--font-heading);

@@ -8,7 +8,7 @@ Choose whose story to follow: that player hosts. Joining does not advance your o
 
 3
 00:00:18,000 --> 00:00:27,000
-Every player downloads the mod ZIP from the setup page, extracts it, and runs RDR2CoopSetup.exe. Do not choose Source code. Confirm the RDR2 game folder.
+Every player downloads the mod ZIP from the setup page, extracts it, and runs RDR2ReduxSetup.exe. Do not choose Source code. Confirm the RDR2 game folder.
 
 4
 00:00:27,000 --> 00:00:36,000
@@ -36,4 +36,4 @@ The host loads Story Mode first. Friends load a Chapter 2 or later save. Use the
 
 10
 00:01:21,000 --> 00:01:30,000
-Use the setup page for current downloads and complete instructions. Report this fork’s bugs at github.com/enzoCayetano/rdr2-redux/issues. F10 twice, More, Save logs to the Desktop collects logs. Original mod by BigCheeseThe3st. Independent Erekle fork, GPL-3.0, unofficial early beta.
+Use the setup page for current downloads and complete instructions. Report bugs at github.com/enzoCayetano/rdr2-redux/issues. F10 twice, More, Save logs to the Desktop collects logs. Original mod by BigCheeseThe3st. Not made or supported by the original authors, GPL-3.0, unofficial early beta.

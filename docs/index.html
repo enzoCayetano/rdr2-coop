@@ -3,17 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>RDR2 Co-op (Erekle Fork) — One-Click Download &amp; Setup Guide</title>
-  <meta name="description" content="Play Red Dead Redemption 2 Story Mode with up to 3 friends using an unofficial early-beta mod. Windows installer and Playit.gg / Tailscale setup guides.">
+  <title>RDR2 Redux: story co-op for Red Dead Redemption 2</title>
+  <meta name="description" content="RDR2 Redux: play Red Dead Redemption 2 Story Mode with up to 3 friends. Unofficial early-beta mod, Windows installer, Playit.gg / Tailscale guides.">
+  <meta property="og:title" content="RDR2 Redux: story co-op for Red Dead Redemption 2">
+  <meta property="og:description" content="Up to 4 players share the host's story. Unofficial early-beta mod for Red Dead Redemption 2, Story Mode only.">
+  <meta property="og:image" content="assets/header-1300x372.png">
   <link rel="icon" type="image/png" href="assets/icon-1024.png">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
   <header class="topbar">
     <div class="container topbar-inner">
       <a class="brand" href="#top">
         <img src="assets/icon-1024.png" alt="" width="32" height="32">
-        <span>RDR2 Co-op <span class="brand-sub">&bull; Erekle fork</span></span>
+        <span>RDR2 Redux <span class="brand-sub">&bull; Story co-op</span></span>
       </a>
       <nav class="nav-links" aria-label="Page sections">
         <a href="#top">Download</a>
@@ -62,6 +65,29 @@
       </div>
     </section>
 
+    <section id="features" class="section">
+      <div class="container">
+        <div class="section-header">
+          <h2>What You Get</h2>
+          <p class="section-desc">Up to 4 players share the host&rsquo;s story world: the same missions, law, loot and weather, with a menu in the game&rsquo;s own look.</p>
+        </div>
+        <div class="steps-grid">
+          <figure class="card">
+            <img src="assets/coop-menu.jpg" alt="The F10 Settings tab with the game's selection frame" loading="lazy">
+            <figcaption><strong>The F10 menu</strong> in the game&rsquo;s style, with everyday settings and a &ldquo;Partners see me as&rdquo; pick-list.</figcaption>
+          </figure>
+          <figure class="card">
+            <img src="assets/revive-note.jpg" alt="A downed partner with the revive note on screen" loading="lazy">
+            <figcaption><strong>Down, not out:</strong> a panel shows the time left and the revive in progress.</figcaption>
+          </figure>
+          <figure class="card">
+            <img src="assets/name-tags.jpg" alt="Partners' names over their heads as the game's own markers" loading="lazy">
+            <figcaption><strong>Names over heads</strong> and missions that count for the whole party, with a card at the end.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
     <section id="setup" class="section">
       <div class="container">
         <div class="section-header">
@@ -103,9 +129,9 @@
 
             <article class="card">
               <span class="step-num">Step 2 &bull; Installer</span>
-              <h3>Run RDR2CoopSetup.exe</h3>
+              <h3>Run RDR2ReduxSetup.exe</h3>
               <ol>
-                <li>Open the extracted folder and double-click <code>RDR2CoopSetup.exe</code>. If Windows warns you, pause and verify the <a href="https://github.com/enzoCayetano/rdr2-redux/releases/latest" target="_blank" rel="noopener">release source</a> and <a href="https://github.com/enzoCayetano/rdr2-redux#is-it-safe" target="_blank" rel="noopener">current security notes</a> before proceeding.</li>
+                <li>Open the extracted folder and double-click <code>RDR2ReduxSetup.exe</code>. If Windows warns you, pause and verify the <a href="https://github.com/enzoCayetano/rdr2-redux/releases/latest" target="_blank" rel="noopener">release source</a> and <a href="https://github.com/enzoCayetano/rdr2-redux#is-it-safe" target="_blank" rel="noopener">current security notes</a> before proceeding.</li>
                 <li>Pick <strong>I am HOSTING</strong>.</li>
                 <li>Enter your name and pick a simple room password (use <strong>Show</strong> if you want to check spelling).</li>
                 <li>If your ISP blocks port forwarding, paste your Playit tunnel address (Step 2 below) or leave blank for Tailscale / LAN, then click <strong>Install / Update</strong>.</li>
@@ -138,9 +164,9 @@
 
             <article class="card">
               <span class="step-num">Step 2 &bull; Installer</span>
-              <h3>Run RDR2CoopSetup.exe</h3>
+              <h3>Run RDR2ReduxSetup.exe</h3>
               <ol>
-                <li>Open the extracted folder and double-click <code>RDR2CoopSetup.exe</code>. If Windows warns you, pause and verify the <a href="https://github.com/enzoCayetano/rdr2-redux/releases/latest" target="_blank" rel="noopener">release source</a> and <a href="https://github.com/enzoCayetano/rdr2-redux#is-it-safe" target="_blank" rel="noopener">current security notes</a> before proceeding.</li>
+                <li>Open the extracted folder and double-click <code>RDR2ReduxSetup.exe</code>. If Windows warns you, pause and verify the <a href="https://github.com/enzoCayetano/rdr2-redux/releases/latest" target="_blank" rel="noopener">release source</a> and <a href="https://github.com/enzoCayetano/rdr2-redux#is-it-safe" target="_blank" rel="noopener">current security notes</a> before proceeding.</li>
                 <li>Pick <strong>I am JOINING a friend</strong>.</li>
                 <li>Enter your name, the host&rsquo;s room password, and the host&rsquo;s address (Playit <code>name.ply.gg:12345</code> with <code>:port</code>, Tailscale <code>100.x.y.z</code>, or leave blank to enter in game).</li>
                 <li>Click <strong>Install / Update</strong>.</li>
@@ -258,7 +284,7 @@
               <h3>Friend steps (installs nothing extra)</h3>
               <ol>
                 <li>Do <strong>not</strong> install Playit.</li>
-                <li>Paste the host&rsquo;s full <code>name.ply.gg:12345</code> address (including <code>:12345</code>) and room password into <code>RDR2CoopSetup.exe</code>, <strong>or</strong></li>
+                <li>Paste the host&rsquo;s full <code>name.ply.gg:12345</code> address (including <code>:12345</code>) and room password into <code>RDR2ReduxSetup.exe</code>, <strong>or</strong></li>
                 <li>In game, press <code>F10</code> twice &rarr; press <code>F</code> &rarr; type <code>name.ply.gg:12345</code> &rarr; Enter &rarr; type password &rarr; Enter.</li>
               </ol>
               <div class="callout callout-warn">
@@ -286,7 +312,7 @@
               <ol>
                 <li><strong>Host:</strong> no extra settings needed in <code>RDR2Coop.ini</code>. Load Story Mode and press <code>F10</code> once &mdash; it shows <code>Tailscale: 100.x.y.z:27460</code>.</li>
                 <li>Give friends that <code>100.x.y.z</code> IP and your password.</li>
-                <li><strong>Friends:</strong> enter <code>100.x.y.z</code> (port <code>27460</code>) in <code>RDR2CoopSetup.exe</code>, or press <code>F10</code> twice &rarr; <code>F</code> in game.</li>
+                <li><strong>Friends:</strong> enter <code>100.x.y.z</code> (port <code>27460</code>) in <code>RDR2ReduxSetup.exe</code>, or press <code>F10</code> twice &rarr; <code>F</code> in game.</li>
               </ol>
             </article>
           </div>
@@ -367,14 +393,14 @@
             <summary>Do I have to re-download from GitHub when an update comes out?</summary>
             <p>
               No. Starting in <code>0.9.0-beta.18</code>, the mod updates itself (<code>AutoUpdate=Yes</code>): <code>F10</code> twice &rarr; <code>Update</code> installs a new release right away, otherwise it installs itself a day after your game first sees it, without restarting the game and never during a session with friends. Every download&rsquo;s cryptographic signature is checked against this fork&rsquo;s key, and <code>F10</code> twice &rarr; More &rarr; <code>Go back</code> returns to your previous version. Players on <code>0.9.0-beta.17</code> or earlier only need to press <code>F10</code> twice &rarr; <code>Update</code> once to move onto automatic updates.
-              To change settings later with <code>RDR2CoopSetup.exe</code>, use the one from the newest release: an older setup copies its own, older mod back over the update (from <code>0.9.0-beta.19</code> the setup keeps a newer mod).
+              To change settings later with <code>RDR2ReduxSetup.exe</code>, use the one from the newest release: an older setup copies its own, older mod back over the update (from <code>0.9.0-beta.19</code> the setup keeps a newer mod).
             </p>
           </details>
 
           <details>
             <summary>&ldquo;Windows protected your PC&rdquo; / Is it safe?</summary>
             <p>
-              <code>RDR2CoopSetup.exe</code> does not have a paid code-signing certificate, and Windows may show a warning. Pause and confirm that you downloaded it from <a href="https://github.com/enzoCayetano/rdr2-redux/releases/latest" target="_blank" rel="noopener">this fork&rsquo;s release page</a> before deciding whether to run it.
+              <code>RDR2ReduxSetup.exe</code> does not have a paid code-signing certificate, and Windows may show a warning. Pause and confirm that you downloaded it from <a href="https://github.com/enzoCayetano/rdr2-redux/releases/latest" target="_blank" rel="noopener">this fork&rsquo;s release page</a> before deciding whether to run it.
               Review the <a href="https://github.com/enzoCayetano/rdr2-redux#is-it-safe" target="_blank" rel="noopener">current security notes and version-specific scan links</a>. Historical scan results apply to the linked files, not every later release. The source is available under GPL-3.0, and in-game updates require a cryptographic signature from this fork&rsquo;s key.
             </p>
           </details>
@@ -382,8 +408,8 @@
           <details>
             <summary>The installer says &ldquo;Extract the .zip first&rdquo; or fails to copy files</summary>
             <p>
-              You opened <code>RDR2CoopSetup.exe</code> directly from inside Windows Explorer&rsquo;s zip preview without extracting.
-              Right-click <code>RDR2Redux-&lt;version&gt;.zip</code> &rarr; <strong>Extract All&hellip;</strong> into a normal folder (not inside the RDR2 folder), then run <code>RDR2CoopSetup.exe</code> from the extracted folder.
+              You opened <code>RDR2ReduxSetup.exe</code> directly from inside Windows Explorer&rsquo;s zip preview without extracting.
+              Right-click <code>RDR2Redux-&lt;version&gt;.zip</code> &rarr; <strong>Extract All&hellip;</strong> into a normal folder (not inside the RDR2 folder), then run <code>RDR2ReduxSetup.exe</code> from the extracted folder.
             </p>
           </details>
 
@@ -428,10 +454,10 @@
   <footer class="footer">
     <div class="container footer-grid">
       <div>
-        <strong>RDR2 Co-op (Erekle fork)</strong> &bull; GPL-3.0 &bull;
-        Based on <a href="https://github.com/BigCheeseThe3st/rdr2-coop" target="_blank" rel="noopener">BigCheeseThe3st/rdr2-coop</a> (0.9.0-beta.8.7).
+        <strong>RDR2 Redux</strong> &bull; GPL-3.0 &bull;
+        Grew out of <a href="https://github.com/Erekle2909/rdr2-coop" target="_blank" rel="noopener">Erekle's fork</a> of <a href="https://github.com/BigCheeseThe3st/rdr2-coop" target="_blank" rel="noopener">BigCheeseThe3st/rdr2-coop</a>.
         Special thanks to <a href="https://github.com/RAZORRZR0" target="_blank" rel="noopener">@RAZORRZR0</a> for direct CGNAT UDP hole punching.
-        Please report this fork&rsquo;s issues here, not upstream.
+        Please report this project&rsquo;s issues here, not upstream.
       </div>
       <div class="footer-links">
         <a href="https://github.com/enzoCayetano/rdr2-redux" target="_blank" rel="noopener">Source Code</a>
