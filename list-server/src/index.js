@@ -1,4 +1,4 @@
-// RDR2 Co-op room list: hosts who choose to be listed (Public=Yes) announce
+// RDR2 Redux room list: hosts who choose to be listed (Public=Yes) announce
 // their room every minute; the in-game browser reads the list. Rooms that stop
 // announcing drop off after TTL. The list lives in one Durable Object: kept in
 // its storage (the object is shut down seconds after each request on the free

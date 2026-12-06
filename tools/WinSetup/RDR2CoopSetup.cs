@@ -1,10 +1,10 @@
-// RDR2 Co-op installer for Windows (the Linux one is setup.py; same steps).
-// Double-click RDR2CoopSetup.exe in the extracted download folder. It finds the game
+// RDR2 Redux installer for Windows (the Linux one is setup.py; same steps).
+// Double-click RDR2ReduxSetup.exe in the extracted download folder. It finds the game
 // (Steam, Rockstar Games Launcher or Epic), downloads ScriptHookRDR2 if missing
 // (checksum-checked), installs the co-op mod with its own .NET (RDR2Coop.asi + RDR2Coop\),
 // configures scripts\RDR2Coop.ini, and adds the Windows Firewall rule for hosts.
-//   RDR2CoopSetup.exe --uninstall [--quiet] [--game <dir>]
-//   RDR2CoopSetup.exe --game <dir>
+//   RDR2ReduxSetup.exe --uninstall [--quiet] [--game <dir>]
+//   RDR2ReduxSetup.exe --game <dir>
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -26,8 +26,8 @@ static class Setup
     const string ShrPage = "https://www.dev-c.com/rdr2/scripthookrdr2/";
     // Runs inside the game, so only the exact file we tested is installed.
     const string ShrSha256 = "a3be69dcd33e6cffe316d7c17ee5c4f7fcedf0c7b7fa8cf68177398e6594c39f";
-    const string GuideUrl = "https://erekle2909.github.io/rdr2-coop/";
-    const string ConnectGuideUrl = "https://erekle2909.github.io/rdr2-coop/#connect";
+    const string GuideUrl = "https://enzocayetano.github.io/rdr2-redux/";
+    const string ConnectGuideUrl = "https://enzocayetano.github.io/rdr2-redux/#connect";
     const string FirewallRule = "RDR2 Co-op server";
 
     static readonly Version ShrVersion = new Version(1, 0, 1491, 17);
@@ -56,7 +56,7 @@ static class Setup
         }
         catch (Exception e)
         {
-            MessageBox.Show(e.Message, "RDR2 Co-op Setup", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(e.Message, "RDR2 Redux Setup", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 1;
         }
     }
@@ -597,7 +597,7 @@ static class Setup
     internal static void OpenUrl(string url)
     {
         try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
-        catch (Exception ex) { MessageBox.Show("Could not open browser: " + ex.Message + "\n\nURL: " + url, "RDR2 Co-op Setup"); }
+        catch (Exception ex) { MessageBox.Show("Could not open browser: " + ex.Message + "\n\nURL: " + url, "RDR2 Redux Setup"); }
     }
 
     // ------------------------------------------------------------ Windows Forms GUI
@@ -645,7 +645,7 @@ static class Setup
         public SetupForm(string initialGame, bool startUninstall)
         {
             string ver = ReadVersion();
-            Text = "RDR2 Co-op Setup" + (ver.Length > 0 ? "  (" + ver + ")" : "");
+            Text = "RDR2 Redux Setup" + (ver.Length > 0 ? "  (" + ver + ")" : "");
             StartPosition = FormStartPosition.CenterScreen;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
@@ -653,32 +653,20 @@ static class Setup
             BackColor = BodyBg;
             var bodyFont = new Font("Segoe UI", 9.5f);
             Font = bodyFont;
-            ClientSize = new Size(600, 710);
+            ClientSize = new Size(600, 808);
 
             _hasPayload = HasModPayload();
 
-            // Header
-            var header = new Panel { Dock = DockStyle.Top, Height = 74, BackColor = HeaderBg, Padding = new Padding(18, 12, 18, 10) };
-            var accent = new Panel { Dock = DockStyle.Bottom, Height = 4, BackColor = HeaderRed };
-            var titleLbl = new Label
+            // Header: the RDR2 Redux banner (art/header-1300x372.png, embedded).
+            var header = new Panel { Dock = DockStyle.Top, Height = 172, BackColor = HeaderBg };
+            var strip = new PictureBox { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.StretchImage };
+            try
             {
-                Text = "RDR2 CO-OP SETUP" + (ver.Length > 0 ? "  \u2022  " + ver : ""),
-                ForeColor = HeaderBone,
-                Font = new Font("Segoe UI", 14f, FontStyle.Bold),
-                AutoSize = true,
-                Location = new Point(18, 11)
-            };
-            var subLbl = new Label
-            {
-                Text = "Erekle fork  \u2022  Story Mode Co-op Installer (Host && Friends)",
-                ForeColor = HeaderSub,
-                Font = new Font("Segoe UI", 9f),
-                AutoSize = true,
-                Location = new Point(20, 41)
-            };
-            header.Controls.Add(titleLbl);
-            header.Controls.Add(subLbl);
-            header.Controls.Add(accent);
+                using (var s = typeof(SetupForm).Assembly.GetManifestResourceStream("Header.png"))
+                    if (s != null) strip.Image = Image.FromStream(s);
+            }
+            catch (Exception) { /* a missing banner must not stop the install */ }
+            header.Controls.Add(strip);
 
             // Root scrollable-safe container
             var main = new TableLayoutPanel
@@ -705,7 +693,7 @@ static class Setup
                 Dock = DockStyle.Fill,
                 ForeColor = ErrRed,
                 Font = new Font("Segoe UI", 9f, FontStyle.Bold),
-                Text = "Extract the .zip first! Right-click RDR2-Coop-<version>.zip -> Extract All..., then run RDR2CoopSetup.exe from the extracted folder."
+                Text = "Extract the .zip first! Right-click RDR2Redux-<version>.zip -> Extract All..., then run RDR2ReduxSetup.exe from the extracted folder."
             };
             _zipWarnPanel.Controls.Add(warnLbl);
 
@@ -893,7 +881,7 @@ static class Setup
                 {
                     MessageBox.Show(
                         "Please extract (unzip) the downloaded zip file first!\n\n" +
-                        "Right-click RDR2-Coop-<version>.zip -> Extract All..., open the extracted folder, and double-click RDR2CoopSetup.exe.\n\n" +
+                        "Right-click RDR2Redux-<version>.zip -> Extract All..., open the extracted folder, and double-click RDR2ReduxSetup.exe.\n\n" +
                         "Running it from inside the unopened zip preview cannot copy the mod files.",
                         "Extract Zip First",
                         MessageBoxButtons.OK,
@@ -1067,14 +1055,14 @@ static class Setup
             string game = _gameBox.Text.Trim();
             if (!File.Exists(Path.Combine(game, "RDR2.exe")))
             {
-                MessageBox.Show("Select the Red Dead Redemption 2 folder containing RDR2.exe first.", "RDR2 Co-op Setup", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Select the Red Dead Redemption 2 folder containing RDR2.exe first.", "RDR2 Redux Setup", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
             string name = _nameBox.Text.Trim();
             if (name.Length == 0)
             {
-                MessageBox.Show("Enter your in-game name.", "RDR2 Co-op Setup", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Enter your in-game name.", "RDR2 Redux Setup", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 _nameBox.Focus();
                 return;
             }
@@ -1095,7 +1083,7 @@ static class Setup
                 }
                 else if (server.Any(char.IsWhiteSpace))
                 {
-                    MessageBox.Show("The host address cannot contain spaces.", "RDR2 Co-op Setup", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show("The host address cannot contain spaces.", "RDR2 Redux Setup", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     _addrBox.Focus();
                     return;
                 }
@@ -1103,7 +1091,7 @@ static class Setup
 
             if (!int.TryParse(port, out int portNum) || portNum < 1 || portNum > 65535)
             {
-                MessageBox.Show("Port must be a number between 1 and 65535 (default is 27460).", "RDR2 Co-op Setup", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Port must be a number between 1 and 65535 (default is 27460).", "RDR2 Redux Setup", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 _portBox.Focus();
                 return;
             }
@@ -1133,7 +1121,7 @@ static class Setup
                 MessageBox.Show(
                     host ? "Enter a room password (your friends will type the same password to join)."
                          : "Enter the host's room password (or clear the host address to configure it in game later).",
-                    "RDR2 Co-op Setup",
+                    "RDR2 Redux Setup",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
                 _passwordBox.Focus();
@@ -1192,7 +1180,7 @@ static class Setup
                               "1. Wait for the host to load into Story Mode.\n" +
                               "2. Launch RDR2 and load a Story Mode save PAST Chapter 1 (Chapter 2+).\n" +
                               "3. You will connect automatically if you entered their address, or press F10 twice -> F in game to type it.";
-                        MessageBox.Show(this, nextSteps, "RDR2 Co-op Installed", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        MessageBox.Show(this, nextSteps, "RDR2 Redux Installed", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     }));
                 }
                 catch (Exception ex)
@@ -1227,7 +1215,7 @@ static class Setup
             if (!IsInstalledIn(game)) return;
             var confirm = MessageBox.Show(
                 this,
-                "Remove RDR2 Co-op from:\n" + game + "\n\n(ScriptHookRDR2 will be kept for your other mods. Your co-op checkpoint in RDR2Coop\\backup is kept too.)",
+                "Remove RDR2 Redux from:\n" + game + "\n\n(ScriptHookRDR2 will be kept for your other mods. Your co-op checkpoint in RDR2Coop\\backup is kept too.)",
                 "Confirm Uninstall",
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Question);
@@ -1246,7 +1234,7 @@ static class Setup
                     {
                         _busy = false;
                         UpdateActionButtons();
-                        MessageBox.Show(this, "RDR2 Co-op has been uninstalled.", "Uninstall Complete", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        MessageBox.Show(this, "RDR2 Redux has been uninstalled.", "Uninstall Complete", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     }));
                 }
                 catch (Exception ex)

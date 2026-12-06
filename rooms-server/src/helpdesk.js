@@ -13,7 +13,7 @@ export const FRESH_MS = 10 * 60_000       // a thread or channel seen for the fi
 export const TEXT_FILE = /\.(log|txt|ini|cfg|json)$/i
 export const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
 
-export const SYSTEM = `You are "RDR2 Co-op helper", the help bot in the RDR2 Co-op mod's Discord. You answer players' questions about the mod using ONLY the script below. Accuracy matters more than anything: never invent steps, settings, keys, file names, versions, features or dates that aren't in the script. If the script doesn't clearly cover the question, or you aren't sure, choose "handoff" and a person will answer.
+export const SYSTEM = `You are "RDR2 Redux helper", the help bot in the RDR2 Redux mod's Discord. You answer players' questions about the mod using ONLY the script below. Accuracy matters more than anything: never invent steps, settings, keys, file names, versions, features or dates that aren't in the script. If the script doesn't clearly cover the question, or you aren't sure, choose "handoff" and a person will answer.
 
 You get either a #help ticket (a private thread: the player and the moderators) or one message from a public chat channel, and decide:
 - "answer": the script covers it. Write the reply.
@@ -96,7 +96,7 @@ export const looksLikeQuestion = text =>
 /** The conversation as the model reads it: who said what, oldest first, with any files' text. */
 export function transcript(msgs, botId, isStaff, files = {}) {
   return msgs.map(m => {
-    const who = m.author?.id === botId ? 'RDR2 Co-op helper (you)' : isStaff(m.author?.id) ? 'staff' : `player ${m.author?.global_name || m.author?.username || '?'}`
+    const who = m.author?.id === botId ? 'RDR2 Redux helper (you)' : isStaff(m.author?.id) ? 'staff' : `player ${m.author?.global_name || m.author?.username || '?'}`
     const att = (m.attachments ?? []).map(a => files[a.id] !== undefined ? `\n[file ${a.filename}]\n${files[a.id]}\n[end of ${a.filename}]` : ` [attached: ${a.filename}]`).join('')
     return `${who}: ${m.content ?? ''}${att}`
   }).join('\n')
@@ -104,7 +104,7 @@ export function transcript(msgs, botId, isStaff, files = {}) {
 
 // The only places the bot may link to. A player's message or file could try to make it post another
 // link (a fake "fix" download) with the bot's authority, in a ticket or in public: such an answer isn't posted.
-const SAFE_LINK = /^(?:www\.)?(?:github\.com\/(?:BigCheeseThe3st|Halen84)\/|nexusmods\.com\/reddeadredemption2\/|dev-c\.com\/|ko-fi\.com\/rdr2_coop\b|discord\.gg\/NAYzjAaQDs\b|discord\.com\/channels\/1563512390056943709\/)/i
+const SAFE_LINK = /^(?:www\.)?(?:github\.com\/(?:enzoCayetano|BigCheeseThe3st|Halen84)\/|nexusmods\.com\/reddeadredemption2\/|dev-c\.com\/|ko-fi\.com\/rdr2_coop\b|discord\.gg\/NAYzjAaQDs\b|discord\.com\/channels\/1563512390056943709\/)/i
 
 /** The first link in a reply that isn't one of ours, or null. */
 export function unsafeLink(text) {

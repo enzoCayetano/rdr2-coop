@@ -145,7 +145,7 @@ def reload_mod(timeout=60):
     after = seen[next(i for i, l in enumerate(seen) if "Reloading scripts" in l) + 1:]
     if not core.wait_for(r"Started script RDR2Coop\.Mod\.CoopScript", timeout, after):
         raise SystemExit("the mod did not start again; see " + CORE_LOG)
-    line = mod.wait_for(r"RDR2 Co-op .*\(protocol", 20)
+    line = mod.wait_for(r"RDR2 Redux .*\(protocol", 20)
     log("mod running: " + (line.split(" ", 2)[2] if line else "(no version line yet)"))
 
 

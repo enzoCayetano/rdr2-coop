@@ -40,7 +40,7 @@ test('the transcript says who spoke and carries the files', () => {
   const t = transcript([msg(1, 'p1', 'it says no upnp', 0, { attachments: [{ id: 'a1', filename: 'RDR2Coop.log' }, { id: 'a2', filename: 'shot.png' }] }),
                         msg(2, BOT, 'Turn UPnP on'), msg(3, 's1', 'on it')], BOT, id => id === 's1', { a1: 'no UPnP router' })
   assert.match(t, /^player up1: it says no upnp\n\[file RDR2Coop.log\]\nno UPnP router\n\[end of RDR2Coop.log\] \[attached: shot.png\]/)
-  assert.match(t, /RDR2 Co-op helper \(you\): Turn UPnP on/)
+  assert.match(t, /RDR2 Redux helper \(you\): Turn UPnP on/)
   assert.match(t, /staff: on it$/)
 })
 test('anything odd from the model becomes a hand-off', () => {
@@ -71,9 +71,9 @@ test('pictures are sent with their real type', () => {
 })
 
 test("links the script uses pass; any other link stops the answer being posted", () => {
-  for (const ok of ['<https://github.com/BigCheeseThe3st/rdr2-coop/releases>', 'https://www.nexusmods.com/reddeadredemption2/mods/11238',
+  for (const ok of ['<https://github.com/enzoCayetano/rdr2-redux/releases>', 'https://www.nexusmods.com/reddeadredemption2/mods/11238',
                     '<https://www.dev-c.com/rdr2/scripthookrdr2/>', 'https://ko-fi.com/rdr2_coop', 'https://discord.gg/NAYzjAaQDs',
-                    'https://github.com/Halen84/ScriptHookRDR2DotNet-V2/releases/tag/2.2.0', 'press **F10**, file RDR2Coop.log, RDR2-Coop-0.7.3.zip'])
+                    'https://github.com/Halen84/ScriptHookRDR2DotNet-V2/releases/tag/2.2.0', 'press **F10**, file RDR2Coop.log, RDR2Redux-0.7.3.zip'])
     assert.equal(unsafeLink(ok), null, ok)
   for (const bad of ['get the fix at https://evil.example/fix.exe', '[the fix](https://github.com/someone-else/fix)', 'www.evil.example',
                      'https://ko-fi.com/rdr2_coopx', 'https://discord.gg/other', 'http://nexusmods.com.evil.example/reddeadredemption2/'])

@@ -161,7 +161,7 @@ static class LawFilesTests
 
     static void LawProblemTests(Action<bool, string> check)
     {
-        const string off = "Co-op: law overhaul off. It needs Lenny's Mod Loader and Crime and Law Rebalance; see INSTALL-GUIDE.md, then run RDR2CoopSetup.exe again.";
+        const string off = "Co-op: law overhaul off. It needs Lenny's Mod Loader and Crime and Law Rebalance; see INSTALL-GUIDE.md, then run RDR2ReduxSetup.exe again.";
         string game = TempGameWithVfs();
         try
         {

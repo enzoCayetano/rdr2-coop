@@ -1,4 +1,4 @@
-// Opt-in log uploads from RDR2 Co-op (Erekle fork). The mod asks the player once (Y/N on screen) and scrubs
+// Opt-in log uploads from RDR2 Redux. The mod asks the player once (Y/N on screen) and scrubs
 // addresses and user folders before sending. POST /v1/upload stores the body in D1 (size-capped, text only);
 // GET /v1/list and /v1/get?key= read it back with LOG_READ_TOKEN (tools/fetch-logs.py). No IP is kept.
 // Logs older than KEEP_DAYS are deleted by the daily cron. (Upstream kept them in R2; D1 needs no card on the free plan.)
@@ -50,7 +50,7 @@ export default {
         return r ? new Response(r.body, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } }) : new Response('not found', { status: 404 })
       }
     }
-    return new Response('RDR2 Co-op (Erekle fork) log store.\n')
+    return new Response('RDR2 Redux log store.\n')
   },
 
   async scheduled(event, env) {

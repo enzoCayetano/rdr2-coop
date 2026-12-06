@@ -1,4 +1,4 @@
-// RDR2 Co-op dedicated servers on demand (the author, 24 Oct: dedicated sessions for people who can't
+// RDR2 Redux dedicated servers on demand (the author, 24 Oct: dedicated sessions for people who can't
 // host, started from the Discord's #find-a-partner with their own password). Three doors:
 //   POST /discord            Discord interactions (checked with Discord's signature): the pinned post's
 //                            buttons and the start form. Passwords arrive here, never in a public message.
@@ -20,7 +20,7 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), { status
 const hex = h => new Uint8Array((h.match(/../g) || []).map(b => parseInt(b, 16)))
 const reply = content => json({ type: 4, data: { content, flags: 64 } })   // only the person who clicked sees it
 const VIEW = String(1 << 10), CONNECT = String(1 << 20), VOICE = '36701696'   // VOICE: view, connect, speak, video, voice activity
-const UA = 'DiscordBot (https://github.com/BigCheeseThe3st/rdr2-coop, 1.0)'
+const UA = 'DiscordBot (https://github.com/enzoCayetano/rdr2-redux, 1.0)'
 const b64 = bytes => { let t = ''; for (let i = 0; i < bytes.length; i += 0x8000) t += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(t) }
 const sha = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('')
 
@@ -113,7 +113,7 @@ export default {
       if (url.pathname === '/v1/agent/poll' && req.method === 'GET') return room.fetch('https://do/poll', { method: 'POST', body: '{}' })
       if (url.pathname === '/v1/agent/report' && req.method === 'POST') return room.fetch('https://do/report', { method: 'POST', body: await req.text() })
     }
-    return new Response('RDR2 Co-op dedicated servers. Start one from the Discord: #find-a-partner.\n')
+    return new Response('RDR2 Redux dedicated servers. Start one from the Discord: #find-a-partner.\n')
   },
 }
 

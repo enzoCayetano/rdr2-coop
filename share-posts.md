@@ -1,6 +1,6 @@
-# RDR2 Co-op (Enzo's Fork): sharing templates
+# RDR2 Redux (Enzo's Fork): sharing templates
 
-Reusable copy for Enzo's fork of RDR2 Co-op, based on [Erekle's fork](https://github.com/Erekle2909/rdr2-coop) of BigCheeseThe3st's mod. These templates assume a published release zip: this fork has none yet, so until it publishes one the install steps are "build it ([BUILDING.md](BUILDING.md)) or install by hand" ([INSTALL-GUIDE.md](INSTALL-GUIDE.md)). Check the current release, confirm that each feature described matches it, and read the destination’s current rules before publishing. Credit the original author, BigCheeseThe3st, and retain the early-beta limitations.
+Reusable copy for RDR2 Redux, based on [Erekle's fork](https://github.com/Erekle2909/rdr2-coop) of BigCheeseThe3st's mod. These templates assume a published release zip: this fork has none yet, so until it publishes one the install steps are "build it ([BUILDING.md](BUILDING.md)) or install by hand" ([INSTALL-GUIDE.md](INSTALL-GUIDE.md)). Check the current release, confirm that each feature described matches it, and read the destination’s current rules before publishing. Credit the original author, BigCheeseThe3st, and retain the early-beta limitations.
 
 If this project has already been shared in a community or listed on a mod site, update the existing post or listing where appropriate. Avoid duplicate submissions.
 
@@ -22,11 +22,11 @@ Install this free, unofficial Story Mode co-op beta for up to 4 players. Windows
 ### 1. What this mod does — read before installing
 
 ```bbcode
-[b]Install guide:[/b] [url=https://github.com/enzoCayetano/rdr2-coop/blob/main/INSTALL-GUIDE.md]RDR2 Co-op (Enzo's Fork)[/url]
+[b]Install guide:[/b] [url=https://github.com/enzoCayetano/rdr2-redux/blob/main/INSTALL-GUIDE.md]RDR2 Redux (Enzo's Fork)[/url]
 
 This is a free, open-source, unofficial [b]early-beta Story Mode mod[/b] for PC. One player hosts and up to three friends join their world and missions.
 
-[b]Credit:[/b] The original RDR2 Co-op mod was created by [url=https://github.com/BigCheeseThe3st/rdr2-coop]BigCheeseThe3st[/url]. This independently maintained fork is by enzoCayetano. Please send problems with this fork to [url=https://github.com/enzoCayetano/rdr2-coop/issues]this fork's issue tracker[/url].
+[b]Credit:[/b] The original RDR2 Co-op mod was created by [url=https://github.com/BigCheeseThe3st/rdr2-coop]BigCheeseThe3st[/url]. This independently maintained fork is by enzoCayetano. Please send problems with this fork to [url=https://github.com/enzoCayetano/rdr2-redux/issues]this fork's issue tracker[/url].
 
 [b]How story progress works[/b]
 [list]
@@ -39,7 +39,7 @@ This fork adds a co-op menu and co-op notes in the game's own look, a Settings t
 
 [b]Use Story Mode only.[/b] Do not launch Red Dead Online with co-op or ScriptHook files installed. Back up your saves before trying the beta.
 
-This guide covers the Windows installer (once a release zip with it exists). [url=https://github.com/enzoCayetano/rdr2-coop/blob/main/INSTALL-GUIDE.md]Linux/Steam Deck and manual-install instructions[/url] are available separately.
+This guide covers the Windows installer (once a release zip with it exists). [url=https://github.com/enzoCayetano/rdr2-redux/blob/main/INSTALL-GUIDE.md]Linux/Steam Deck and manual-install instructions[/url] are available separately.
 ```
 
 ### 2. Download and install — every player
@@ -47,9 +47,9 @@ This guide covers the Windows installer (once a release zip with it exists). [ur
 ```bbcode
 [olist]
 [*]Close RDR2.
-[*]Open [url=https://github.com/enzoCayetano/rdr2-coop/releases]this fork's Releases[/url] and download [b]RDR2-Coop-<version>.zip[/b] from Assets. No release yet? Build it ([url=https://github.com/enzoCayetano/rdr2-coop/blob/main/BUILDING.md]BUILDING.md[/url]) or install by hand. Use the same release as your friends.
+[*]Open [url=https://github.com/enzoCayetano/rdr2-redux/releases]this fork's Releases[/url] and download [b]RDR2Redux-<version>.zip[/b] from Assets. No release yet? Build it ([url=https://github.com/enzoCayetano/rdr2-redux/blob/main/BUILDING.md]BUILDING.md[/url]) or install by hand. Use the same release as your friends.
 [*]Right-click the downloaded ZIP and choose [b]Extract All[/b]. Extract into a normal folder, such as a folder inside Downloads, [b]outside your RDR2 game folder[/b].
-[*]Open that extracted folder and run [b]RDR2CoopSetup.exe[/b]. Do not run the installer from inside the ZIP preview.
+[*]Open that extracted folder and run [b]RDR2ReduxSetup.exe[/b]. Do not run the installer from inside the ZIP preview.
 [*]Check that the installer has selected the correct game folder. If necessary, use [b]Browse[/b] and select the folder containing [b]RDR2.exe[/b].
 [*]Choose your role and settings using section 3, then click [b]Install / Update[/b].
 [/olist]
@@ -63,7 +63,7 @@ This guide covers the Windows installer (once a release zip with it exists). [ur
 
 The installer sets up the mod and ScriptHookRDR2. ScriptHookRDR2 by Alexander Blade is a different component from ScriptHookRDR2DotNet.
 
-[b]If Windows or your security software warns about the download:[/b] pause and check that you downloaded from this fork's linked release. Read the [url=https://github.com/enzoCayetano/rdr2-coop#is-it-safe]project's current security notes and scan links[/url]. The Windows installer does not have a paid code-signing certificate; neither that fact nor open-source availability is a guarantee that a file is safe. Do not disable your security software to install it.
+[b]If Windows or your security software warns about the download:[/b] pause and check that you downloaded from this fork's linked release. Read the [url=https://github.com/enzoCayetano/rdr2-redux#is-it-safe]project's current security notes and scan links[/url]. The Windows installer does not have a paid code-signing certificate; neither that fact nor open-source availability is a guarantee that a file is safe. Do not disable your security software to install it.
 ```
 
 ### 3. Choose one host and enter your settings
@@ -115,7 +115,7 @@ Use this option when the host is behind CGNAT, cannot change router settings, or
 [*][b]Local port:[/b] 27460
 [/list]
 [*]Copy the full shareable address Playit provides, [b]including its port[/b].
-[*]Run RDR2CoopSetup.exe again if needed, keep your Hosting role, paste that address in the Playit field, and click [b]Install / Update[/b].
+[*]Run RDR2ReduxSetup.exe again if needed, keep your Hosting role, paste that address in the Playit field, and click [b]Install / Update[/b].
 [*]Give your friends the full Playit address and your room password.
 [*][b]Keep Playit running[/b] while you host, then load RDR2 Story Mode.
 [/olist]
@@ -211,7 +211,7 @@ Run the installer again and compare the password with the host. Hosting requires
 Have that guest load their own save from [b]Chapter 2 or later[/b], then rejoin.
 
 [b]Still stuck?[/b]
-Press [b]F10 twice -> More -> Save logs to the Desktop[/b]. Open [url=https://github.com/enzoCayetano/rdr2-coop/issues]an issue for this fork[/url] and attach the resulting log ZIP. Include your release version, whether you are hosting or joining, which connection method you used, and what happened. Do not post your room password or private invitation links.
+Press [b]F10 twice -> More -> Save logs to the Desktop[/b]. Open [url=https://github.com/enzoCayetano/rdr2-redux/issues]an issue for this fork[/url] and attach the resulting log ZIP. Include your release version, whether you are hosting or joining, which connection method you used, and what happened. Do not post your room password or private invitation links.
 ```
 
 ### 8. Updates, removal and credits
@@ -221,18 +221,18 @@ Press [b]F10 twice -> More -> Save logs to the Desktop[/b]. Open [url=https://gi
 This fork does not check for updates or install them by itself: install the new build the same way you installed this one (release zip or a fresh build), and keep your group on the same release. Reload the mod with [b]Insert[/b] or [b]Ctrl + Shift + R[/b], or restart the game.
 
 [b]Removing the co-op mod[/b]
-Close RDR2, run [b]RDR2CoopSetup.exe[/b] again and click [b]Uninstall[/b]. Before using Red Dead Online, make sure your game installation is free of co-op, ScriptHook and other Story Mode mod files.
+Close RDR2, run [b]RDR2ReduxSetup.exe[/b] again and click [b]Uninstall[/b]. Before using Red Dead Online, make sure your game installation is free of co-op, ScriptHook and other Story Mode mod files.
 
 [b]Credits and project links[/b]
 [list]
-[*][url=https://github.com/BigCheeseThe3st/rdr2-coop]Original RDR2 Co-op: BigCheeseThe3st[/url].
+[*][url=https://github.com/BigCheeseThe3st/rdr2-coop]Original RDR2 Redux: BigCheeseThe3st[/url].
 [*][url=https://github.com/Erekle2909/rdr2-coop]Erekle's fork[/url], which this one builds on.
-[*][url=https://github.com/enzoCayetano/rdr2-coop]This fork: enzoCayetano[/url], maintained independently. It is not made or supported by the original author.
+[*][url=https://github.com/enzoCayetano/rdr2-redux]This fork: enzoCayetano[/url], maintained independently. It is not made or supported by the original author.
 [*][url=https://www.dev-c.com/rdr2/scripthookrdr2/]ScriptHookRDR2: Alexander Blade[/url].
 [*]Script API based on ScriptHookRDR2DotNet V2 by crosire and Halen84; see the repository's notices for component licences.
-[*][url=https://github.com/enzoCayetano/rdr2-coop/blob/main/INSTALL-GUIDE.md]Maintained installation documentation[/url].
-[*][url=https://github.com/enzoCayetano/rdr2-coop]Source code (GPL-3.0)[/url].
-[*][url=https://github.com/enzoCayetano/rdr2-coop/issues]Support and bug reports for this fork[/url].
+[*][url=https://github.com/enzoCayetano/rdr2-redux/blob/main/INSTALL-GUIDE.md]Maintained installation documentation[/url].
+[*][url=https://github.com/enzoCayetano/rdr2-redux]Source code (GPL-3.0)[/url].
+[*][url=https://github.com/enzoCayetano/rdr2-redux/issues]Support and bug reports for this fork[/url].
 [/list]
 
 The fork's source is available under GPL-3.0. This is an unofficial community project, not an official Rockstar release.
@@ -250,7 +250,7 @@ RDR2 Story Co-op on PC | Quick Setup Overview (Enzo's Fork)
 ### Description
 
 ```text
-https://github.com/enzoCayetano/rdr2-coop/blob/main/INSTALL-GUIDE.md
+https://github.com/enzoCayetano/rdr2-redux/blob/main/INSTALL-GUIDE.md
 
 A quick setup overview for RDR2 Story Co-op on PC, maintained by enzoCayetano. The mod is free and open source. It is an unofficial early beta.
 
@@ -259,8 +259,8 @@ Original mod by BigCheeseThe3st: https://github.com/BigCheeseThe3st/rdr2-coop �
 Play in the host's story world with up to three friends. This fork includes a co-op menu and notes in the game's own look, settings in the menu, and guest mission dialogue, subtitles and map objectives from Erekle's fork. You play the host's story; joining does not advance your own campaign. Guests should load a save from Chapter 2 or later.
 
 The install guide has the host/friend instructions:
-1. Get the mod: a release ZIP, or build it from the source (https://github.com/enzoCayetano/rdr2-coop/blob/main/BUILDING.md).
-2. Run RDR2CoopSetup.exe and choose Hosting or Joining, or install by hand.
+1. Get the mod: a release ZIP, or build it from the source (https://github.com/enzoCayetano/rdr2-redux/blob/main/BUILDING.md).
+2. Run RDR2ReduxSetup.exe and choose Hosting or Joining, or install by hand.
 3. For internet play without router port forwarding, follow one connection method: Playit (host installs it) or Tailscale (everyone installs it).
 4. Load Story Mode and use F10 twice, then F, to enter the host's address when needed.
 
@@ -268,10 +268,10 @@ For Playit, use a Custom UDP tunnel to 127.0.0.1:27460. Friends need the full Pl
 
 For Tailscale, use separate accounts and share the host PC with each friend. Direct connections depend on the networks; latency is not guaranteed.
 
-Full guide: https://github.com/enzoCayetano/rdr2-coop/blob/main/INSTALL-GUIDE.md
-Latest release: https://github.com/enzoCayetano/rdr2-coop/releases
-Source: https://github.com/enzoCayetano/rdr2-coop
-Report a problem: https://github.com/enzoCayetano/rdr2-coop/issues
+Full guide: https://github.com/enzoCayetano/rdr2-redux/blob/main/INSTALL-GUIDE.md
+Latest release: https://github.com/enzoCayetano/rdr2-redux/releases
+Source: https://github.com/enzoCayetano/rdr2-redux
+Report a problem: https://github.com/enzoCayetano/rdr2-redux/issues
 
 For a bug report, include your mod version, mission or activity, whether you hosted or joined, and whether you used Playit or Tailscale. F10 twice > More > Save logs to the Desktop collects the logs.
 
@@ -281,17 +281,17 @@ For a bug report, include your mod version, mission or activity, whether you hos
 ### Pinned comment
 
 ```text
-https://github.com/enzoCayetano/rdr2-coop/blob/main/INSTALL-GUIDE.md
+https://github.com/enzoCayetano/rdr2-redux/blob/main/INSTALL-GUIDE.md
 
 Download and follow the host/friend setup steps above.
 
-This is Enzo's fork of BigCheeseThe3st's RDR2 Co-op, based on Erekle's fork of it. Early beta: please report this fork's bugs at https://github.com/enzoCayetano/rdr2-coop/issues and include your version and logs. F10 twice > More > Save logs to the Desktop collects them.
+This is RDR2 Redux, based on Erekle's fork of BigCheeseThe3st's RDR2 Co-op. Early beta: please report this fork's bugs at https://github.com/enzoCayetano/rdr2-redux/issues and include your version and logs. F10 twice > More > Save logs to the Desktop collects them.
 ```
 
 ### Tags
 
 ```text
-RDR2 co op, Red Dead Redemption 2 co op, RDR2 story mode co op, RDR2 multiplayer mod, RDR2 install guide, Playit, Tailscale, CGNAT, Enzo's fork
+RDR2 co op, Red Dead Redemption 2 co op, RDR2 story mode co op, RDR2 multiplayer mod, RDR2 install guide, Playit, Tailscale, CGNAT, RDR2 Redux
 ```
 
 **Publication check:** use a normal video upload. Clickable external links in long-form descriptions/comments require access to YouTube advanced features; Shorts descriptions/comments do not provide clickable URLs. After publishing, use the actual resulting video URL in the Steam Guide.
@@ -305,23 +305,23 @@ This template is intended for a community whose rules permit it. Do not paste it
 ### Suggested title for an initial post
 
 ```text
-RDR2 story co-op: beginner setup guide for Enzo's fork (Playit / Tailscale)
+RDR2 Redux: beginner setup guide (Playit / Tailscale)
 ```
 
 ### Post body, or replacement body for an existing post
 
 ```markdown
-I maintain Enzo's fork of RDR2 Co-op, based on Erekle's fork of the mod. The original mod is by **BigCheeseThe3st** — full credit to them: https://github.com/BigCheeseThe3st/rdr2-coop
+I maintain RDR2 Redux, based on Erekle's fork of the mod. The original mod is by **BigCheeseThe3st** — full credit to them: https://github.com/BigCheeseThe3st/rdr2-coop
 
 I've put the installation and host/friend steps on one page, including options for people who cannot use router port forwarding:
 
-**Install guide:** https://github.com/enzoCayetano/rdr2-coop/blob/main/INSTALL-GUIDE.md
+**Install guide:** https://github.com/enzoCayetano/rdr2-redux/blob/main/INSTALL-GUIDE.md
 
 The mod lets up to four players share the host's story world. This fork adds a co-op menu and notes in the game's own look, a settings tab, and the character your partners see; it keeps guest mission dialogue, subtitles and map objectives from Erekle's fork. It's free, open source, and an **unofficial early beta**.
 
 A few things to know before installing:
 
-- Every player installs the mod: a release ZIP run through `RDR2CoopSetup.exe`, or a build from the source installed by hand.
+- Every player installs the mod: a release ZIP run through `RDR2ReduxSetup.exe`, or a build from the source installed by hand.
 - Choose whose story you want to play: that person hosts. Joining does not advance your own campaign.
 - Guests should load a save from Chapter 2 or later.
 - With **Playit**, only the host installs the networking app. Use a Custom UDP tunnel to `127.0.0.1:27460`; friends join with the full Playit address, including its assigned `:port`.
@@ -329,8 +329,8 @@ A few things to know before installing:
 
 This is still a beta, so I would appreciate specific reports of installation or mission-sync problems. Include the version, what you were doing, and whether you used Playit or Tailscale. `F10 twice → More → Save logs to the Desktop` collects the logs.
 
-**Source and releases:** https://github.com/enzoCayetano/rdr2-coop
-**Bug reports for this fork:** https://github.com/enzoCayetano/rdr2-coop/issues
+**Source and releases:** https://github.com/enzoCayetano/rdr2-redux
+**Bug reports for this fork:** https://github.com/enzoCayetano/rdr2-redux/issues
 
 This fork is maintained independently and isn't supported by the original author. Please send its bug reports to the fork's issue tracker.
 ```
@@ -356,7 +356,7 @@ Play RDR2's story with up to three friends. An independent fork of BigCheeseThe3
 ### Full description — BBCode
 
 ```bbcode
-[url=https://github.com/enzoCayetano/rdr2-coop/blob/main/INSTALL-GUIDE.md]Full setup guide[/url]
+[url=https://github.com/enzoCayetano/rdr2-redux/blob/main/INSTALL-GUIDE.md]Full setup guide[/url]
 
 [b]Original mod by BigCheeseThe3st:[/b] [url=https://github.com/BigCheeseThe3st/rdr2-coop]rdr2-coop[/url], via [url=https://github.com/Erekle2909/rdr2-coop]Erekle's fork[/url]. This independent fork is maintained by enzoCayetano and is not made or supported by the original author.
 
@@ -378,8 +378,8 @@ This is a free, open-source, unofficial early beta. Mission and mod compatibilit
 
 [b]Windows installation[/b]
 [list=1]
-[*]Keep a separate backup of your saves. Every player gets the mod: a release ZIP from [url=https://github.com/enzoCayetano/rdr2-coop/releases]Releases[/url], or a build from the [url=https://github.com/enzoCayetano/rdr2-coop]source[/url] ([url=https://github.com/enzoCayetano/rdr2-coop/blob/main/BUILDING.md]BUILDING.md[/url]), not a Source code archive of a release.
-[*]Extract the ZIP outside the game folder, then run RDR2CoopSetup.exe from the extracted files.
+[*]Keep a separate backup of your saves. Every player gets the mod: a release ZIP from [url=https://github.com/enzoCayetano/rdr2-redux/releases]Releases[/url], or a build from the [url=https://github.com/enzoCayetano/rdr2-redux]source[/url] ([url=https://github.com/enzoCayetano/rdr2-redux/blob/main/BUILDING.md]BUILDING.md[/url]), not a Source code archive of a release.
+[*]Extract the ZIP outside the game folder, then run RDR2ReduxSetup.exe from the extracted files.
 [*]Check the selected RDR2 folder. Choose Hosting or Joining, enter your name and the room password, and follow one connection method below. Click Install / Update.
 [*]The host loads Story Mode first. Friends load a Chapter 2 or later save. Use the saved address, or press F10 twice, then F, to enter the host's address.
 [/list]
@@ -389,12 +389,12 @@ Playit: only the host installs the networking app. Create a Custom UDP tunnel to
 
 Tailscale: everyone installs it and signs in to their own account. The host shares their PC with each friend; each friend accepts an invitation and joins the host's Tailscale address on port 27460. Direct connections are not guaranteed.
 
-[url=https://github.com/enzoCayetano/rdr2-coop/blob/main/INSTALL-GUIDE.md]Detailed host/friend instructions, Linux/Proton steps and troubleshooting[/url]
+[url=https://github.com/enzoCayetano/rdr2-redux/blob/main/INSTALL-GUIDE.md]Detailed host/friend instructions, Linux/Proton steps and troubleshooting[/url]
 
 [b]Support and source[/b]
-[url=https://github.com/enzoCayetano/rdr2-coop/issues]Report this fork's bugs here[/url]. Include your version, mission/activity, host or guest role, connection method and logs. F10 twice > More > Save logs to the Desktop collects them.
+[url=https://github.com/enzoCayetano/rdr2-redux/issues]Report this fork's bugs here[/url]. Include your version, mission/activity, host or guest role, connection method and logs. F10 twice > More > Save logs to the Desktop collects them.
 
-[url=https://github.com/enzoCayetano/rdr2-coop]Source code and release details[/url] - GPL-3.0.
+[url=https://github.com/enzoCayetano/rdr2-redux]Source code and release details[/url] - GPL-3.0.
 Requires ScriptHookRDR2 by Alexander Blade; the installer sets it up if missing.
 ```
 
@@ -411,5 +411,5 @@ An AI assistant helped write and review portions of the code, prepare this listi
 - [r/RedDeadMods](https://www.reddit.com/r/RedDeadMods/): use the verified community name. Keep posts substantial, avoid spoilers, and follow its rules against piracy and Red Dead Online cheat discussion.
 - [Steam Guides](https://steamcommunity.com/guides/) support full written sections and embedded YouTube videos. Keep this guide useful on Steam itself.
 - [YouTube links guidance](https://support.google.com/youtube/answer/13748639?hl=en) explains advanced-feature eligibility and the difference between normal videos and Shorts.
-- Use the canonical install-guide URL alone on the first line of the YouTube description and pinned comment. Credit [BigCheeseThe3st](https://github.com/BigCheeseThe3st/rdr2-coop) and [Erekle's fork](https://github.com/Erekle2909/rdr2-coop), distinguish the independent fork, and direct its support requests to [the fork’s issue tracker](https://github.com/enzoCayetano/rdr2-coop/issues).
+- Use the canonical install-guide URL alone on the first line of the YouTube description and pinned comment. Credit [BigCheeseThe3st](https://github.com/BigCheeseThe3st/rdr2-coop) and [Erekle's fork](https://github.com/Erekle2909/rdr2-coop), distinguish the independent fork, and direct its support requests to [the fork’s issue tracker](https://github.com/enzoCayetano/rdr2-redux/issues).
 - Keep the precise log-collection instruction: **F10 twice → More → Save logs to the Desktop**. Do not promise a flawless campaign, guaranteed latency or instant support.

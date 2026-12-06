@@ -49,7 +49,7 @@ export function issueFor(thread, starter, guildId) {
   const text = f ? `Version ${f.version}${f.platform ? `, ${f.platform}, ${f.role}` : ''} (${f.kind})\n\n${f.body}` : (starter?.content || '(no text)')
   const lines = [`**Reported on Discord** by ${quiet(who)} (private ticket): https://discord.com/channels/${guildId}/${thread.id}`, '', quiet(text), '']
   if (files.length) lines.push(`Attachments (in the Discord ticket): ${files.map(quiet).join(', ')}`)
-  lines.push('', '<sub>Copied automatically from the RDR2 Co-op Discord.</sub>')
+  lines.push('', '<sub>Copied automatically from the RDR2 Redux Discord.</sub>')
   return { title: `[Discord] ${thread.name}`.slice(0, 250), body: lines.join('\n'), labels: ['bug'] }
 }
 

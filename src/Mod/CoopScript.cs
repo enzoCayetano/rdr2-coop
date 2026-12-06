@@ -197,7 +197,7 @@ namespace RDR2Coop.Mod
             }
             else LogFiles.Running("scripts", DateTime.Now);
 
-            Log($"RDR2 Co-op (enzoCayetano fork) {BuildInfo.Version} (protocol {Protocol.Version}), ScriptHookRDR2DotNet {typeof(Script).Assembly.GetName().Version}, {Environment.OSVersion}");
+            Log($"RDR2 Redux {BuildInfo.Version} (protocol {Protocol.Version}), ScriptHookRDR2DotNet {typeof(Script).Assembly.GetName().Version}, {Environment.OSVersion}");
             if (_lastSessionCrashed) Log("[ERROR] the last game session didn't close cleanly (crash or forced quit?); its log is RDR2Coop.prev.log (RDR2Coop.log if it couldn't be moved)");
             else if (_lastSessionWasQuit) Log("last session: the game closed without stopping the mod and its log has no crash line (a normal quit?)");
             try { Start(); }
@@ -493,7 +493,7 @@ namespace RDR2Coop.Mod
                 if (!desktop) dir = Path.Combine(game, "scripts");
                 string zip = Path.Combine(dir, LogBundle.FileName(DateTime.Now));
                 Log("saving the logs to " + zip);
-                int n = LogBundle.Write(game, zip, $"RDR2 Co-op (enzoCayetano fork) {BuildInfo.Version} ({LogSender.Build}), saved {DateTime.Now:yyyy-MM-dd HH:mm}");
+                int n = LogBundle.Write(game, zip, $"RDR2 Redux {BuildInfo.Version} ({LogSender.Build}), saved {DateTime.Now:yyyy-MM-dd HH:mm}");
                 Log(n == 0 ? "no logs to save" : $"saved {n} log(s)");
                 Say(n == 0 ? "Co-op: no logs to save yet"
                     : "Co-op: logs saved to " + (desktop ? "your Desktop" : "the game's scripts folder") + " as " + Path.GetFileName(zip));
@@ -856,7 +856,7 @@ namespace RDR2Coop.Mod
                     Log($"law files: {e.Name} (id {e.Id}) runs {theirs}; we run {_lawTag}");
                     string name = e.Name ?? "?";
                     if (name.Length > 20) name = name.Substring(0, 20);   // subtitles cut off long lines
-                    Say($"Co-op: {name}'s law mods differ from yours, so crimes can play out differently. Both install Crime and Law Rebalance and run RDR2CoopSetup.exe again.");
+                    Say($"Co-op: {name}'s law mods differ from yours, so crimes can play out differently. Both install Crime and Law Rebalance and run RDR2ReduxSetup.exe again.");
                 }
             }
         }
@@ -960,7 +960,7 @@ namespace RDR2Coop.Mod
                 // A file of the mod's own .NET runtime is gone (an unfinished copy or an antivirus): joining a host's
                 // world then fails every tick. Say what to do instead of the bare error (from BigCheese's beta.7).
                 LogError($"install: {dll} is missing from the mod's files (RDR2Coop\\runtime): reinstall needed");
-                Say($"Co-op: the mod's files are incomplete ({dll} is missing; an antivirus or an unfinished copy?). Run RDR2CoopSetup.exe again or copy the whole RDR2Coop folder from the zip, then restart the game.");
+                Say($"Co-op: the mod's files are incomplete ({dll} is missing; an antivirus or an unfinished copy?). Run RDR2ReduxSetup.exe again or copy the whole RDR2Coop folder from the zip, then restart the game.");
             }
             else Say("Co-op error: " + key + " (details in scripts\\RDR2Coop.log)");
             _logs?.OnError(now);

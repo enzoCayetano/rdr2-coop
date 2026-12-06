@@ -1,13 +1,13 @@
 #!/bin/sh
 # Builds the Nexus uploads in release/upload/:
-#   RDR2-Coop-<v>.zip                       main file: the mod (RDR2Coop.asi + RDR2Coop/ with its own .NET 9) + settings + readme
-#   RDR2-Coop-ScriptHookDotNet-<v>.zip      optional: the ScriptHookRDR2DotNet (.NET 4.8) build, for enRage hosts
-#   RDR2-Coop-Server-<v>.zip                optional: the server (relay + guide + Linux service)
-#   RDR2-Coop-Linux-Installer-<v>.zip       optional: setup.py + prefix script
-#   RDR2-Coop-Full-<v>.zip                  GitHub release: all of them in one (incl. the enRage patch)
-#   RDR2-Coop-Windows-<v>.zip               GitHub release: mod + server + enRage patch + Windows installer exe
-#   RDR2-Coop-enRage-Patch-<pv>.zip         optional: the enRage co-op patch (binary patch)
-# All unpack into a folder called RDR2-Coop, so they land together. The main file
+#   RDR2Redux-<v>.zip                       main file: the mod (RDR2Coop.asi + RDR2Coop/ with its own .NET 9) + settings + readme
+#   RDR2Redux-ScriptHookDotNet-<v>.zip      optional: the ScriptHookRDR2DotNet (.NET 4.8) build, for enRage hosts
+#   RDR2Redux-Server-<v>.zip                optional: the server (relay + guide + Linux service)
+#   RDR2Redux-Linux-Installer-<v>.zip       optional: setup.py + prefix script
+#   RDR2Redux-Full-<v>.zip                  GitHub release: all of them in one (incl. the enRage patch)
+#   RDR2Redux-Windows-<v>.zip               GitHub release: mod + server + enRage patch + Windows installer exe
+#   RDR2Redux-enRage-Patch-<pv>.zip         optional: the enRage co-op patch (binary patch)
+# All unpack into a folder called RDR2Redux, so they land together. The main file
 # carries the .NET runtime (Microsoft, MIT; ~35 MB zipped), so its first Nexus
 # upload may wait in quarantine. No enRage code or files ship.
 #   tools/make-release.sh
@@ -36,7 +36,7 @@ fi
 if grep -q "^enrage-patch $PATCH_VERSION " "$BUILT" && ! grep -qx "enrage-patch $PATCH_VERSION $PATCHED_SHA" "$BUILT"; then
   echo "the enRage patch changed since $PATCH_VERSION was built: bump ENRAGE_PATCH_VERSION + its changelog"; exit 1
 fi
-N=RDR2-Coop                              # top folder in every zip
+N=RDR2Redux                              # top folder in every zip
 MAIN=release/.stage/main/$N
 SHDN=release/.stage/shdn/$N
 TOOLS=release/.stage/tools/$N
@@ -99,7 +99,7 @@ echo "$VERSION" > "$MAIN/VERSION.txt"
 # main file never puts a second copy of the mod where a hand install would copy both.
 cp dist/shdn/scripts/RDR2Coop.dll RDR2Coop.ini "$SHDN/shdn/scripts/"
 cat > "$SHDN/README-SCRIPTHOOKDOTNET.txt" <<EOF
-RDR2 Co-op $VERSION for ScriptHookRDR2DotNet (optional download, the old way)
+RDR2 Redux $VERSION for ScriptHookRDR2DotNet (optional download, the old way)
 ============================================================================
 You almost certainly want the main download instead: everyone uses the mod's own
 loader now, and it runs enRage 0.9.6 with co-op too (put the official enRage files
@@ -123,10 +123,10 @@ chmod +x "$SERVER/server/setup-server.sh" "$SERVER/server/relay.py"
 cp setup.py prepare-prefix.sh "$TOOLS/"
 chmod +x "$TOOLS/setup.py" "$TOOLS/prepare-prefix.sh"
 cat > "$TOOLS/README-INSTALLER.txt" <<'EOF'
-RDR2 Co-op - Linux installer (optional download)
+RDR2 Redux - Linux installer (optional download)
 ================================================
-Unpack this in the same place as the main RDR2 Co-op download: it goes into
-the same RDR2-Coop folder.
+Unpack this in the same place as the main RDR2 Redux download: it goes into
+the same RDR2Redux folder.
 
   setup.py           Linux (Steam + Proton) installer: python3 setup.py
                      Installs ScriptHookRDR2 if missing (downloaded from its
@@ -134,7 +134,7 @@ the same RDR2-Coop folder.
                      settings. Nothing else: the mod brings its own .NET.
                      A host who has the enRage co-op patch download too gets
                      the ScriptHookRDR2DotNet version of the mod instead (the
-                     RDR2-Coop-ScriptHookDotNet download, unpacked here): for
+                     RDR2Redux-ScriptHookDotNet download, unpacked here): for
                      that setup.py installs ScriptHookRDR2DotNet and offers
                      prepare-prefix.sh.
                      python3 setup.py --uninstall takes it out again.
@@ -180,13 +180,13 @@ ScriptHookRDR2DotNet version of co-op, apply it to the file and keep your
 official copy as scripts/NemesisMod.dll.official).
 EOF
 cat > "$ADDON/README-ENRAGE-PATCH.txt" <<EOF
-Unofficial enRage co-op patch (optional add-on for RDR2 Co-op)
+Unofficial enRage co-op patch (optional add-on for RDR2 Redux)
 ===========================================================
 Shares the host's enRage world (nemeses, grudges, ambushes) with the co-op
 party: your partners' kills, wounds and knockouts count as yours, and enRage
 never turns a co-op player into a nemesis.
 
-Since RDR2 Co-op 0.9.0-beta.8.1 this patch comes with the mod itself (in
+Since RDR2 Redux 0.9.0-beta.8.1 this patch comes with the mod itself (in
 RDR2Coop/enrage-coop-patch) and the mod applies it in memory: install the
 official enRage $ENRAGE_VERSION from Nexus (mod 10967) as usual, keep
 ScriptHookRDR2DotNet out of the game folder, and that's all. Only the player
@@ -198,7 +198,7 @@ This separate download is for the ScriptHookRDR2DotNet version of co-op only
      RDR2-Coop folder (adds the enrage-coop-patch folder).
   2. Put the official enRage $ENRAGE_VERSION zip from Nexus in that folder too
      (or have enRage already installed in the game).
-  3. Run the installer (Windows: RDR2CoopSetup.exe; Linux: python3 setup.py),
+  3. Run the installer (Windows: RDR2ReduxSetup.exe; Linux: python3 setup.py),
      say you usually host, and yes to enRage.
 Your official enRage is kept; uninstalling the co-op mod puts it back.
 Not made or supported by the enRage author; all credit for enRage to them.
@@ -225,34 +225,34 @@ mkdir -p "$MAIN/RDR2Coop/enrage-coop-patch"
 cp "$ADDON"/enrage-coop-patch/NemesisMod.coop.patch "$ADDON"/enrage-coop-patch/patch.txt "$ADDON"/enrage-coop-patch/NOTICE.txt "$ADDON"/enrage-coop-patch/CHANGELOG.txt "$MAIN/RDR2Coop/enrage-coop-patch/"
 
 [ "$(ls "$MAIN/scripts")" = RDR2Coop.ini ] || { echo "the main zip's scripts/ must hold only RDR2Coop.ini"; exit 1; }
-(cd release/.stage/main && zip -qr "../../upload/RDR2-Coop-$VERSION.zip" "$N")
+(cd release/.stage/main && zip -qr "../../upload/RDR2Redux-$VERSION.zip" "$N")
 # Signed too: the ScriptHookRDR2DotNet build moves itself onto the loader from this zip (src/Mod/Updater.cs MoveToLoader).
-openssl dgst -sha256 -sign "$KEY" -out "$UPLOAD/RDR2-Coop-$VERSION.zip.sig" "$UPLOAD/RDR2-Coop-$VERSION.zip"
-openssl dgst -sha256 -verify release/.stage/release-key.pub -signature "$UPLOAD/RDR2-Coop-$VERSION.zip.sig" "$UPLOAD/RDR2-Coop-$VERSION.zip" >/dev/null \
-  || { echo "the release signature on RDR2-Coop-$VERSION.zip doesn't verify"; exit 1; }
-(cd release/.stage/shdn && zip -qr "../../upload/RDR2-Coop-ScriptHookDotNet-$VERSION.zip" "$N")
-(cd release/.stage/server && zip -qr "../../upload/RDR2-Coop-Server-$VERSION.zip" "$N")
-(cd release/.stage/tools && zip -qr "../../upload/RDR2-Coop-Linux-Installer-$VERSION.zip" "$N")
+openssl dgst -sha256 -sign "$KEY" -out "$UPLOAD/RDR2Redux-$VERSION.zip.sig" "$UPLOAD/RDR2Redux-$VERSION.zip"
+openssl dgst -sha256 -verify release/.stage/release-key.pub -signature "$UPLOAD/RDR2Redux-$VERSION.zip.sig" "$UPLOAD/RDR2Redux-$VERSION.zip" >/dev/null \
+  || { echo "the release signature on RDR2Redux-$VERSION.zip doesn't verify"; exit 1; }
+(cd release/.stage/shdn && zip -qr "../../upload/RDR2Redux-ScriptHookDotNet-$VERSION.zip" "$N")
+(cd release/.stage/server && zip -qr "../../upload/RDR2Redux-Server-$VERSION.zip" "$N")
+(cd release/.stage/tools && zip -qr "../../upload/RDR2Redux-Linux-Installer-$VERSION.zip" "$N")
 # GitHub: everything in one zip (mod + ScriptHookRDR2DotNet build + server + Linux installer
 # + enRage patch; the installer only offers the patch to a host who has enRage).
 mkdir -p release/.stage/full && cp -r "$MAIN" release/.stage/full/ && cp -r "$SHDN"/. "$SERVER"/. "$TOOLS"/. "$ADDON"/. release/.stage/full/$N/
-(cd release/.stage/full && zip -qr "../../upload/RDR2-Coop-Full-$VERSION.zip" "$N")
+(cd release/.stage/full && zip -qr "../../upload/RDR2Redux-Full-$VERSION.zip" "$N")
 
 # GitHub: Windows version: the mod + ScriptHookRDR2DotNet build + server + enRage patch +
-# RDR2CoopSetup.exe, with ScriptHookRDR2DotNet V2 bundled (zlib licence; the enRage
+# RDR2ReduxSetup.exe, with ScriptHookRDR2DotNet V2 bundled (zlib licence; the enRage
 # option needs it) since Windows can't unpack its .rar.
 dotnet build tools/WinSetup/RDR2CoopSetup.csproj -c Release -nologo -v q > /dev/null
 WIN=release/.stage/win/$N
 mkdir -p release/.stage/win && cp -r "$MAIN" release/.stage/win/ && cp -r "$SHDN"/. "$SERVER"/. "$ADDON"/. "$WIN"/
-cp tools/WinSetup/bin/Release/net48/RDR2CoopSetup.exe tools/WinSetup/bin/Release/net48/RDR2CoopSetup.exe.config "$WIN/"
+cp tools/WinSetup/bin/Release/net48/RDR2ReduxSetup.exe tools/WinSetup/bin/Release/net48/RDR2ReduxSetup.exe.config "$WIN/"
 # Nothing we build may carry the build machine's paths (a .pdb path names the home folder).
-for f in "$WIN/RDR2CoopSetup.exe" dist/RDR2Coop/RDR2Coop.dll dist/RDR2Coop/RDR2Coop.Core.dll dist/RDR2Coop/RDR2Coop.Api.dll dist/shdn/scripts/RDR2Coop.dll dist/RDR2Coop.asi; do
+for f in "$WIN/RDR2ReduxSetup.exe" dist/RDR2Coop/RDR2Coop.dll dist/RDR2Coop/RDR2Coop.Core.dll dist/RDR2Coop/RDR2Coop.Api.dll dist/shdn/scripts/RDR2Coop.dll dist/RDR2Coop.asi; do
   if [ -f "$f" ] && { strings -n 6 "$f"; strings -n 6 -el "$f"; } | grep -q "$HOME"; then echo "privacy: $f contains $HOME (a debug path?), not releasing" >&2; exit 1; fi
 done
 mkdir -p "$WIN/scripthookdotnet" && cp vendor/scripthookdotnet/* "$WIN/scripthookdotnet/"
 cp tools/WinSetup/README-WINDOWS.txt "$WIN/"
-(cd release/.stage/win && zip -qr "../../upload/RDR2-Coop-Windows-$VERSION.zip" "$N")
-(cd release/.stage/addon && zip -qr "../../upload/RDR2-Coop-enRage-Patch-$PATCH_VERSION.zip" "$N")
+(cd release/.stage/win && zip -qr "../../upload/RDR2Redux-Windows-$VERSION.zip" "$N")
+(cd release/.stage/addon && zip -qr "../../upload/RDR2Redux-enRage-Patch-$PATCH_VERSION.zip" "$N")
 grep -qx "coop $VERSION" "$BUILT" || echo "coop $VERSION" >> "$BUILT"
 grep -qx "enrage-patch $PATCH_VERSION $PATCHED_SHA" "$BUILT" || echo "enrage-patch $PATCH_VERSION $PATCHED_SHA" >> "$BUILT"
 rm -rf release/.stage

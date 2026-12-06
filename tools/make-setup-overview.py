@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render an accurate, silent 1080p RDR2 Co-op setup overview.
+"""Render an accurate, silent 1080p RDR2 Redux setup overview.
 
 Requires Pillow and ffmpeg. Uses the repository's genuine installer screenshot.
 This is an instructional graphic, not recorded gameplay or evidence of runtime tests.
@@ -34,7 +34,7 @@ REGULAR = FONT_DIR / 'NotoSans-Regular.ttf'
 BOLD = FONT_DIR / 'NotoSans-Bold.ttf'
 SERIF = FONT_DIR / 'NotoSerifDisplay-Bold.ttf'
 MONO = Path('/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf')
-URL = 'erekle2909.github.io/rdr2-coop/'
+URL = 'enzocayetano.github.io/rdr2-redux/'
 DURATION = 9
 
 def font(size, bold=False, serif=False, mono=False):
@@ -80,8 +80,8 @@ def base(number, kicker, title):
     d.polygon([(1420,0),(1920,0),(1920,770)],fill='#24180f')
     d.polygon([(1640,0),(1920,0),(1920,430)],fill='#2c1c12')
     d.rectangle((0,0,14,H),fill=RED)
-    text(d,(110,58),'RDR2 CO-OP',29,GOLD,True)
-    text(d,(350,60),'EREKLE FORK',24,MUTED)
+    text(d,(110,58),'RDR2 REDUX',29,GOLD,True)
+    text(d,(350,60),'STORY CO-OP',24,MUTED)
     text(d,(1715,56),f'{number:02d} / 10',27,MUTED)
     text(d,(110,144),kicker.upper(),25,GOLD,True)
     text(d,(110,196),title,76,CREAM,True,True)
@@ -108,8 +108,8 @@ paragraph(d,(110,365),'RDR2 Story Co-op on PC',1500,64,CREAM,True)
 paragraph(d,(110,475),'A visual overview of installation, connection options,\nand joining a friend’s story.',1600,45,MUTED)
 d.rounded_rectangle((110,665,1810,856),radius=18,fill=PANEL)
 text(d,(150,695),'Original mod: BigCheeseThe3st/rdr2-coop',42,GOLD,True)
-text(d,(150,766),'Independent fork maintained by Erekle Macharadze.',36,CREAM)
-save(im,'Introduction','RDR2 Story Co-op on PC: one host and up to three friends. Unofficial early beta. Original mod by BigCheeseThe3st; independent fork by Erekle Macharadze.')
+text(d,(150,766),'Built on Erekle' + chr(39) + 's fork of BigCheeseThe3st' + chr(39) + 's mod.',36,CREAM)
+save(im,'Introduction',"RDR2 Story Co-op on PC: one host and up to three friends. Unofficial early beta. Original mod by BigCheeseThe3st; built on Erekle's fork.")
 
 # 2 — progression is correctly distinguished from save-file writes.
 im,d=base(2,'Before you install','Choose whose story to play.')
@@ -127,7 +127,7 @@ bullets(d,[
     'Open the setup page linked below.',
     'Download the mod ZIP, not “Source code”.',
     'Extract All outside your game folder.',
-    'Run RDR2CoopSetup.exe from the extracted files.',
+    'Run RDR2ReduxSetup.exe from the extracted files.',
     'Check the selected RDR2 game folder.'
 ],y=350,width=955,size=40,gap=29)
 shot=Image.open(INSTALLER).convert('RGB')
@@ -136,7 +136,7 @@ sx,sy=1300,335
 d.rounded_rectangle((sx-13,sy-13,sx+shot.width+13,sy+shot.height+13),radius=14,fill='#5b4230')
 im.paste(shot,(sx,sy))
 text(d,(sx,sy+shot.height+17),'Actual Windows installer',22,MUTED)
-save(im,'Install the mod','Every player downloads the mod ZIP from the setup page, extracts it, and runs RDR2CoopSetup.exe. Do not choose Source code. Confirm the RDR2 game folder.')
+save(im,'Install the mod','Every player downloads the mod ZIP from the setup page, extracts it, and runs RDR2ReduxSetup.exe. Do not choose Source code. Confirm the RDR2 game folder.')
 
 # 4 — roles.
 im,d=base(4,'Inside the installer','Pick your role.')
@@ -220,12 +220,12 @@ save(im,'Launch and join','The host loads Story Mode first. Friends load a Chapt
 im,d=base(10,'Need the full steps?','The guide stays up to date.')
 text(d,(110,356),URL,57,GOLD,True)
 paragraph(d,(110,466),'Bug reports for this fork:',1600,37,MUTED)
-text(d,(110,529),'github.com/Erekle2909/rdr2-coop/issues',42,CREAM,True)
+text(d,(110,529),'github.com/enzoCayetano/rdr2-redux/issues',42,CREAM,True)
 text(d,(110,612),'F10 twice > More > Save logs to the Desktop',39,CREAM)
 d.rounded_rectangle((110,715,1810,893),radius=18,fill=PANEL)
 text(d,(145,741),'Original mod: BigCheeseThe3st/rdr2-coop  •  GPL-3.0',34,GOLD,True)
-text(d,(145,802),'Independent Erekle fork. Unofficial early beta.',35,CREAM)
-save(im,'Guide, support and credit','Use the setup page for current downloads and complete instructions. Report this fork’s bugs at github.com/Erekle2909/rdr2-coop/issues. F10 twice, More, Save logs to the Desktop collects logs. Original mod by BigCheeseThe3st. Independent Erekle fork, GPL-3.0, unofficial early beta.')
+text(d,(145,802),'Not made or supported by the original authors. Unofficial early beta.',35,CREAM)
+save(im,'Guide, support and credit','Use the setup page for current downloads and complete instructions. Report this fork’s bugs at github.com/enzoCayetano/rdr2-redux/issues. F10 twice, More, Save logs to the Desktop collects logs. Original mod by BigCheeseThe3st. Not made or supported by the original authors. GPL-3.0, unofficial early beta.')
 
 def srt_time(t):
     return f'{t//3600:02d}:{t//60%60:02d}:{t%60:02d},000'

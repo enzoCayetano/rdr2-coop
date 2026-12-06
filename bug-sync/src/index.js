@@ -1,4 +1,4 @@
-// RDR2 Co-op bug-report sync. Bug reports are private tickets in #bug-reports (the reporter, anyone
+// RDR2 Redux bug-report sync. Bug reports are private tickets in #bug-reports (the reporter, anyone
 // they add, the moderators), mostly opened by the pinned post's form (rooms-server/src/bugform.js).
 // Every five minutes each new ticket is copied to a GitHub issue (the bot replies with the link) and
 // gets a post in the staff-only #bug-tracker forum, named "#<issue> · <title>" and tagged from the
@@ -151,5 +151,5 @@ export async function sync(env, now = Date.now()) {
 
 export default {
   async scheduled(event, env, ctx) { ctx.waitUntil(sync(env)) },
-  async fetch() { return new Response('RDR2 Co-op bug-report sync (runs on its own every five minutes).\n') },
+  async fetch() { return new Response('RDR2 Redux bug-report sync (runs on its own every five minutes).\n') },
 }

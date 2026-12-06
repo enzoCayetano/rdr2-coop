@@ -62,3 +62,7 @@ When asked to release, cut a release, or tag:
 ### Leave alone
 Old version numbers in `NOTICE`, `FORK.md`, `docs/`, the guides, `CHANGELOG.md` history and test data
 are history, not the current version. Don't update them.
+
+## Rebrand
+- Player-visible name is RDR2 Redux; files inside the game folder keep the RDR2Coop name (dll, ini, logs, firewall rule) so existing installs keep working.
+

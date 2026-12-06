@@ -20,7 +20,7 @@ namespace RDR2Coop.Mod
 {
     sealed class Updater
     {
-        const string Releases = "https://github.com/Erekle2909/rdr2-coop/releases";   // this fork's releases, signed with its own key (UpdateCheck.ReleaseKey)
+        const string Releases = "https://github.com/enzoCayetano/rdr2-redux/releases";   // this fork's releases, signed with its own key (UpdateCheck.ReleaseKey)
 #if NET48
         const string Asset = "RDR2Coop.dll";        // the SHDN build: the name every installed mod already downloads
 #else
@@ -497,7 +497,7 @@ namespace RDR2Coop.Mod
                 string asi = Path.Combine(game, "RDR2Coop.asi"), folder = Path.Combine(game, "RDR2Coop");
                 if (!File.Exists(asi) || !File.Exists(Path.Combine(folder, "RDR2Coop.dll")))   // else a loader is there already, refusing to start beside us
                 {
-                    string v = BuildInfo.Version, url = $"{Releases}/download/v{v}/RDR2-Coop-{v}.zip";
+                    string v = BuildInfo.Version, url = $"{Releases}/download/v{v}/RDR2Redux-{v}.zip";
                     byte[] sig = Get(url + ".sig"), zip = Get(url, MaxZipBytes);   // the signature first: older releases have none
                     if (!UpdateCheck.Verify(zip, sig, UpdateCheck.ReleaseKey)) { CoopScript.Log($"new loader: {v}'s zip refused, signature doesn't match the release key"); return false; }
                     Unpack(zip, game);
@@ -517,11 +517,11 @@ namespace RDR2Coop.Mod
             catch (Exception e) { CoopScript.Log("new loader: not moved yet (" + e.Message + "); the next start tries again"); return false; }
         }
 
-        // The zip's RDR2-Coop/RDR2Coop/... and RDR2-Coop/RDR2Coop.asi into the game folder; the asi last, so the loader never
+        // The zip's RDR2Redux/RDR2Coop/... and RDR2Redux/RDR2Coop.asi into the game folder; the asi last, so the loader never
         // starts beside a half-written folder.
         static void Unpack(byte[] zip, string game)
         {
-            const string Top = "RDR2-Coop/";
+            const string Top = "RDR2Redux/";
             string root = Path.GetFullPath(game).TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
             using (var z = new System.IO.Compression.ZipArchive(new MemoryStream(zip)))
             {

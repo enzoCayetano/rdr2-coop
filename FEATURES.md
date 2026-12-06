@@ -1,4 +1,4 @@
-# RDR2 Co-op (Enzo's fork): what you get
+# RDR2 Redux: what you get
 
 The full feature list. [FORK.md](FORK.md) explains how this fork differs from upstream and why.
 Every release's changes are in [CHANGELOG.md](CHANGELOG.md).

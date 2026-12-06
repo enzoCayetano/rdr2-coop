@@ -1,12 +1,12 @@
-RDR2 Co-op (Erekle fork) - installing on Windows
+RDR2 Redux - installing on Windows
 ================================================
 1. Right-click the downloaded zip -> "Extract All..." into a normal folder such
-   as Downloads\RDR2-Coop (NOT inside the game folder, and do NOT run the
+   as Downloads\RDR2Redux (NOT inside the game folder, and do NOT run the
    installer from inside the unopened zip preview).
-2. Open the extracted RDR2-Coop folder and double-click RDR2CoopSetup.exe.
+2. Open the extracted RDR2Redux folder and double-click RDR2ReduxSetup.exe.
    Windows may say "Windows protected your PC", because the installer isn't
    signed: click "More info", then "Run anyway". Its source is on GitHub
-   (tools/WinSetup in https://github.com/Erekle2909/rdr2-coop).
+   (tools/WinSetup in https://github.com/enzoCayetano/rdr2-redux).
    Windows then asks to let it make changes: say Yes (the game folder needs it).
 3. In the setup window:
    - it finds the game (Steam, Rockstar Games Launcher or Epic), or lets you
@@ -21,10 +21,10 @@ RDR2 Co-op (Erekle fork) - installing on Windows
 4. Start the game and load a story save (guests: Chapter 2 or later).
    F10 shows the co-op status and menu.
 
-Run RDR2CoopSetup.exe again to change your settings, update, or click
+Run RDR2ReduxSetup.exe again to change your settings, update, or click
 Uninstall. Something wrong? F10 > "Save logs to the Desktop" and attach that
-zip to an issue: https://github.com/Erekle2909/rdr2-coop/issues
+zip to an issue: https://github.com/enzoCayetano/rdr2-redux/issues
 Visual setup page (1-click download + Playit.gg / Tailscale):
-https://erekle2909.github.io/rdr2-coop/
+https://enzocayetano.github.io/rdr2-redux/
 Full offline guide: INSTALL-GUIDE.txt (in this folder).
 Manual install & standalone server details: README-PLAYERS.txt.

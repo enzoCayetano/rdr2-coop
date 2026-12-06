@@ -1,4 +1,4 @@
-RDR2 Co-op (Enzo's fork) - play Red Dead Redemption 2's story with friends (unofficial mod)
+RDR2 Redux - play Red Dead Redemption 2's story with friends (unofficial mod)
 ===========================================================================================
 Based on RDR2 Co-op by BigCheeseThe3st (https://github.com/BigCheeseThe3st/rdr2-coop),
 through Erekle's fork (https://github.com/Erekle2909/rdr2-coop); this fork isn't made
@@ -15,13 +15,13 @@ You need:
 INSTALL ON WINDOWS (2 minutes)
   No packaged zip has been published for this fork yet: build it (BUILDING.md) or
   install by hand, below. Once a release exists, its zip carries these steps:
-  RDR2CoopSetup.exe, with the step-by-step guide (Playit.gg / Tailscale) as
+  RDR2ReduxSetup.exe, with the step-by-step guide (Playit.gg / Tailscale) as
   INSTALL-GUIDE.txt.
 
-  1. Right-click RDR2-Coop-<version>.zip and click "Extract All..." to unpack
+  1. Right-click RDR2Redux-<version>.zip and click "Extract All..." to unpack
      it into a normal folder (NOT inside the game folder, and do NOT run
-     RDR2CoopSetup.exe from inside the unopened zip preview).
-  2. Open the extracted RDR2-Coop folder and double-click RDR2CoopSetup.exe.
+     RDR2ReduxSetup.exe from inside the unopened zip preview).
+  2. Open the extracted RDR2Redux folder and double-click RDR2ReduxSetup.exe.
      Windows may say "Windows protected your PC": click "More info", then
      "Run anyway". Pick Hosting or Joining, fill in your name, password, and
      host/Playit address, and click Install / Update.
@@ -43,7 +43,7 @@ INSTALL BY HAND (Windows and Linux, 5 minutes)
        Launch options:  WINEDLLOVERRIDES="dinput8=n,b" %command%
        Compatibility:   Proton Experimental
   Linux installer that does all of this and asks for the settings: it ships in a
-  release zip (https://github.com/enzoCayetano/rdr2-coop/releases), python3 setup.py.
+  release zip (https://github.com/enzoCayetano/rdr2-redux/releases), python3 setup.py.
 
 PLAYING TOGETHER
   The host's game runs the server; nobody needs anything else.
@@ -288,7 +288,7 @@ ENRAGE (optional, host only)
   time it starts, then asks you to restart the game.
 
 UNINSTALL
-  Windows: run RDR2CoopSetup.exe again and click Uninstall, or by hand delete
+  Windows: run RDR2ReduxSetup.exe again and click Uninstall, or by hand delete
            RDR2Coop.asi, the RDR2Coop folder and scripts\RDR2Coop.ini (on the
            ScriptHookRDR2DotNet version: scripts\RDR2Coop.dll and the ini).
   Linux:   python3 setup.py --uninstall (also puts your official enRage back).
@@ -307,7 +307,7 @@ IF F10 DOES NOTHING
     game folder and scripts\RDR2Coop.log, as before.
 
 HELP
-  Questions, ideas and bugs: https://github.com/enzoCayetano/rdr2-coop/issues
+  Questions, ideas and bugs: https://github.com/enzoCayetano/rdr2-redux/issues
        (F10 > More > "Save logs to the Desktop" and attach that zip)
 
 Credits: ScriptHookRDR2 by Alexander Blade (not included; link above). The
