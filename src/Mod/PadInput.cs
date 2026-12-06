@@ -38,6 +38,7 @@ namespace RDR2Coop.Mod
             if (context == PadContext.Menu) { Quiet(eInputType.Whistle); Quiet(eInputType.WhistleHorseback); }
             foreach (PadCommand command in _map.Step(held, context, nowMs))
             {
+                CoopScript.Log($"pad diag: {command} ctx={context} held={held} inUse={InUse}");
                 switch (command)
                 {
                     case PadCommand.OpenMenu: openMenu(); break;
@@ -60,20 +61,12 @@ namespace RDR2Coop.Mod
         /// <summary>What the hints say: the pad's button name when a pad is in use, the key otherwise.</summary>
         public static string Label(string keyboard, string pad) => InUse ? pad : keyboard;
 
-        // What the game does with a button. A custom combo button is added here once its game action is known.
-        // RB is left out on purpose: stopping cover on the way to RB+Y also stopped it on its own.
-        static readonly (PadButton Button, eInputType Game)[] GameOf =
-        {
-            (PadButton.A, eInputType.Enter), (PadButton.Y, eInputType.Enter),
-        };
-
-        // Every game action of a menu-combo button is quiet while any of them is held (no mounting from Y on the
-        // way to RB+Y).
+        // The default combo is pressed RB first, and RB held is the signal that Y is the combo's second half: the
+        // game must not mount the horse then. Y on its own still mounts, and RB alone still takes cover.
         void QuietCombo(PadButton held)
         {
-            if ((held & _map.Menu) == 0) return;
-            foreach (var (button, game) in GameOf)
-                if ((button & _map.Menu) != 0) Quiet(game);
+            if ((_map.Menu & (PadButton.RB | PadButton.Y)) != (PadButton.RB | PadButton.Y)) return;
+            if ((held & PadButton.RB) != 0) Quiet(eInputType.Enter);
         }
 
         static PadButton Held()
