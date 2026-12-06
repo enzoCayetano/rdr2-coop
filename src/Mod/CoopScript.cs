@@ -151,6 +151,7 @@ namespace RDR2Coop.Mod
         readonly Explosions _explosions = new Explosions();
         readonly Disguise _disguise = new Disguise();
         readonly LawSync _law;
+        readonly LawSpawn _lawSpawn = new LawSpawn();
         readonly DoorSync _doors = new DoorSync();
         readonly Campfires _campfires = new Campfires();
         readonly HorseStow _horseStow = new HorseStow();
@@ -1021,6 +1022,7 @@ namespace RDR2Coop.Mod
             _testBridge.Tick(now, BridgeSnapshot, m => { _goToMission = m; GoToMission(); }, TravelTo, DeveloperQuery);
             DevTick(now, gap);   // the dev bridge (CoopScript.Dev.cs): requests, actions, watchdog
             Cheats.Tick();       // god mode holds while it's on (the cheats hold invincibility too); off, it writes nothing
+            _lawSpawn.Tick(now); // lawmen answering a crime appear further out and ride in (or the game's settings are back)
             _missionRoles.Tick(now);
             _missionRec?.Tick(now, h => _remotes.Values.Any(r => r.Puppet != null && r.Puppet.Handle == h) ? "partner" : null);
             _missionBlock.Tick(!Sync.OwnMissionsAsGuest && _link != null && _link.State == LinkState.Connected && !_link.IAmHost, now);
@@ -2141,6 +2143,7 @@ namespace RDR2Coop.Mod
             _testBridge.Close();
             _hostWorld?.OnAbort();   // never leave the player frozen behind a restore's black screen
             HostMove.Abort();        // nor behind a move to the host that was landing
+            _lawSpawn.Reset("the mod stopped: the game's spawn distances are back");
             _ownMissionHold.Reset(); // a guest joining next starts with free moves
             HostMove.Held = false;
             DevStop();   // the dev bridge lets go of its port: the reloaded mod listens on it again
