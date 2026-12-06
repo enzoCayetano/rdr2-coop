@@ -5,6 +5,9 @@ the server's relay.py together with the mod.
 
 ## Unreleased
 
+## 0.10.0-beta.14.7 (beta, 5 Dec 2026) - protocol 14
+- A bodyguard killed outright leaves his body where he fell instead of disappearing.
+
 ## 0.10.0-beta.14.6 (beta, 5 Dec 2026) - protocol 14
 - Reviving a bodyguard is a hold with a bar, like a partner, and he walks off to recover instead of vanishing.
 

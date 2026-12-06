@@ -115,7 +115,8 @@ namespace RDR2Coop.Mod
         public void DespawnAfterDeath()
         {
             _revivePrompt?.Hide();
-            if (!ENTITY.IS_ENTITY_DEAD(_ped) || PED.IS_PED_DEAD_OR_DYING(_ped, true)) Peds.Delete(_ped);   // never leave a live man running off
+            // Only a man the mod counted dead while the game still has him alive is taken away; a real body stays.
+            if (!ENTITY.IS_ENTITY_DEAD(_ped) && !PED.IS_PED_DEAD_OR_DYING(_ped, true)) Peds.Delete(_ped);
             DeleteHorse();
             Blips.Remove(ref _blip);
             _ped = 0;
