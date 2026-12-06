@@ -5,6 +5,9 @@ the server's relay.py together with the mod.
 
 ## Unreleased
 
+## 0.10.0-beta.19.2 (beta, 5 Dec 2026) - protocol 14
+- Fixed: bodyguards now appear on enRage's Van der Linde page with their own entry (patch 0.7.4).
+
 ## 0.10.0-beta.19.1 (beta, 5 Dec 2026) - protocol 14
 - Fixed the bodyguard's enRage card subtitle and Van der Linde page (patch 0.7.3): the line under his name shows, and his roster page is created for men who already had a saved backstory.
 
