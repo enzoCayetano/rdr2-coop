@@ -4,6 +4,7 @@ Servers and players must run the same protocol version; when it changes, update
 the server's relay.py together with the mod.
 
 ## Unreleased
+- Fixed: loading a save (or pressing Insert) no longer leaves a second copy of the mod and enRage in memory, so enRage stops warning "Two copies of enRage". Not tested in game yet.
 - With enRage patch 0.7.8, enRage's name cards put a man's name on the game's prompt straight away, keep a skull on a fallen man's card instead of a "is dead." line, and show a health bar while he's hurt (enRage's HealthBars setting: off, bodyguards, or everyone).
 - Fixed: a bodyguard now fights beside you in a story mission even when the mission calls your attackers allies, as in the Valentine bar brawl.
 - New bodyguard command: "Keep your distance" (15 m, 25 m behind a wagon), the opposite of "Stay close".
