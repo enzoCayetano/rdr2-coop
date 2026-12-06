@@ -48,6 +48,15 @@ namespace RDR2Coop.Net
         /// <summary>A man down when the game closed or loaded counts as revived: laid up, never dead.</summary>
         public static GuardState OnLoad(GuardState state) => state == GuardState.Downed ? GuardState.LaidUp : state;
 
+        /// <summary>The laid-up deadline after a load: a man who was down is laid up a day from now; anyone else is
+        /// clamped so an older save's clock cannot lay him up past a day.</summary>
+        public static long OnLoadUntil(GuardState state, long until, long nowMinutes) =>
+            state == GuardState.Downed ? LaidUpUntil(nowMinutes) : until > 0 ? ClampLaidUp(until, nowMinutes) : 0;
+
+        /// <summary>The bleed-out clock only moves by real time while it is not paused; a load's gap never counts.</summary>
+        public static int BleedAdvance(int bledMs, long gapMs, bool paused) =>
+            paused || gapMs <= 0 ? bledMs : bledMs + (int)Math.Min(int.MaxValue, gapMs);
+
         /// <summary>Game minutes since 1 Jan 1800, for a clock that can jump backward with an older save.</summary>
         public static long GameMinutes(int year, int month, int day, int hour, int minute) =>
             (long)(new DateTime(year, month, day, hour, minute, 0) - new DateTime(1800, 1, 1)).TotalMinutes;

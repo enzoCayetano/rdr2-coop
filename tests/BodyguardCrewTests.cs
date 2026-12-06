@@ -38,6 +38,8 @@ static class BodyguardCrewTests
             "a save from a newer version is refused, not misread");
         check(CrewFile.Read("{\"Version\":1}", out var bare) == CrewReadResult.Ok && Fresh(bare) && bare.Version == 1,
             "a bare save gets its lists and slots filled in");
+        check(CrewFile.Read("{\"Version\":1,\"Men\":[null],\"Fallen\":[null]}", out var nulls) == CrewReadResult.Ok
+            && nulls.Men.Count == 0 && nulls.Fallen.Count == 0, "null entries are dropped instead of crashing the load");
     }
 
     static bool Fresh(CrewSave s) => s != null && s.SlotsUnlocked == 1 && s.Men != null && s.Fallen != null
@@ -66,6 +68,13 @@ static class BodyguardCrewTests
             && GuardRules.Recover(GuardState.LaidUp, 100, 100) == GuardState.OffDuty, "he is fit once the laid-up minute passes");
         check(GuardRules.OnLoad(GuardState.Downed) == GuardState.LaidUp && GuardRules.OnLoad(GuardState.Active) == GuardState.Active
             && GuardRules.OnLoad(GuardState.Dead) == GuardState.Dead, "a man down when the game closed comes back laid up, never dead");
+        check(GuardRules.OnLoadUntil(GuardState.Downed, 0, 5000) == 5000 + GuardRules.LaidUpMinutes
+            && GuardRules.OnLoadUntil(GuardState.LaidUp, 7000, 5000) == 5000 + GuardRules.LaidUpMinutes
+            && GuardRules.OnLoadUntil(GuardState.Active, 0, 5000) == 0,
+            "a man down at close is laid up for a day from now; a clock that went backward still cannot lay him up past a day");
+        check(GuardRules.BleedAdvance(0, 60000, true) == 0 && GuardRules.BleedAdvance(0, 60000, false) == 60000
+            && GuardRules.BleedAdvance(1000, -50, false) == 1000,
+            "the bleed-out only advances by real unpaused time");
 
         check(GuardRules.GameMinutes(1899, 1, 2, 0, 0) - GuardRules.GameMinutes(1899, 1, 1, 0, 0) == 1440
             && GuardRules.GameMinutes(1900, 3, 1, 0, 0) - GuardRules.GameMinutes(1900, 2, 1, 0, 0) == 28 * 1440

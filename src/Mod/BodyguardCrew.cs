@@ -22,8 +22,8 @@ namespace RDR2Coop.Mod
         readonly List<Bodyguard> _men = new List<Bodyguard>();      // everyone alive or waiting
         readonly List<GuardRecord> _fallen = new List<GuardRecord>();
         int _slots = 1;
-        bool _loaded;
-        long _aloneSince = -1, _lastSave;
+        bool _loaded, _readable = true;
+        long _aloneSince = -1, _lastSave, _saveRetryAt;
         bool _wasAlone = true;
 
         public int Living => _men.Count;
@@ -35,7 +35,15 @@ namespace RDR2Coop.Mod
             _loaded = true;
             string json = null;
             try { if (File.Exists(FilePath)) json = File.ReadAllText(FilePath); }
-            catch (Exception e) { CoopScript.Log("bodyguard: couldn't read the save: " + e.Message); }
+            catch (Exception e)
+            {
+                // A locked file (antivirus, a sharing violation) must not look like an empty crew that the next save
+                // then writes over. Nothing is saved this session until the file can be read.
+                _readable = false;
+                CoopScript.Log("bodyguard: couldn't read the save; leaving it alone this session: " + e.Message);
+                CoopScript.Say("Co-op: your bodyguard save is locked; the crew won't be loaded or saved this session.");
+                return;
+            }
 
             var result = CrewFile.Read(json, out var save);
             if (result == CrewReadResult.Corrupt || result == CrewReadResult.TooNew)
@@ -50,8 +58,8 @@ namespace RDR2Coop.Mod
             long now = NowGameMinutes();
             foreach (var r in save.Men)
             {
+                r.LaidUpUntil = GuardRules.OnLoadUntil(r.State, r.LaidUpUntil, now);
                 r.State = GuardRules.OnLoad(r.State);
-                if (r.LaidUpUntil > 0) r.LaidUpUntil = GuardRules.ClampLaidUp(r.LaidUpUntil, now);
                 _men.Add(new Bodyguard(r));
             }
             _fallen.AddRange(save.Fallen);
@@ -59,9 +67,13 @@ namespace RDR2Coop.Mod
 
         public static long NowGameMinutes()
         {
-            if (CLOCK.GET_CLOCK_YEAR() <= 0) return 0;
-            return GuardRules.GameMinutes(CLOCK.GET_CLOCK_YEAR(), CLOCK.GET_CLOCK_MONTH(), CLOCK.GET_CLOCK_DAY_OF_MONTH(),
-                CLOCK.GET_CLOCK_HOURS(), CLOCK.GET_CLOCK_MINUTES());
+            try
+            {
+                if (CLOCK.GET_CLOCK_YEAR() <= 0) return 0;
+                return GuardRules.GameMinutes(CLOCK.GET_CLOCK_YEAR(), CLOCK.GET_CLOCK_MONTH(), CLOCK.GET_CLOCK_DAY_OF_MONTH(),
+                    CLOCK.GET_CLOCK_HOURS(), CLOCK.GET_CLOCK_MINUTES());
+            }
+            catch (ArgumentOutOfRangeException) { return 0; }   // a clock mid-load can hand back an impossible date
         }
 
         public string MenuLabel(bool alone, bool playerDown, bool guest)
@@ -167,6 +179,7 @@ namespace RDR2Coop.Mod
 
         void DrainEnrageEvents(long now)
         {
+            bool fallenChanged = false;
             foreach (var e in EnrageCompanions.DrainEvents())
             {
                 var m = _men.FirstOrDefault(x => x.Record.Id == e.id);
@@ -175,8 +188,9 @@ namespace RDR2Coop.Mod
                 if (e.kind == "nemesis") rec.NemesesKilled++;
                 else if (e.kind == "ambush") rec.AmbushesBeaten++;
                 else continue;
-                if (m != null) m.Dirty = true;
+                if (m != null) m.Dirty = true; else fallenChanged = true;
             }
+            if (fallenChanged) Save(now);
         }
 
         long _lastKillScan;
@@ -202,8 +216,8 @@ namespace RDR2Coop.Mod
             int want = GuardRules.SlotsFor(_slots, _men.Select(m => m.Record));
             if (want <= _slots) return;
             _slots = want;
-            string who = _men.Count > 0 ? _men[0].Name : "your man";
-            CoopScript.Say($"Word gets around: {who} vouches for a friend. You can hire another man.");
+            var earner = _men.FirstOrDefault(m => GuardRules.SlotsFor(1, new[] { m.Record }) >= want)?.Name ?? "one of your men";
+            CoopScript.Say($"Word gets around: {earner} vouches for a friend. You can hire another man.");
             CoopScript.Log($"bodyguard: slot unlocked: {_slots}");
             Save(now);
         }
@@ -243,7 +257,9 @@ namespace RDR2Coop.Mod
             CoopScript.Say($"{m.Name} is dead.");
             CoopScript.Log("bodyguard: died: " + m.Name);
             m.Record.State = GuardState.Dead;
+            m.Record.DiedDay = (int)(NowGameMinutes() / GuardRules.LaidUpMinutes);
             m.Record.KilledBy = GuardRules.KilledByText(m.KilledByPlayer, EnrageCompanions.Died(m.Record.Id, m.KilledByHandle));
+            m.DespawnAfterDeath();
             _men.Remove(m);
             _fallen.Add(m.Record);
             Save(now);
@@ -260,7 +276,7 @@ namespace RDR2Coop.Mod
                 Id = Guid.NewGuid().ToString("N"),
                 Name = name,
                 State = GuardState.Active,
-                Model = MISC.GET_HASH_KEY(Bodyguard.Models[(int)(now / 1000 % Bodyguard.Models.Length)]),
+                Model = MISC.GET_HASH_KEY(Bodyguard.Models[Math.Abs(Environment.TickCount / 1000) % Bodyguard.Models.Length]),
                 Sidearm = MISC.GET_HASH_KEY(kit.sidearm),
                 LongGun = MISC.GET_HASH_KEY(kit.longGun),
                 Horse = MISC.GET_HASH_KEY(Bodyguard.HorseModel),
@@ -309,6 +325,8 @@ namespace RDR2Coop.Mod
 
         public void Save(long now)
         {
+            if (!_loaded) Load();
+            if (!_readable || now < _saveRetryAt) return;
             try
             {
                 var save = new CrewSave
@@ -326,7 +344,11 @@ namespace RDR2Coop.Mod
                 foreach (var m in _men) m.Dirty = false;
                 _lastSave = now;
             }
-            catch (Exception e) { CoopScript.Log("bodyguard: couldn't save the crew: " + e.Message); }
+            catch (Exception e)
+            {
+                _saveRetryAt = now + GuardRules.SaveEveryMs;   // a read-only folder: one line a minute, not one a frame
+                CoopScript.Log("bodyguard: couldn't save the crew: " + e.Message);
+            }
         }
     }
 }

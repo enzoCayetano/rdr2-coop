@@ -91,11 +91,23 @@ namespace RDR2Coop.Mod
 
         void DespawnPed()
         {
+            _revivePrompt?.Hide();
             if (Peds.Exists(_ped)) Peds.Delete(_ped);
             DeleteHorse();
             Blips.Remove(ref _blip);
             _ped = 0; _leaving = false; _target = 0; _myTarget = 0; _wasMounted = false;
             _mountingUntil = _dismountUntil = 0; _order = BodyguardOrder.Follow;
+            _lastMinute = -1;   // the gap while he was away is not time rode with you
+        }
+
+        /// <summary>Dead: the body stays with the game, but his blip and horse are ours to clean up.</summary>
+        public void DespawnAfterDeath()
+        {
+            _revivePrompt?.Hide();
+            DeleteHorse();
+            Blips.Remove(ref _blip);
+            _ped = 0;
+            _lastMinute = -1;
         }
 
         public void Despawn() => DespawnPed();
@@ -124,9 +136,14 @@ namespace RDR2Coop.Mod
         {
             _now = now;
             if (!Spawned) return GuardTick.None;
+            if (Record.State == GuardState.Downed)
+            {
+                // A load or a cutscene keeps him down but freezes the clock here: the gap is never counted.
+                if (!gateOpen || PLAYER.PLAYER_PED_ID() == 0) { _lastBleedTick = now; return GuardTick.None; }
+                return TickDowned(bleedPaused, now);
+            }
             if (!gateOpen) return GuardTick.None;
             if (PLAYER.PLAYER_PED_ID() == 0) return GuardTick.None;
-            if (Record.State == GuardState.Downed) return TickDowned(bleedPaused, now);
             _leaving = false;
             if (IsDead()) return DieNow();
             if (Record.State == GuardState.Active)
@@ -177,7 +194,7 @@ namespace RDR2Coop.Mod
             if (!paused && _lastBleedTick >= 0)
             {
                 int before = Record.BledMs;
-                Record.BledMs += (int)Math.Max(0, now - _lastBleedTick);
+                Record.BledMs = GuardRules.BleedAdvance(Record.BledMs, now - _lastBleedTick, paused);
                 if (before / 1000 != Record.BledMs / 1000) Dirty = true;   // one save a second, not one a frame
             }
             _lastBleedTick = now;
@@ -263,10 +280,11 @@ namespace RDR2Coop.Mod
             if (_killsSeen.Add(ped)) { Record.Kills++; Dirty = true; }
         }
 
-        public void Command(BodyguardOrder order) { if (Spawned) Order(order); }
-        public void AttackNow() { if (Spawned) Attack(); }
+        public void Command(BodyguardOrder order) { if (Spawned && Record.State == GuardState.Active) Order(order); }
+        public void AttackNow() { if (Spawned && Record.State == GuardState.Active) Attack(); }
         public void SendOffDuty()
         {
+            if (Record.State != GuardState.Active) return;   // never from the ground: a downed man is laid up or dead
             Record.State = GuardState.OffDuty;
             Dirty = true;
             DespawnPed();
@@ -573,13 +591,13 @@ namespace RDR2Coop.Mod
             {
                 rows.Add(($"Yes, let {Name} go for good", () => { WantsRelease = true; Dirty = true; }));
                 rows.Add(("No, keep him", () => { _confirmLetGo = false; Open(canCommand); }));
-                PickList.Open("BODYGUARD", rows, null, "He won't come back, and his name won't be used again.");
+                PickList.Open("BODYGUARD", rows, null, "He won't come back.");
                 return;
             }
 
             rows.Add((RecordLine, () => { }));
             if (!string.IsNullOrEmpty(Record.Bio)) rows.Add(("His story: " + Record.Bio, () => { }));
-            if (canCommand && Spawned)
+            if (canCommand && Spawned && Record.State == GuardState.Active)
             {
                 rows.Add(("Follow me", () => Order(BodyguardOrder.Follow)));
                 rows.Add(("Hold this spot", () => Order(BodyguardOrder.Hold)));

@@ -81,6 +81,8 @@ namespace RDR2Coop.Net
             if (read.Version > CrewSave.CurrentVersion) return CrewReadResult.TooNew;   // an older build must not eat it
             read.Men = read.Men ?? new List<GuardRecord>();
             read.Fallen = read.Fallen ?? new List<GuardRecord>();
+            read.Men.RemoveAll(r => r == null);
+            read.Fallen.RemoveAll(r => r == null);
             read.SlotsUnlocked = Math.Max(1, Math.Min(3, read.SlotsUnlocked));
             save = read;
             return CrewReadResult.Ok;

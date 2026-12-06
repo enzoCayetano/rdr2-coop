@@ -10,7 +10,6 @@ namespace RDR2Coop.Net
 
     public static class BodyguardRules
     {
-        public const int RehireCooldownMs = 60000;   // after it dies: no instant replacement in the middle of a fight
         public const int WalkAwayMs = 15000;         // deleted after this even if still nearby
         public const float GoneDistance = 60f;       // deleted once this far from the player and off screen
 
@@ -18,12 +17,6 @@ namespace RDR2Coop.Net
         // failed connection) counts, and so does hosting with an empty roster. The bodyguard exists for this only.
         public static bool Alone(bool linked, bool connected, bool host, int rosterCount) =>
             !linked || !connected || host && rosterCount <= 1;
-
-        public static bool CanHire(bool enabled, bool alone, bool exists, bool playerDown, long now, long cooldownUntil) =>
-            enabled && alone && !exists && !playerDown && now >= cooldownUntil;
-
-        // A partner joining takes over the guarding, so the bodyguard leaves regardless of what it is doing.
-        public static bool ShouldLeave(bool alone) => !alone;
 
         // The mission map decides when it knows the ped; the friendly guess (OwnedWorld.MissionAlly) decides otherwise.
         public static bool MayTarget(MissionRole mapped, bool fallbackAlly) =>
