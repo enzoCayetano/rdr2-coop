@@ -18,6 +18,14 @@ static class BodyguardCrewTests
                     Sidearm = 0xAABBCCDD, LongGun = 0xEEFF0011, Horse = 0x22334455, HorseOutfit = 0x66778899,
                     HiredDay = 1000, DaysRidden = 4, LastRiddenDay = 1003, FightsSurvived = 7, Kills = 12,
                     NemesesKilled = 2, AmbushesBeaten = 1, Revives = 3, Bio = "A drifter from Armadillo.",
+                    Look = new Appearance
+                    {
+                        Model = 0x11223344,
+                        Tags = new List<MetaTag>
+                        {
+                            new MetaTag { Drawable = 0x1111, Albedo = 0x2222, Normal = 0x3333, Material = 0x4444, Palette = 0x5555, Tint0 = 1, Tint1 = 2, Tint2 = 3 },
+                        },
+                    },
                 },
                 new GuardRecord { Id = "a2", Name = "Amos Pike", State = GuardState.LaidUp, LaidUpUntil = 5555, BledMs = 1234 },
             },
@@ -117,11 +125,28 @@ static class BodyguardCrewTests
 
     static GuardRecord Man(int fights, int days) => new GuardRecord { FightsSurvived = fights, DaysRidden = days };
 
+    // His face and clothes: every saved piece comes back, so the man looks the same next session.
+    static bool SameLook(Appearance a, Appearance b)
+    {
+        if (a.Model != b.Model) return false;
+        int an = a.Tags?.Count ?? 0, bn = b.Tags?.Count ?? 0;
+        if (an != bn) return false;
+        for (int i = 0; i < an; i++)
+        {
+            var x = a.Tags[i];
+            var y = b.Tags[i];
+            if (x.Drawable != y.Drawable || x.Albedo != y.Albedo || x.Normal != y.Normal || x.Material != y.Material
+                || x.Palette != y.Palette || x.Tint0 != y.Tint0 || x.Tint1 != y.Tint1 || x.Tint2 != y.Tint2) return false;
+        }
+        return true;
+    }
+
     static bool Same(GuardRecord a, GuardRecord b) =>        a.Id == b.Id && a.Name == b.Name && a.KilledBy == b.KilledBy && a.Bio == b.Bio
         && a.Model == b.Model && a.Outfit == b.Outfit && a.Sidearm == b.Sidearm && a.LongGun == b.LongGun
         && a.Horse == b.Horse && a.HorseOutfit == b.HorseOutfit
         && a.HiredDay == b.HiredDay && a.DaysRidden == b.DaysRidden && a.LastRiddenDay == b.LastRiddenDay
         && a.FightsSurvived == b.FightsSurvived && a.Kills == b.Kills && a.NemesesKilled == b.NemesesKilled
         && a.AmbushesBeaten == b.AmbushesBeaten && a.Revives == b.Revives && a.DiedDay == b.DiedDay
-        && a.State == b.State && a.LaidUpUntil == b.LaidUpUntil && a.BledMs == b.BledMs;
+        && a.State == b.State && a.LaidUpUntil == b.LaidUpUntil && a.BledMs == b.BledMs
+        && SameLook(a.Look, b.Look);
 }

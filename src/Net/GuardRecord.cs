@@ -26,6 +26,7 @@ namespace RDR2Coop.Net
         [DataMember] public uint LongGun;
         [DataMember] public uint Horse;
         [DataMember] public uint HorseOutfit;
+        [DataMember] public Appearance Look;    // every meta-ped piece, so his face and clothes come back too
         [DataMember] public int HiredDay;
         [DataMember] public int DaysRidden;
         [DataMember] public int LastRiddenDay;

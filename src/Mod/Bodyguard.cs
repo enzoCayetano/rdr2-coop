@@ -77,8 +77,13 @@ namespace RDR2Coop.Mod
             if (ped == 0) return false;
 
             _ped = ped; _slot = slot; _leaving = false;
-            if (Record.Outfit == 0) Record.Outfit = PED._GET_PED_META_OUTFIT_HASH(ped);
-            else Looks.EquipOutfit(ped, Record.Outfit);
+            if (Record.Look.Tags == null || Record.Look.Tags.Count == 0)
+            {
+                // The meta outfit hash comes back 0 for these travellers, so the whole look is saved instead.
+                Record.Look = Looks.Capture(ped);
+                Dirty = true;
+            }
+            else Looks.Apply(ped, Record.Look);
             SetUp();
             _blip = MAP.BLIP_ADD_FOR_ENTITY(MISC.GET_HASH_KEY("BLIP_STYLE_FRIENDLY"), ped);
             if (_blip != 0) { MAP._SET_BLIP_NAME(_blip, $"{Name} (bodyguard)"); Blips.Note(_blip); }

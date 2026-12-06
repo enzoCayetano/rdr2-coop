@@ -5,6 +5,9 @@ the server's relay.py together with the mod.
 
 ## Unreleased
 
+## 0.10.0-beta.14.1 (beta, 5 Dec 2026) - protocol 14
+- Bodyguards keep their own face and clothes between sessions: these travellers have no outfit hash to save, so their whole look is saved and put back instead.
+
 ## 0.10.0-beta.14 (beta, 5 Dec 2026) - protocol 14
 - Bodyguards are now lasting men: the co-op mod saves the one you hired (name, face, guns and horse) and he
   rides back with you every session. He waits while a partner is in your game and returns when you're alone.

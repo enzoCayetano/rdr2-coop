@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.Serialization;
 
 namespace RDR2Coop.Net
 {
@@ -315,20 +316,22 @@ namespace RDR2Coop.Net
     }
 
     // One piece of a character's look: the model part, its textures and colours.
+    [DataContract]
     public struct MetaTag
     {
-        public uint Drawable, Albedo, Normal, Material, Palette;
-        public byte Tint0, Tint1, Tint2;
+        [DataMember] public uint Drawable, Albedo, Normal, Material, Palette;
+        [DataMember] public byte Tint0, Tint1, Tint2;
         public const int WireSize = 5 * 4 + 3;
     }
 
     // A player's whole look, sent when it changes (and now and then for late
     // joiners) so the others' puppets wear the same clothes. A horse's tack goes
     // as an EntityLook with id 0 instead (CoopScript MountLookId).
+    [DataContract]
     public struct Appearance
     {
-        public uint Model;
-        public List<MetaTag> Tags;
+        [DataMember] public uint Model;
+        [DataMember] public List<MetaTag> Tags;
         public const int MaxTags = 48;
 
         // Cheap fingerprint to notice changes. The order the game lists the pieces in isn't
