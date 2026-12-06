@@ -50,7 +50,6 @@ namespace RDR2Coop.Mod
             get
             {
                 int now = Environment.TickCount;
-                if (_held) return 1f;
                 float fade = Math.Min(1f, unchecked(now - _revealStart) / 250f);
                 int left = unchecked(_revealUntil - now);
                 if (left < 600) fade = Math.Min(fade, Math.Max(0f, left / 600f));

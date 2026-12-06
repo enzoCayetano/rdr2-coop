@@ -448,6 +448,9 @@ namespace RDR2Coop.Mod
             PED.SET_PED_RELATIONSHIP_GROUP_HASH(_ped, on ? PvpGroup() : MISC.GET_HASH_KEY("PLAYER"));
             PED.SET_PED_CAN_BE_TARGETTED(_ped, on);
             PED.SET_PED_CONFIG_FLAG(_ped, 233, on);   // PCF_PedIsEnemyToPlayer
+            // The player cannot fire on his own group members at all, whatever their relationship group.
+            if (on) PED.REMOVE_PED_FROM_GROUP(_ped);
+            else PED.SET_PED_AS_GROUP_MEMBER(_ped, PLAYER.GET_PLAYER_GROUP(PLAYER.PLAYER_ID()));
         }
 
         static uint _pvpGroup;
@@ -533,7 +536,7 @@ namespace RDR2Coop.Mod
             if (Peds.VehicleOf(_ped) != 0) { TickShootFromSeat(now); return; }   // in the player's wagon
             if (_vehicleTarget != 0) return;   // walking to the player's wagon
             int group = PLAYER.GET_PLAYER_GROUP(PLAYER.PLAYER_ID());
-            if (_order != BodyguardOrder.Hold && !PED.IS_PED_ON_MOUNT(_ped)
+            if (!_friendlyFire && _order != BodyguardOrder.Hold && !PED.IS_PED_ON_MOUNT(_ped)
                 && !PED.IS_PED_GROUP_MEMBER(_ped, group, false))
                 PED.SET_PED_AS_GROUP_MEMBER(_ped, group);   // the game's follow and combat data live in the group
 
