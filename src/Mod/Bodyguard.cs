@@ -571,6 +571,7 @@ namespace RDR2Coop.Mod
         void KeepWeapon(long now)
         {
             if (now - _lastWeapon < 2000) return;
+            SyncKit();   // the setting may have changed under him: no-op when the kit already matches
             bool fighting = PED.IS_PED_IN_COMBAT(_ped, 0) || PED.IS_PED_SHOOTING(_ped) || _order == BodyguardOrder.Attack
                 || now < _engagedUntil;
             if (fighting) _lastAction = now;
