@@ -324,7 +324,7 @@ namespace RDR2Coop.Mod
         {
             var rows = new List<(string, Action)>();
             foreach (var f in _fallen)
-                rows.Add(($"{f.Name}: fell {GuardRules.DayText(f.DiedDay)}, killed by {f.KilledBy ?? "a stranger"}", () => { }));
+                rows.Add(($"{f.Name}: {GuardRules.DayText(f.DiedDay)}, by {f.KilledBy ?? "a stranger"}", () => { }));
             PickList.Open("FALLEN", rows, null, "The men you lost. Their names are not used again.");
         }
 

@@ -5,6 +5,9 @@ the server's relay.py together with the mod.
 
 ## Unreleased
 
+## 0.10.0-beta.14.9 (beta, 5 Dec 2026) - protocol 14
+- The Fallen rows are short enough to read without a cut-off.
+
 ## 0.10.0-beta.14.8 (beta, 5 Dec 2026) - protocol 14
 - The Fallen list shows the date a man fell (e.g. 28 Jan 1899) instead of a day number.
 
