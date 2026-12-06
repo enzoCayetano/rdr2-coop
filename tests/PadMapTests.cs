@@ -18,19 +18,12 @@ static class PadMapTests
         check(At(m, PadButton.A, Menu, 16) == "", "menu: holding A gives nothing more");
         check(At(m, PadButton.A, Menu, 500) == "", "menu: a long hold still gives one Accept");
 
-        // A pad drops a held button for a frame or two now and then; the menu's tick boxes flickered on that.
+        // A saved setting re-applies the INI; the same map must keep saying A is held, or the tick box toggles itself.
         m = new PadMap();
         check(At(m, PadButton.A, Menu, 0) == "Accept", "menu: A pressed once");
-        check(At(m, PadButton.None, Menu, 32) == "", "menu: A dropped for a frame gives nothing");
-        check(At(m, PadButton.A, Menu, 48) == "", "menu: A back after the drop is the same press");
-        check(At(m, PadButton.None, Menu, 96) == "" && At(m, PadButton.None, Menu, 448) == "", "menu: a short release stays quiet");
-        check(At(m, PadButton.None, Menu, 496) == "", "menu: the release is seen");
-        check(At(m, PadButton.A, Menu, 512) == "Accept", "menu: a real release, then A, gives one more Accept");
-
-        m = new PadMap();
-        At(m, PadButton.None, Play, 0);
-        check(At(m, PadButton.None, Menu, 16) == "", "menu: opening with nothing held gives nothing");
-        check(At(m, PadButton.A, Menu, 32) == "Accept", "menu: the first press after opening works");
+        m.SetCombo(PadMap.DefaultMenu);
+        check(At(m, PadButton.A, Menu, 16) == "", "menu: a re-applied combo keeps the held A");
+        check(At(m, PadButton.None, Menu, 32) == "" && At(m, PadButton.A, Menu, 48) == "Accept", "menu: let go and pressed again gives one more Accept");
 
         m = new PadMap();
         check(At(m, PadButton.Down, Menu, 0) == "Down", "menu: D-pad Down moves on the press");

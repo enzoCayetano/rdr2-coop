@@ -20,20 +20,24 @@ namespace RDR2Coop.Net
         // Play and Question: holding a combo opens the menu (D-pad Up whistles for the horse in the game). Question: Up and Down answer.
         public const PadButton DefaultMenu = PadButton.RB | PadButton.Y;
         public const string DefaultMenuName = "RB+Y";
-        public const int MenuHoldMs = 500, HoldAnswerMs = 600, RepeatDelayMs = 400, RepeatEveryMs = 120, ReleaseMs = 400;
+        public const int MenuHoldMs = 500, HoldAnswerMs = 600, RepeatDelayMs = 400, RepeatEveryMs = 120;
 
         static readonly PadButton[] Buttons = { PadButton.Up, PadButton.Down, PadButton.Left, PadButton.Right, PadButton.A, PadButton.B, PadButton.X, PadButton.Y, PadButton.LB, PadButton.RB, PadButton.LS, PadButton.RS };
 
-        readonly PadButton _menu;
+        PadButton _menu;
         bool _comboHeld, _comboOpened;
         long _comboAt;
 
         public PadMap() : this(DefaultMenu) { }
 
-        public PadMap(PadButton menuCombo) { _menu = menuCombo == PadButton.None ? DefaultMenu : menuCombo; }
+        public PadMap(PadButton menuCombo) { SetCombo(menuCombo); }
 
         /// <summary>The buttons whose hold opens the menu.</summary>
         public PadButton Menu => _menu;
+
+        /// <summary>The held state is kept: a saved setting re-applies the INI, and a fresh map made the held A
+        /// look like a new press, so the tick box toggled itself each save.</summary>
+        public void SetCombo(PadButton menuCombo) { _menu = menuCombo == PadButton.None ? DefaultMenu : menuCombo; }
 
         /// <summary>"RB+Y" to the buttons. Empty, unknown or a number is not the player's combo: DefaultMenu, ok false.</summary>
         public static PadButton ParseCombo(string text, out bool ok)
@@ -69,8 +73,6 @@ namespace RDR2Coop.Net
         readonly long[] _downAt = new long[Buttons.Length];
         readonly bool[] _heldLong = new bool[Buttons.Length];
         readonly bool[] _answered = new bool[Buttons.Length];
-        bool _aUp;                          // A seen up in the menu
-        long _aUpAt;                        // when A went up
         PadButton _repeat;
         long _repeatAt;
 
@@ -78,7 +80,6 @@ namespace RDR2Coop.Net
         public List<PadCommand> Step(PadButton held, PadContext context, long nowMs)
         {
             var output = new List<PadCommand>();
-            bool enteredMenu = context == PadContext.Menu && (!_started || context != _context);
             if (!_started) { _started = true; _context = context; }
             else if (context != _context)
             {
@@ -87,13 +88,7 @@ namespace RDR2Coop.Net
                 _repeat = PadButton.None;
                 _context = context;
             }
-            // A already up when the menu opened is not a press that just happened.
-            if (enteredMenu && (held & PadButton.A) == 0) { _aUp = true; _aUpAt = nowMs - ReleaseMs; }
 
-            // A stays held until it has been up for ReleaseMs: the pad drops it for a frame or two now and then,
-            // which read as a fresh press (a tick box flickered while A was held). The other buttons act at once,
-            // so the tab buttons don't feel slow.
-            held = Steady(held, context, nowMs);
             PadButton pressed = held & ~_held;
             for (int i = 0; i < Buttons.Length; i++)
             {
@@ -139,15 +134,6 @@ namespace RDR2Coop.Net
             if ((fresh & PadButton.LB) != 0) output.Add(PadCommand.TabLeft);
             if ((fresh & PadButton.RB) != 0) output.Add(PadCommand.TabRight);
             return output;
-        }
-
-        // Only A, only in the menu: the one button that was seen flickering.
-        PadButton Steady(PadButton held, PadContext context, long nowMs)
-        {
-            if (context != PadContext.Menu) return held;
-            if ((held & PadButton.A) != 0) { _aUp = false; return held; }
-            if (!_aUp) { _aUp = true; _aUpAt = nowMs; }
-            return nowMs - _aUpAt < ReleaseMs ? held | PadButton.A : held;
         }
 
         // The menu combo: every button of it down together for MenuHoldMs, once per hold. Letting go of one starts over.

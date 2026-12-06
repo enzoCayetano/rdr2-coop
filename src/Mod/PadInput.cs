@@ -21,7 +21,7 @@ namespace RDR2Coop.Mod
         {
             PadButton combo = PadMap.ParseCombo(iniText, out bool ok);
             MenuCombo = PadMap.ComboLabel(iniText, out _);
-            _map = new PadMap(combo);
+            _map.SetCombo(combo);   // never a new map: the INI re-applies on every saved setting
             if (!ok) CoopScript.Log($"controller: menu combo '{iniText}' not understood, using {MenuCombo}");
         }
 
@@ -38,7 +38,6 @@ namespace RDR2Coop.Mod
             if (context == PadContext.Menu) { Quiet(eInputType.Whistle); Quiet(eInputType.WhistleHorseback); }
             foreach (PadCommand command in _map.Step(held, context, nowMs))
             {
-                CoopScript.Log($"pad diag: {command} ctx={context} held={held} inUse={InUse}");
                 switch (command)
                 {
                     case PadCommand.OpenMenu: openMenu(); break;

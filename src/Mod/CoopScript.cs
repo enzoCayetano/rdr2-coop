@@ -1988,7 +1988,6 @@ namespace RDR2Coop.Mod
 
         void OnKeyDown(object sender, KeyEventArgs e)
         {
-            if (e.KeyCode == Keys.Enter) CoopScript.Log($"key diag: Enter from {sender?.GetType().Name ?? "?"} browser={_browser?.IsOpen}");
             TableGames.Answering = true;   // what our keys answer shows even at a card table
             if (_link == null)
             {
