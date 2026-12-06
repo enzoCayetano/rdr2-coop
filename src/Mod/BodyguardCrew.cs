@@ -122,6 +122,11 @@ namespace RDR2Coop.Mod
                 {
                     if (!ready || Spawned >= SpawnCap()) continue;
                     if (!m.TrySpawn(gateOpen, _men.IndexOf(m), now)) continue;
+                    if (string.IsNullOrEmpty(m.Record.Bio))
+                    {
+                        string bio = EnrageCompanions.Bio(m.Record.Id, m.Name);
+                        if (!string.IsNullOrEmpty(bio)) { m.Record.Bio = bio; m.Dirty = true; }
+                    }
                 }
                 if (!alone) { m.StepAside(now); continue; }
                 var what = m.Tick(gateOpen, bleedPaused, now);
@@ -149,7 +154,29 @@ namespace RDR2Coop.Mod
                 }
             }
             ScanKills(now);
+            PublishEnrage(now);
+            DrainEnrageEvents(now);
             CheckSlots(now);
+        }
+
+        void PublishEnrage(long now)
+        {
+            var men = _men.Where(m => m.Spawned).Select(m => (m.Handle, m.Record.Id, m.Name)).ToList();
+            EnrageCompanions.Publish(men, now);
+        }
+
+        void DrainEnrageEvents(long now)
+        {
+            foreach (var e in EnrageCompanions.DrainEvents())
+            {
+                var m = _men.FirstOrDefault(x => x.Record.Id == e.id);
+                var rec = m?.Record ?? _fallen.FirstOrDefault(f => f.Id == e.id);
+                if (rec == null) continue;
+                if (e.kind == "nemesis") rec.NemesesKilled++;
+                else if (e.kind == "ambush") rec.AmbushesBeaten++;
+                else continue;
+                if (m != null) m.Dirty = true;
+            }
         }
 
         long _lastKillScan;
@@ -191,9 +218,9 @@ namespace RDR2Coop.Mod
             CheckSlots(0);
         }
 
-        int SpawnCap() => GuardRules.SpawnCap(0);   // enRage's camp companions join this in Task 6
+        int SpawnCap() => GuardRules.SpawnCap(EnrageCompanions.CampCompanions());
 
-        public void Draw(bool menusOpen) => _men.ForEach(m => m.Draw(menusOpen, false));
+        public void Draw(bool menusOpen) => _men.ForEach(m => m.Draw(menusOpen, EnrageCompanions.PatchHere));
 
         /// <summary>The revive key next to a downed man (CoopScript.HandleSupportInteraction).</summary>
         public bool TryReviveNear()
@@ -216,7 +243,7 @@ namespace RDR2Coop.Mod
             CoopScript.Say($"{m.Name} is dead.");
             CoopScript.Log("bodyguard: died: " + m.Name);
             m.Record.State = GuardState.Dead;
-            m.Record.KilledBy = GuardRules.KilledByText(m.KilledByPlayer, null);
+            m.Record.KilledBy = GuardRules.KilledByText(m.KilledByPlayer, EnrageCompanions.Died(m.Record.Id, m.KilledByHandle));
             _men.Remove(m);
             _fallen.Add(m.Record);
             Save(now);

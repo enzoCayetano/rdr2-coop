@@ -53,6 +53,7 @@ namespace RDR2Coop.Mod
         public bool Spawned => Peds.Exists(_ped);
         public bool KilledByPlayer { get; private set; }   // read on the Died tick, before the ped is gone
         public int Handle => _ped;
+        public int KilledByHandle { get; private set; }   // enRage's name for the killer comes from this
 
         public string StateText =>
             Spawned ? "riding with you" : Record.State == GuardState.OffDuty ? "off duty"
@@ -149,7 +150,8 @@ namespace RDR2Coop.Mod
 
         GuardTick DieNow()
         {
-            KilledByPlayer = PED.GET_PED_SOURCE_OF_DEATH(_ped) == PLAYER.PLAYER_PED_ID();
+            KilledByHandle = PED.GET_PED_SOURCE_OF_DEATH(_ped);
+            KilledByPlayer = KilledByHandle == PLAYER.PLAYER_PED_ID();
             return GuardTick.Died;
         }
 

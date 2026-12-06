@@ -1653,7 +1653,7 @@ namespace RDR2Coop.Mod
             var list = puppets.OrderBy(p => p.handle).ToList();
             var p2 = list.Select(p => p.handle).ToArray();
             var names = list.Select(p => p.name).ToArray();
-            var c = copies.OrderBy(h => h).ToArray();
+            var c = copies.Concat(EnrageCompanions.AsCopies()).OrderBy(h => h).ToArray();
             AppDomain.CurrentDomain.SetData("rdr2coop.myName", _link.NameOf(_link.MyId));
             if (!names.SequenceEqual(_sharedNames)) { _sharedNames = names; AppDomain.CurrentDomain.SetData("rdr2coop.puppetNames", names); }
             if (!p2.SequenceEqual(_sharedPuppets)) { _sharedPuppets = p2; AppDomain.CurrentDomain.SetData("rdr2coop.puppets", p2); }
