@@ -57,7 +57,7 @@ namespace RDR2Coop.Mod
         {
             float x = 0f, y = 0f;
             if (!RDR2.Native.GRAPHICS.GET_SCREEN_COORD_FROM_WORLD_COORD(at, &x, &y)) return;
-            Ui.Text(text, x - text.Length * 0.0028f, y, 0.32f, Color.FromArgb(235, 240, 225, 200));   // roughly centred over them
+            Ui.Text(text, x - text.Length * 0.0028f, y, 0.32f, Color.FromArgb((int)(235 * NameTags.RevealAlpha), 240, 225, 200));   // roughly centred over them
         }
 
         public void Tick(ServerLink link, bool downed, long now)

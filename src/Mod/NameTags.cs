@@ -30,13 +30,32 @@ namespace RDR2Coop.Mod
             get
             {
                 int now = Environment.TickCount;
-                if (PAD.IS_CONTROL_PRESSED(0, (uint)eInputType.HudSpecial) || PAD.IS_CONTROL_PRESSED(0, (uint)eInputType.FrontendDown))
-                    _revealUntil = now + 4000;
-                return unchecked(_revealUntil - now) > 0;
+                bool held = PAD.IS_CONTROL_PRESSED(0, (uint)eInputType.HudSpecial) || PAD.IS_CONTROL_PRESSED(0, (uint)eInputType.FrontendDown);
+                if (held && !_held) _revealStart = now;
+                if (held) _revealUntil = now + 4000;
+                _held = held;
+                return held || unchecked(_revealUntil - now) > 0;
             }
         }
 
-        static int _revealUntil;
+        static int _revealUntil, _revealStart;
+        static bool _held;
+
+        /// <summary>Fades a tag in over a quarter second and out over the last half second of the reveal.</summary>
+        public static float RevealAlpha
+        {
+            get
+            {
+                int now = Environment.TickCount;
+                if (_held) return 1f;
+                float fade = Math.Min(1f, unchecked(now - _revealStart) / 250f);
+                int left = unchecked(_revealUntil - now);
+                if (left < 600) fade = Math.Min(fade, Math.Max(0f, left / 600f));
+                return fade;
+            }
+        }
+
+        static Color Faded(Color c, float k) => Color.FromArgb((int)(c.A * k), c.R, c.G, c.B);
 
         public static unsafe void Draw(IDictionary<byte, Puppet> puppets, Func<byte, string> nameOf, Func<byte, bool> isDown,
                                        Func<byte, byte> honorOf, Vector3 me, bool menusOpen)
@@ -90,6 +109,10 @@ namespace RDR2Coop.Mod
                 Ui.Sprite(Dict, ReviveIcon, px - iw / 2f, py - 100f * scale, iw, ih, Colour);
             }
             if (level < TagLevel.Full || name.Length == 0) return;
+            float k = RevealAlpha;
+            var colour = Faded(Colour, k);
+            var shadow = Faded(Shadow, k);
+            var traitColour = Faded(TraitColour, k);
 
             // Centred on them by the game's own alignment, sitting on that point (text hangs down from y).
             float ty = y - 0.07f * scale;
@@ -98,14 +121,14 @@ namespace RDR2Coop.Mod
             var label = NameTag.Bounds(x, y, name.Length, scale, Ui.Aspect());
             if (PosseHud.ScreenBounds is HudRect hud && hud.Intersects(label)) return;
             if (!NameTag.Fits(label)) return;
-            Ui.Text(name, x + 1f / 1280f, ty + 1f / 720f, scale, Shadow, Ui.TitleFont, TextSide.Centre);
-            Ui.Text(name, x, ty, scale, Colour, Ui.TitleFont, TextSide.Centre);
+            Ui.Text(name, x + 1f / 1280f, ty + 1f / 720f, scale, shadow, Ui.TitleFont, TextSide.Centre);
+            Ui.Text(name, x, ty, scale, colour, Ui.TitleFont, TextSide.Centre);
 
             string trait = HonorTag.Trait(honor);
             if (trait.Length == 0) return;
             float ts = Math.Max(0.20f, scale * 0.8f), tt = ty + 0.056f * scale;
-            Ui.Text(trait, x + 1f / 1280f, tt + 1f / 720f, ts, Shadow, Ui.TitleFont, TextSide.Centre);
-            Ui.Text(trait, x, tt, ts, TraitColour, Ui.TitleFont, TextSide.Centre);
+            Ui.Text(trait, x + 1f / 1280f, tt + 1f / 720f, ts, shadow, Ui.TitleFont, TextSide.Centre);
+            Ui.Text(trait, x, tt, ts, traitColour, Ui.TitleFont, TextSide.Centre);
         }
     }
 }

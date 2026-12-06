@@ -50,6 +50,7 @@ namespace RDR2Coop.Mod
         long _reviveAt = -1, _reviveLeftAt = -1;   // the hold in progress, and his walk-off after getting up
         long _lastVehicleTask, _vehicleSince = -1;
         int _vehicleTarget;
+        bool _friendlyFire;
         bool _confirmLetGo;
         HoldFire _hold = new HoldFire();
 
@@ -188,6 +189,7 @@ namespace RDR2Coop.Mod
                 else _captureAt = now + 1000;   // not streamed in yet: ask again in a second
             }
             TickVehicle(now);
+            TickFriendlyFire();
             if (Peds.Exists(_horse) && ENTITY.IS_ENTITY_DEAD(_horse)) DeleteHorse();   // a dead horse is no horse
             if (!Peds.Exists(_horse)) TryHorse();
             TickRide(PLAYER.PLAYER_PED_ID(), now);
@@ -434,6 +436,17 @@ namespace RDR2Coop.Mod
         {
             if (Peds.Exists(_horse)) Peds.Delete(_horse);
             _horse = 0;
+        }
+
+        /// <summary>[Gameplay] FriendlyFire also lets the player's shots reach his own man; off, they pass through
+        /// him as before. He is never made to fight the player.</summary>
+        void TickFriendlyFire()
+        {
+            bool on = Sync.FriendlyFire;
+            if (on == _friendlyFire) return;
+            _friendlyFire = on;
+            PED.SET_PED_CAN_BE_TARGETTED(_ped, on);
+            PED.SET_PED_CONFIG_FLAG(_ped, 233, on);   // PCF_PedIsEnemyToPlayer: without it friendly shots do nothing
         }
 
         /// <summary>Rides with the player in a wagon or carriage (outside story missions, where a seat can be
