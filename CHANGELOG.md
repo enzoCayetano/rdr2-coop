@@ -13,6 +13,8 @@ the server's relay.py together with the mod.
 - New `[Gameplay] BodyguardWeapons` setting: All, Sidearm (revolver only) or Fists (no guns).
 - A bodyguard pulls his bandana up when you put your mask on, and takes it off when you do.
 - A bodyguard now rides in from down the road instead of appearing next to you (indoors or in a story mission he still appears beside you).
+- In a story mission, a bodyguard now keeps his own horse and rides behind you when you take a wagon or carriage, instead of running after it.
+- A bodyguard follows further back now: about 6 m on foot, and further still behind a wagon.
 
 ## 0.10.0-beta.19.5 (beta, 5 Dec 2026) - protocol 14
 - Bodyguards now have their own page in enRage's Van der Linde gang, next to the story cast (patches

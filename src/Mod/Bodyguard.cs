@@ -849,6 +849,7 @@ namespace RDR2Coop.Mod
                 PED.SET_PED_AS_GROUP_MEMBER(_ped, group);   // the game's follow and combat data live in the group
 
             bool fighting = TickAttackMine(now) || TickFight(now);
+            bool behindWagon = Peds.VehicleOf(myPed) != 0;
             KeepWeapon(now);
             switch (_order)
             {
@@ -859,7 +860,7 @@ namespace RDR2Coop.Mod
                         _lastMount = now;
                         TASK.TASK_MOUNT_ANIMAL(_ped, _horse, -1, -1, 2f, 0, 0, 0);
                     }
-                    if (!fighting) Follow(3f, now);
+                    if (!fighting) Follow(BodyguardRules.FollowGap(BodyguardOrder.Follow, _slot, behindWagon), now);
                     break;
                 case BodyguardOrder.Hold:
                     if (!fighting && !PED.IS_PED_IN_COMBAT(_ped, 0) && now - _lastGuard > 5000)
@@ -873,7 +874,7 @@ namespace RDR2Coop.Mod
                     if (now >= _dismountUntil && !PED.IS_PED_IN_COMBAT(_ped, _target)) TASK.TASK_COMBAT_PED(_ped, _target, 0, 16);
                     break;
                 default:
-                    if (!fighting) Follow(_order == BodyguardOrder.Close ? 2f : 3.5f + _slot * 1.2f, now);
+                    if (!fighting) Follow(BodyguardRules.FollowGap(_order, _slot, behindWagon), now);
                     break;
             }
         }
@@ -907,10 +908,12 @@ namespace RDR2Coop.Mod
         // the horse, so he doesn't blink into the saddle; the horse is brought to him first if it wandered.
         // Getting off takes a window: a fight order issued in the same tick replaces the dismount task and leaves him
         // in the saddle, so the dismount is re-asked until he is down (the author, 5 Dec).
+        // A wagon in a story mission counts as riding (asked for, 6 Dec): missions script the seats, so he keeps his
+        // own horse and rides behind instead of running after the wagon.
         void TickRide(int myPed, long now)
         {
             if (Peds.VehicleOf(_ped) != 0) return;   // in a wagon: the seat owns him until the player steps out
-            bool meOn = PED.IS_PED_ON_MOUNT(myPed);
+            bool meOn = PED.IS_PED_ON_MOUNT(myPed) || (MissionProbe.StoryMission && Peds.VehicleOf(myPed) != 0);
             bool himOn = PED.IS_PED_ON_MOUNT(_ped);
             if (himOn) _mountingUntil = 0; else _dismountUntil = 0;
             if (meOn) _dismountUntil = 0;   // back in the saddle: the mount path owns him again
