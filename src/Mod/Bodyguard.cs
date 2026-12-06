@@ -44,6 +44,7 @@ namespace RDR2Coop.Mod
         float _dayMeters;
         long _lastMinute = -1;
         Vector3 _lastPos;
+        long _captureAt = -1;   // a fresh ped has no components yet: his look is read a second after he appears
         bool _confirmLetGo;
         HoldFire _hold = new HoldFire();
 
@@ -79,9 +80,9 @@ namespace RDR2Coop.Mod
             _ped = ped; _slot = slot; _leaving = false;
             if (Record.Look.Tags == null || Record.Look.Tags.Count == 0)
             {
-                // The meta outfit hash comes back 0 for these travellers, so the whole look is saved instead.
-                Record.Look = Looks.Capture(ped);
-                Dirty = true;
+                // The meta outfit hash comes back 0 for these travellers, and a ped spawned this frame has no
+                // components to read yet, so his whole look is captured a second later (Tick).
+                _captureAt = now + 1000;
             }
             else Looks.Apply(ped, Record.Look);
             SetUp();
@@ -160,6 +161,12 @@ namespace RDR2Coop.Mod
 
             int aimed = AimedAt();
             if (aimed != 0) { _lastAim = aimed; _lastAimMs = now; }
+            if (_captureAt >= 0 && now >= _captureAt)
+            {
+                var look = Looks.Capture(_ped);
+                if (look.Tags != null && look.Tags.Count > 0) { Record.Look = look; Dirty = true; _captureAt = -1; }
+                else _captureAt = now + 1000;   // not streamed in yet: ask again in a second
+            }
             if (!Peds.Exists(_horse)) TryHorse();
             TickRide(PLAYER.PLAYER_PED_ID(), now);
             TickSeats(now);

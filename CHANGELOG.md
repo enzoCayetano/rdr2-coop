@@ -5,6 +5,9 @@ the server's relay.py together with the mod.
 
 ## Unreleased
 
+## 0.10.0-beta.14.2 (beta, 5 Dec 2026) - protocol 14
+- Bodyguards keep their own face and clothes between sessions: their look is read a second after they first appear, when the game has dressed them.
+
 ## 0.10.0-beta.14.1 (beta, 5 Dec 2026) - protocol 14
 - Bodyguards keep their own face and clothes between sessions: these travellers have no outfit hash to save, so their whole look is saved and put back instead.
 
