@@ -149,7 +149,7 @@ namespace RDR2Coop.Mod
                 case "GET /state": return Ok(DevState());
                 case "GET /nearby": return Ok(DevNearby(q.QFloat("radius", 60f), q.QInt("limit", 60)));
                 case "GET /net": return Ok(DevNet());
-                case "GET /tasks": return Ok(DevTasks(q.QInt("from", 0), q.QInt("to", 740)));
+                case "GET /tasks": return Ok(DevTasks(q.QInt("from", 0), q.QInt("to", 740), q.QInt("ped", 0)));
                 case "GET /watchdog": return Ok(DevWatchdog());
                 case "POST /watchdog":
                     _watchOff = q.Q("on", "1") == "0";
@@ -311,11 +311,11 @@ namespace RDR2Coop.Mod
 
         // Which of the game's tasks the player is running right now (partner actions, plan step 1): indices of
         // eTaskType, plus what an item interaction is and who it targets. Dev only: a full scan is 740 checks.
-        Json DevTasks(int from, int to)
+        Json DevTasks(int from, int to, int ped)
         {
             from = Math.Max(0, Math.Min(from, 740));
             to = Math.Max(from, Math.Min(to, 740));
-            int ped = PLAYER.PLAYER_PED_ID();
+            if (ped == 0 || !Peds.Exists(ped)) ped = PLAYER.PLAYER_PED_ID();
             var j = new Json().Obj().Key("ok").Bool(true).Key("from").Num(from).Key("to").Num(to).Key("active").Arr();
             for (int i = from; i < to; i++) if (TASK.GET_IS_TASK_ACTIVE(ped, i)) j.Num(i);
             j.End();
