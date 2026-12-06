@@ -32,7 +32,9 @@ namespace RDR2Coop.Mod
         int _ped, _horse, _blip, _target, _slot;
         uint _sidearm, _longGun;
         bool _combatOn = true, _leaving;
-        long _leftAt, _lastTask, _lastGuard, _lastSeat, _lastFight, _lastHealth = -1;
+        BodyguardRules.Threat _threat = BodyguardRules.Threat.Fists;   // what the enemy brings; he matches it
+        bool _hasKnife, _hasSidearm, _hasLongGun;
+        long _leftAt, _lastTask, _lastGuard, _lastSeat, _lastFight, _lastHealth = -1, _lastThreat;
         long _engagedUntil, _loggedFightAt = -10000, _mountingUntil, _dismountUntil, _lastMount = -1000, _lastWeapon;
         long _lastRagdoll = -1000;   // downed: the game stood him up and the ragdoll has to go back on
         long _lastAction = -1000;    // last time he was in a fight or an order: the holster clock runs from it
@@ -526,29 +528,57 @@ namespace RDR2Coop.Mod
             // the revolver too often, the author, 4 Dec), Sidearm drops the long gun, Fists drops both.
             _sidearm = Record.Sidearm;
             _longGun = Record.LongGun;
-            Give(_ped, MISC.GET_HASH_KEY(BodyguardRules.Knife));
-            if (Sync.BodyguardWeapons != BodyguardRules.GuardWeapons.Fists)
-            {
-                Give(_ped, _sidearm);
-                if (Sync.BodyguardWeapons == BodyguardRules.GuardWeapons.All) Give(_ped, _longGun);
-            }
-            uint start = Sync.BodyguardWeapons == BodyguardRules.GuardWeapons.Fists ? MISC.GET_HASH_KEY("WEAPON_UNARMED")
-                : Sync.BodyguardWeapons == BodyguardRules.GuardWeapons.Sidearm ? _sidearm : _longGun;
-            WEAPON.SET_CURRENT_PED_WEAPON(_ped, start, true, 0, false, false);
+            _threat = BodyguardRules.Threat.Fists;
+            ClearKit();   // the spawn model may carry a gun of its own: a fist fight starts with none
+            SyncKit();
+            WEAPON.SET_CURRENT_PED_WEAPON(_ped, MISC.GET_HASH_KEY("WEAPON_UNARMED"), true, 0, false, false);
         }
 
-        // The gun in his hands follows BodyguardRules.WantedWeapon: holstered when nothing is happening, the long gun
-        // on foot in a fight, the sidearm in the saddle or in Sidearm mode. Checked every couple of seconds so a
-        // deliberate switch is not fought every frame.
+        // He carries only what the threat allows (BodyguardRules.KitFor): a gun in his inventory is one the game's
+        // own combat AI could draw in the middle of a fist fight, so the kit is the only lever that holds.
+        void SyncKit()
+        {
+            var (knife, sidearm, longGun) = BodyguardRules.KitFor(Sync.BodyguardWeapons, _threat);
+            ToggleWeapon(MISC.GET_HASH_KEY(BodyguardRules.Knife), ref _hasKnife, knife);
+            ToggleWeapon(_sidearm, ref _hasSidearm, sidearm);
+            ToggleWeapon(_longGun, ref _hasLongGun, longGun);
+        }
+
+        void ToggleWeapon(uint weapon, ref bool has, bool want)
+        {
+            if (weapon == 0 || want == has) return;
+            has = want;
+            if (want) Give(_ped, weapon);
+            else WEAPON.REMOVE_WEAPON_FROM_PED(_ped, weapon, true, 0);
+        }
+
+        void ClearKit()
+        {
+            RemoveWeapon(MISC.GET_HASH_KEY(BodyguardRules.Knife));
+            RemoveWeapon(_sidearm);
+            RemoveWeapon(_longGun);
+            _hasKnife = _hasSidearm = _hasLongGun = false;
+        }
+
+        void RemoveWeapon(uint weapon)
+        {
+            if (weapon != 0) WEAPON.REMOVE_WEAPON_FROM_PED(_ped, weapon, true, 0);
+        }
+
+        // The weapon in his hands follows BodyguardRules.WantedWeapon: fists against fists and holstered when nothing
+        // is happening, the knife against a blade, the long gun on foot or the sidearm in the saddle against a gun.
+        // Checked every couple of seconds so a deliberate switch is not fought every frame.
         void KeepWeapon(long now)
         {
             if (now - _lastWeapon < 2000) return;
             bool fighting = PED.IS_PED_IN_COMBAT(_ped, 0) || PED.IS_PED_SHOOTING(_ped) || _order == BodyguardOrder.Attack
                 || now < _engagedUntil;
             if (fighting) _lastAction = now;
-            var want = BodyguardRules.WantedWeapon(Sync.BodyguardWeapons, fighting, PED.IS_PED_ON_MOUNT(_ped), now - _lastAction);
+            var want = BodyguardRules.WantedWeapon(Sync.BodyguardWeapons, _threat, fighting, PED.IS_PED_ON_MOUNT(_ped), now - _lastAction);
             uint weapon = want == BodyguardRules.HeldWeapon.Sidearm ? _sidearm
-                : want == BodyguardRules.HeldWeapon.LongGun ? _longGun : MISC.GET_HASH_KEY("WEAPON_UNARMED");
+                : want == BodyguardRules.HeldWeapon.LongGun ? _longGun
+                : want == BodyguardRules.HeldWeapon.Knife ? MISC.GET_HASH_KEY(BodyguardRules.Knife)
+                : MISC.GET_HASH_KEY("WEAPON_UNARMED");
             if (weapon == 0 || Peds.CurrentWeapon(_ped) == weapon) return;
             _lastWeapon = now;
             WEAPON.SET_CURRENT_PED_WEAPON(_ped, weapon, true, 0, false, false);
@@ -755,8 +785,51 @@ namespace RDR2Coop.Mod
             if (target != 0) TASK.TASK_VEHICLE_SHOOT_AT_PED(_ped, target, 0.5f);
         }
 
+        // The enemy sets the level he answers (asked for, 6 Dec): whoever fights the player or him, plus the men he
+        // was told to fight. A level once raised stays until the fight has been quiet for HolsterAfterMs.
+        void TickThreat(long now)
+        {
+            if (now - _lastThreat < TaskEveryMs) return;
+            _lastThreat = now;
+            int myPed = PLAYER.PLAYER_PED_ID();
+            var seen = BodyguardRules.Threat.Fists;
+            foreach (int h in EntityScan.Peds(new[] { Peds.Position(myPed) }, 40f))
+            {
+                if (seen == BodyguardRules.Threat.Gun) break;
+                if (Hostile(h, myPed)) seen = BodyguardRules.Raise(seen, ThreatOf(h));
+            }
+            foreach (int h in new[] { _target, _myTarget, PED.GET_CURRENT_TARGET_FOR_PED(_ped) })
+                if (Hostile(h, myPed)) seen = BodyguardRules.Raise(seen, ThreatOf(h));
+
+            bool fighting = PED.IS_PED_IN_COMBAT(_ped, 0) || PED.IS_PED_SHOOTING(_ped) || _order == BodyguardOrder.Attack
+                || now < _engagedUntil;
+            var next = BodyguardRules.Settle(BodyguardRules.Raise(_threat, seen), fighting, now - _lastAction);
+            if (next == _threat) return;
+            CoopScript.Log($"bodyguard: threat {_threat} -> {next}");
+            _threat = next;
+            SyncKit();
+            _lastWeapon = 0;   // the new weapon goes into his hands this tick, not two seconds on
+        }
+
+        bool Hostile(int h, int myPed) =>
+            h != 0 && h != myPed && h != _ped && Peds.Exists(h) && !ENTITY.IS_ENTITY_DEAD(h) && PED.IS_PED_HUMAN(h)
+            && !Peds.Ours.Contains(h) && MayTarget(h)
+            && (h == _target && _order == BodyguardOrder.Attack
+                || PED.GET_CURRENT_TARGET_FOR_PED(h) == myPed || PED.IS_PED_IN_COMBAT(h, myPed)
+                || PED.GET_CURRENT_TARGET_FOR_PED(h) == _ped || PED.IS_PED_IN_COMBAT(h, _ped));
+
+        BodyguardRules.Threat ThreatOf(int h)
+        {
+            uint w = Peds.CurrentWeapon(h);
+            return BodyguardRules.ThreatOf(PED.IS_PED_SHOOTING(h),
+                WEAPON.IS_WEAPON_A_GUN(w) || WEAPON.IS_WEAPON_BOW(w),
+                w != 0 && w != MISC.GET_HASH_KEY("WEAPON_UNARMED")
+                && (WEAPON.IS_WEAPON_MELEE_WEAPON(w) || WEAPON._IS_WEAPON_KNIFE(w)));
+        }
+
         void TickOrder(long now)
         {
+            TickThreat(now);
             // Shot by the player: never shoot back, go back to following. Not while he is in a fist fight or a
             // grapple with the player: clearing his tasks there cancels the pair mid-animation (reported 6 Dec).
             int myPed = PLAYER.PLAYER_PED_ID();

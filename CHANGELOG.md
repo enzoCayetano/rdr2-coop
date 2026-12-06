@@ -9,7 +9,7 @@ the server's relay.py together with the mod.
 - Fixed: with friendly fire on, your fists now hurt your bodyguard the way your gun does.
 - Fixed: a bodyguard's horse now comes from behind you, at least 6 m away, instead of appearing on top of you.
 - A bodyguard's first revive puts him straight back in the fight; a second down the same game day sends him off to recover.
-- A bodyguard now holsters his gun when nothing is happening and draws it again when a fight starts.
+- A bodyguard now matches the fight: fists against fists, his knife against a blade, and his gun only once an enemy draws or fires one. With `BodyguardWeapons` set to Fists he answers even a gun with his knife.
 - New `[Gameplay] BodyguardWeapons` setting: All, Sidearm (revolver only) or Fists (no guns).
 - A bodyguard pulls his bandana up when you put your mask on, and takes it off when you do.
 - A bodyguard now rides in from down the road instead of appearing next to you (indoors or in a story mission he still appears beside you).
