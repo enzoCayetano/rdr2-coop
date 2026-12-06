@@ -47,6 +47,7 @@ namespace CoreTests
 			Run("a thread that swallowed its abort cannot join the new domain's handshake", StaleThread);
 			Run("a swallowed abort still ends the script thread", SwallowedAbort);
 			Run("a script's own dependency in scripts\\ loads into the scripts' collectible context", ScriptDependency);
+			Run("Unload clears TypeDescriptor's caches, so a described script type doesn't keep the scripts alive", TypeDescriptorCache);
 
 			Console.WriteLine($"{_passed} passed, {_failed} failed");
 			try { Directory.Delete(_tmp, true); } catch { }
@@ -371,6 +372,24 @@ namespace CoreTests
 			Check(System.Runtime.Loader.AssemblyLoadContext.GetLoadContext(asm)?.IsCollectible == true,
 				  "Newtonsoft.Json in the default context kept every unloaded copy of both mods alive (its static cache holds their types)");
 			ScriptDomain.Unload(d);
+		}
+
+		[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+		static WeakReference LoadDescribeUnload()
+		{
+			var d = NewDomain();
+			var type = d.ResolveForScripts(new System.Reflection.AssemblyName("CacheDep")).GetType("CacheDep.Marker");
+			System.ComponentModel.TypeDescriptor.GetEvents(type);   // as Newtonsoft does for enRage's save types
+			System.ComponentModel.TypeDescriptor.GetConverter(type);
+			System.ComponentModel.TypeDescriptor.GetProperties(type);
+			return ScriptDomain.Unload(d);
+		}
+
+		static void TypeDescriptorCache()
+		{
+			EmitDll(Path.Combine(_tmp, "scripts"), "CacheDep");
+			Check(ScriptDomain.WaitCollected(LoadDescribeUnload()),
+				  "TypeDescriptor's static caches kept a script type, and with it every unloaded copy of both mods");
 		}
 
 		static void Unload()

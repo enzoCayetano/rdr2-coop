@@ -189,6 +189,7 @@ namespace RDR2DN
 			domain.Abort();
 			domain.Dispose();
 			ClearShared();
+			ClearTypeDescriptorCaches();
 
 			try
 			{
@@ -212,6 +213,55 @@ namespace RDR2DN
 		{
 			foreach (var key in SharedKeys)
 				try { AppDomain.CurrentDomain.SetData(key, null); } catch (Exception) { }
+		}
+
+		// TypeDescriptor (System.ComponentModel) caches what it learns about a type in statics for the life of the process;
+		// Newtonsoft.Json asks it about enRage's save types, so those caches kept every unloaded copy of both mods alive.
+		// .NET's hot reload empties most of them through the assembly's MetadataUpdateHandler; Insert does the same. Two
+		// it leaves (which types the default provider set up, and what that provider learned about each) lose the
+		// unloaded scripts' types by hand: private fields of the .NET 9 runtime the mod ships, so a missing one is logged.
+		static void ClearTypeDescriptorCaches()
+		{
+			const BindingFlags Static = BindingFlags.NonPublic | BindingFlags.Static, Instance = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
+			try
+			{
+				var td = typeof(System.ComponentModel.TypeDescriptor);
+				foreach (var handler in td.Assembly.GetCustomAttributes<System.Reflection.Metadata.MetadataUpdateHandlerAttribute>())
+				{
+					handler.HandlerType.GetMethod("ClearCache", Static | BindingFlags.Public, null, new[] { typeof(Type[]) }, null)
+						?.Invoke(null, new object[] { null });
+				}
+
+				object initialized = td.GetField("s_defaultProviderInitialized", Static)?.GetValue(null);
+				if (initialized == null || !(td.GetField("s_providerTable", Static)?.GetValue(null) is System.Collections.IEnumerable providers))
+				{
+					Log.Message(Log.Level.Warning, "TypeDescriptor's caches aren't where they were in .NET 9: unloaded scripts may stay in memory");
+					return;
+				}
+				int dropped = DropScriptTypes(initialized) + DropScriptTypes(td.GetField("s_providerTypeTable", Static)?.GetValue(null));
+				foreach (var entry in providers)
+				{
+					for (object node = (entry as System.Collections.DictionaryEntry?)?.Value; node != null; node = node.GetType().GetField("Next", Instance)?.GetValue(node))
+					{
+						object provider = node.GetType().GetField("Provider", Instance)?.GetValue(node);
+						dropped += DropScriptTypes(provider?.GetType().GetField("_typeData", Instance)?.GetValue(provider));
+					}
+				}
+				Log.Message(Log.Level.Debug, "TypeDescriptor let go of ", dropped.ToString(), " unloaded script type(s)");
+			}
+			catch (Exception ex)
+			{
+				Log.Message(Log.Level.Warning, "Couldn't clear TypeDescriptor's caches: ", ex.Message);
+			}
+		}
+
+		// Removes the keys that are types from collectible assemblies (at unload, only the unloaded scripts make those).
+		static int DropScriptTypes(object cache)
+		{
+			if (!(cache is System.Collections.IDictionary dict)) return 0;
+			var keys = dict.Keys.OfType<Type>().Where(t => t.Assembly.IsCollectible).ToList();
+			foreach (var key in keys) dict.Remove(key);
+			return keys.Count;
 		}
 
 		/// <summary>
