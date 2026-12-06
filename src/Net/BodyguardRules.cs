@@ -50,6 +50,30 @@ namespace RDR2Coop.Net
         };
         public const string Knife = "WEAPON_MELEE_KNIFE";
 
+        // What he may carry, one setting for the whole crew ([Gameplay] BodyguardWeapons): All, Sidearm (no long
+        // gun), Fists (no guns). Holstered when nothing is happening.
+        public enum GuardWeapons : byte { All, Sidearm, Fists }
+        public enum HeldWeapon : byte { Unarmed, Sidearm, LongGun }
+        public const int HolsterAfterMs = 5000;   // this long out of the fight and the gun goes away
+
+        /// <summary>BodyguardWeapons: "Sidearm..." and "Fists..." are matched loosely; anything else is All.</summary>
+        public static GuardWeapons ParseWeapons(string text)
+        {
+            string s = text == null ? "" : text.Trim();
+            if (s.StartsWith("side", StringComparison.OrdinalIgnoreCase)) return GuardWeapons.Sidearm;
+            if (s.StartsWith("fist", StringComparison.OrdinalIgnoreCase)) return GuardWeapons.Fists;
+            return GuardWeapons.All;
+        }
+
+        /// <summary>The gun in his hands: none while nothing is happening, the long gun on foot in a fight, the
+        /// sidearm while mounted, and never a gun in Fists mode.</summary>
+        public static HeldWeapon WantedWeapon(GuardWeapons mode, bool fighting, bool mounted, long idleMs)
+        {
+            if (mode == GuardWeapons.Fists) return HeldWeapon.Unarmed;
+            if (!fighting && idleMs >= HolsterAfterMs) return HeldWeapon.Unarmed;
+            return mounted || mode == GuardWeapons.Sidearm ? HeldWeapon.Sidearm : HeldWeapon.LongGun;
+        }
+
         public static string PickName(Random r) =>
             FirstNames[r.Next(FirstNames.Length)] + " " + LastNames[r.Next(LastNames.Length)];
 

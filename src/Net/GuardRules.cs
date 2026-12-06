@@ -18,6 +18,20 @@ namespace RDR2Coop.Net
         public const int DayMinMinutes = 480;         // 8 game hours out
         public const float DayMinMeters = 500f;       // and half a kilometre covered
         public const int MaxMen = 3;
+        public const float HorseMinAway = 6f;          // his horse never appears closer to the player than this
+
+        /// <summary>Where his horse comes from, as an offset from the player in his own frame: behind and to one
+        /// side, never within HorseMinAway. attempt 0 is the first choice, 1 the mirror side, 2 straight behind.</summary>
+        public static (float x, float y) HorseSpot(int slot, int attempt)
+        {
+            float side = 4f + Math.Max(0, slot);
+            switch (attempt)
+            {
+                case 1: return (-side, -12f - slot);
+                case 2: return (0f, -20f - slot);
+                default: return (side, -12f - slot);
+            }
+        }
 
         /// <summary>What one tick of his health means for his state. Outright deaths are intended: a hit that takes
         /// him from above DownedHealth straight to dead kills him for good.</summary>
@@ -44,6 +58,13 @@ namespace RDR2Coop.Net
 
         public static GuardState Recover(GuardState state, long laidUpUntil, long nowMinutes) =>
             state == GuardState.LaidUp && nowMinutes >= laidUpUntil ? GuardState.OffDuty : state;
+
+        /// <summary>What a revive does. The first time he goes down he gets back up and rejoins the fight; a second
+        /// down within a game day puts him out to recover (asked for, 5 Dec). A clock that jumped back with an older
+        /// save never costs him the second chance.</summary>
+        public static ReviveFate Revive(long firstDownAt, long nowMinutes) =>
+            firstDownAt == 0 || nowMinutes < firstDownAt || nowMinutes - firstDownAt >= LaidUpMinutes
+                ? ReviveFate.BackUp : ReviveFate.LaidUp;
 
         /// <summary>A man down when the game closed or loaded counts as revived: laid up, never dead.</summary>
         public static GuardState OnLoad(GuardState state) => state == GuardState.Downed ? GuardState.LaidUp : state;

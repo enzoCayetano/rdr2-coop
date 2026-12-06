@@ -76,6 +76,7 @@ namespace RDR2Coop.Mod
         public static bool SplitAggro = true;    // enemies in a fight also go for the guests, not only the host (beta.20)
         public static bool PosseDifficulty = false;   // enemies shoot straighter and harder for each partner (beta.20, off unless asked for)
         public static bool Bodyguard = true;     // a hired gun who follows and fights for a player who is alone (src/Mod/Bodyguard.cs)
+        public static RDR2Coop.Net.BodyguardRules.GuardWeapons BodyguardWeapons = RDR2Coop.Net.BodyguardRules.GuardWeapons.All;   // All, Sidearm or Fists
         public static RDR2Coop.Net.DifficultyLevel DifficultyLevel = RDR2Coop.Net.DifficultyLevel.Off;   // this fork's default (upstream: Balanced)
 
         public static void Load(Ini ini)
@@ -104,6 +105,7 @@ namespace RDR2Coop.Mod
             SplitAggro = On(ini, "SplitAggro");
             PosseDifficulty = ini.Get("Gameplay", "PosseDifficulty", "No").Trim().StartsWith("y", StringComparison.OrdinalIgnoreCase);
             Bodyguard = On(ini, "Bodyguard");
+            BodyguardWeapons = RDR2Coop.Net.BodyguardRules.ParseWeapons(ini.Get("Gameplay", "BodyguardWeapons", "All"));
             DifficultyLevel = RDR2Coop.Net.PosseDifficultyRules.Parse(ini.Get("Gameplay", "DifficultyScale", "Off"));
             Puppet.CarrySteer = ini.Get("Testing", "RideDoubleSteer", "rider").Trim().ToLowerInvariant();   // a stand-in's horse with our player behind: rider | horse | none
             Puppet.CarryGroup = ini.Get("Testing", "RideDoubleGroup", "No").Trim().StartsWith("y", StringComparison.OrdinalIgnoreCase);

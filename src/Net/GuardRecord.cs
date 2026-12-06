@@ -12,6 +12,7 @@ using System.Text;
 namespace RDR2Coop.Net
 {
     public enum GuardState : byte { Active, OffDuty, Downed, LaidUp, Dead }
+    public enum ReviveFate : byte { BackUp, LaidUp }   // his first revive puts him back in the fight, a second does not
 
     [DataContract]
     public sealed class GuardRecord
@@ -38,6 +39,7 @@ namespace RDR2Coop.Net
         [DataMember] public int DiedDay;
         [DataMember] public GuardState State;
         [DataMember] public long LaidUpUntil;    // game minutes; see GuardRules.GameMinutes
+        [DataMember] public long FirstDownAt;    // game minutes of his first down in this spell (stamped at that revive); 0 = none
         [DataMember] public int BledMs;          // bleed-out already counted; paused time is never added
     }
 
