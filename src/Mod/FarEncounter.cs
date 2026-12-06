@@ -65,9 +65,17 @@ namespace RDR2Coop.Mod
             else if (downed || me.IsDead) outcome = "beat";
             else if (Peds.Position(_leader).DistanceTo(me.Position) > SlippedAway || now - _since > GiveUpMs) outcome = "slipped";
             if (outcome == null) return;
+            if (outcome == "beat") Stop();   // the guest is down: the gang stops firing while it's released
             Report(link, link.HostId, _id, outcome, byMe, headshot);
             CoopScript.Log($"far encounter {_name}: {outcome}{(byMe ? " by us" : "")}{(headshot ? " (headshot)" : "")}");
             Clear();
+        }
+
+        // Out of the fight: their combat tasks cancelled (a released ped goes back to the game, not to shooting).
+        void Stop()
+        {
+            foreach (int p in _peds)
+                if (Peds.Exists(p) && !PED.IS_PED_A_PLAYER(p)) TASK.CLEAR_PED_TASKS(p, false, false);
         }
 
         // Peds left to the game (they wander off or despawn), never deleted in view.

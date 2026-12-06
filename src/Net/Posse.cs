@@ -30,6 +30,7 @@ namespace RDR2Coop.Net
         public byte Id;
         public Vec3 Position;
         public bool CanFight;    // not down, dead, in a cutscene, or playing a mission companion
+        public bool Downed;      // on the ground: enemies on them are released to whoever can still shoot
     }
 
     public sealed class AggroSplit
@@ -62,7 +63,11 @@ namespace RDR2Coop.Net
             var target = shared.ToDictionary(e => e.Key, e => e.Target);
             var load = fighters.ToDictionary(p => p.Id, p => shared.Count(e => e.Target == p.Id));
             var positions = players.ToDictionary(p => p.Id, p => p.Position);
-            bool InReach(AggroEnemy e, AggroPlayer p) => p.Id == host || Vec3.Distance(e.Position, p.Position) <= MaxGuestDistance;
+            var downed = new HashSet<byte>(players.Where(p => p.Downed).Select(p => p.Id));
+            var released = new HashSet<int>();
+            if (fighters.All(p => downed.Contains(p.Id))) return moves;   // nobody standing: the AI finds no target by itself
+            bool InReach(AggroEnemy e, AggroPlayer p) => !downed.Contains(p.Id)
+                && (p.Id == host || Vec3.Distance(e.Position, p.Position) <= MaxGuestDistance);
             void Assign(AggroEnemy e, byte to)
             {
                 byte previous = target[e.Key];
@@ -71,11 +76,23 @@ namespace RDR2Coop.Net
                 Move(moves, target, e.Key, to, now);
             }
 
+            // An enemy on a downed player is taken off them even when it isn't a shared enemy (enRage's nemeses
+            // hold a grudge of their own): it goes to whichever fighter can take it, or stays and finds nothing.
+            foreach (var e in enemies.OrderBy(e => e.Key))
+            {
+                if (!downed.Contains(e.Target)) continue;
+                if (load.ContainsKey(e.Target)) load[e.Target]--;
+                released.Add(e.Key);
+                var replacement = fighters.Where(p => InReach(e, p)).OrderBy(p => load.TryGetValue(p.Id, out int n) ? n : 0)
+                    .ThenBy(p => Vec3.Distance(e.Position, p.Position)).ThenBy(p => p.Id).FirstOrDefault();
+                if (replacement.Id != 0) { target[e.Key] = e.Target; load[e.Target] = load.TryGetValue(e.Target, out int was) ? was + 1 : 1; Assign(e, replacement.Id); }
+            }
+
             // An unavailable target is released immediately, even during the usual hold.
             foreach (var e in shared)
             {
-                if (load.ContainsKey(e.Target)) continue;
-                var replacement = fighters.Where(p => InReach(e, p)).OrderBy(p => load[p.Id])
+                if (released.Contains(e.Key) || load.ContainsKey(e.Target)) continue;
+                var replacement = fighters.Where(p => InReach(e, p)).OrderBy(p => load.TryGetValue(p.Id, out int n) ? n : 0)
                     .ThenBy(p => Vec3.Distance(e.Position, p.Position)).ThenBy(p => p.Id).FirstOrDefault();
                 if (replacement.Id != 0) Assign(e, replacement.Id);
             }

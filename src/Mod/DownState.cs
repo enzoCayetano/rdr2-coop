@@ -31,7 +31,7 @@ namespace RDR2Coop.Mod
         public DownState() { _current = this; }
         long _calmSince = -1, _lastRagdoll, _deadSince = -1, _clearScreenUntil = -1, _downSince = -1;
         const int ClearScreenMs = 30000;   // after bringing us back from the game's death: its respawn screen is lifted for this long
-        bool _wasDead, _returnAfterDeath, _held, _guarding, _clearLogged, _bledOut, _letGo, _gaveUp;
+        bool _wasDead, _returnAfterDeath, _held, _guarding, _clearLogged, _bledOut, _letGo, _gaveUp, _ignored;
         readonly DownedEffect _effect = new DownedEffect();
         readonly EveryoneDown _everyone = new EveryoneDown();
         static readonly uint[] KeepWhileDown = { 0xA987235F, 0xD2047988, 0xD82E0BD2, 0x4A903C11 };   // INPUT_LOOK_LR, INPUT_LOOK_UD, INPUT_FRONTEND_PAUSE(_ALTERNATE): down we can still look around and pause
@@ -65,6 +65,7 @@ namespace RDR2Coop.Mod
             _effect.Stop();
             _everyone.Reset();
             _downSince = -1;
+            IgnoredByEveryone(false);
             var me = Me;
             if (at.HasValue)
             {
@@ -87,6 +88,7 @@ namespace RDR2Coop.Mod
             _effect.Stop();
             _everyone.Reset();
             _downSince = -1;
+            IgnoredByEveryone(false);
             var me = Me;
             ENTITY.SET_ENTITY_INVINCIBLE(me.Handle, false);
             if (Health < MaxHealth / 2) ENTITY.SET_ENTITY_HEALTH(me.Handle, MaxHealth / 2, 0);
@@ -133,6 +135,9 @@ namespace RDR2Coop.Mod
             if (_wasDead) { _wasDead = false; _bledOut = false; _returnAfterDeath = following; _calmSince = -1; }
             if (now < _clearScreenUntil) ClearDeathScreen();
             if (_letGo && !IsDown) _letGo = false;   // up again: the hold back (the next death waits for a revive again)
+            bool noTarget = IsDown && !me.IsDead;
+            IgnoredByEveryone(noTarget);
+            if (noTarget) Untargetable(me.Handle);
 
             if (!IsDown)
             {
@@ -198,6 +203,22 @@ namespace RDR2Coop.Mod
                 GetUp(far ? Beside(ownerPos.Value) : (Vector3?)null, "the fight's over - back on your feet");
                 return;
             }
+        }
+
+        // A player on the ground is no target: enemies turn on whoever still stands, or search, instead of keeping
+        // their fire on the downed one. The reset flag lasts one frame, so this is called every tick while down.
+        public static void Untargetable(int ped)
+        {
+            if (Peds.Exists(ped)) PED.SET_PED_RESET_FLAG(ped, (int)ePedScriptResetFlags.PRF_CannotBeTargetedByAI, true);
+        }
+
+        // The local player, the same plus the game's own everyone-ignore (a toggle: cleared once when we're up).
+        void IgnoredByEveryone(bool on)
+        {
+            if (on == _ignored) return;
+            _ignored = on;
+            PLAYER.SET_EVERYONE_IGNORE_PLAYER(Game.Player.Handle, on);
+            CoopScript.Log(on ? "down: enemies ignore us while we're down" : "down: enemies can target us again");
         }
 
         // While a partner can still revive us, the game's respawn after a death waits and its death camera stays off.

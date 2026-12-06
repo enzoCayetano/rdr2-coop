@@ -567,19 +567,23 @@ namespace RDR2Coop.Mod
         }
 
         // The same, without fist fights (the down state: a brawler goes on swinging at a downed player, which would keep
-        // them down until the 3 min bleed-out).
-        bool _armed;
-        long _armedAt = -1000;
+        // them down until the 3 min bleed-out). allies adds our partners' stand-ins: while we're down the fight goes
+        // on with them, and that keeps us down too.
+        bool _armed, _armedWithAllies;
+        long _armedAt = -1000, _armedAlliesAt = -1000;
         static uint _unarmed;
-        public bool ArmedCombatNear(RDR2.Math.Vector3 at, float radius, long now)
+        public bool ArmedCombatNear(RDR2.Math.Vector3 at, float radius, long now, IEnumerable<int> allies = null)
         {
-            if (now - _armedAt < 500) return _armed;
-            _armedAt = now;
+            bool everyone = allies != null;
+            if (now - (everyone ? _armedAlliesAt : _armedAt) < 500) return everyone ? _armedWithAllies : _armed;
+            if (everyone) _armedAlliesAt = now; else _armedAt = now;
             if (_unarmed == 0) _unarmed = MISC.GET_HASH_KEY("WEAPON_UNARMED");
-            int me = PLAYER.PLAYER_PED_ID();
-            _armed = EntityScan.Peds(new[] { at }, radius).Any(h => Peds.Exists(h) && !PED.IS_PED_A_PLAYER(h) && !ENTITY.IS_ENTITY_DEAD(h)
-                && PED.IS_PED_IN_COMBAT(h, me) && !Brawler(h));
-            return _armed;
+            var us = new List<int> { PLAYER.PLAYER_PED_ID() };
+            if (everyone) us.AddRange(allies);
+            bool seen = EntityScan.Peds(new[] { at }, radius).Any(h => Peds.Exists(h) && !PED.IS_PED_A_PLAYER(h) && !ENTITY.IS_ENTITY_DEAD(h)
+                && !Brawler(h) && us.Any(u => PED.IS_PED_IN_COMBAT(h, u)));
+            if (everyone) _armedWithAllies = seen; else _armed = seen;
+            return seen;
         }
 
         static bool Brawler(int h)
