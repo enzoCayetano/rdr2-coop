@@ -179,7 +179,7 @@ namespace RDR2Coop.Mod
 
         void PublishEnrage(long now)
         {
-            var men = _men.Where(m => m.Spawned).Select(m => (m.Handle, m.Record.Id, m.Name, m.TitleLine)).ToList();
+            var men = _men.Where(m => m.Spawned).Select(m => (m.Handle, m.Record.Id, m.Name, m.TitleLine, m.Record.State == GuardState.Downed)).ToList();
             EnrageCompanions.Publish(men, now);
         }
 
@@ -260,7 +260,7 @@ namespace RDR2Coop.Mod
 
         void Fall(Bodyguard m, long now)
         {
-            CoopScript.Say($"{m.Name} is dead.");
+            if (!EnrageCompanions.SkullCards) CoopScript.Say($"{m.Name} is dead.");   // with patch 0.7.8 enRage leaves a skull on his card instead
             CoopScript.Log("bodyguard: died: " + m.Name);
             m.Record.State = GuardState.Dead;
             m.Record.DiedDay = (int)(NowGameMinutes() / GuardRules.LaidUpMinutes);

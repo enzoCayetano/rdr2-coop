@@ -4,6 +4,7 @@ Servers and players must run the same protocol version; when it changes, update
 the server's relay.py together with the mod.
 
 ## Unreleased
+- With enRage patch 0.7.8, enRage's name cards put a man's name on the game's prompt straight away, keep a skull on a fallen man's card instead of a "is dead." line, and show a health bar while he's hurt.
 - Fixed: a bodyguard now fights beside you in a story mission even when the mission calls your attackers allies, as in the Valentine bar brawl.
 - New bodyguard command: "Keep your distance" (15 m, 25 m behind a wagon), the opposite of "Stay close".
 - The mod is now called RDR2 Redux, with a new logo, installer and website. Files in your game folder keep their names, so nothing needs reinstalling.
