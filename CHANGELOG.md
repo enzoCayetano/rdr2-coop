@@ -5,6 +5,9 @@ the server's relay.py together with the mod.
 
 ## Unreleased
 
+## 0.10.0-beta.14.4 (beta, 5 Dec 2026) - protocol 14
+- No game changes: a bodyguard can come back with different facial hair, noted under Known issues until it is fixed.
+
 ## 0.10.0-beta.14.3 (beta, 5 Dec 2026) - protocol 14
 - Bodyguards keep their facial hair too: the saved look is put back once more after the game has finished dressing him.
 

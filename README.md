@@ -62,6 +62,9 @@ F10 > More > "Save logs to the Desktop" zips them for you.
 
 ## Known issues
 
+- **A bodyguard comes back with different facial hair.** His name, model, clothes, guns and horse are
+  saved and come back, but the game re-randomises the face on a fresh spawn, so the same man can return
+  with a different beard. To fix later: save and restore the face pieces the same way his clothes are.
 - **Partner animations are only partly there.** Eating, drinking, smoking and the journal show on a
   partner's stand-in. Looting a body, skinning an animal, and brushing or feeding a horse don't: the
   game's loot animations play nothing on a player character, and brushing and feeding report the same
