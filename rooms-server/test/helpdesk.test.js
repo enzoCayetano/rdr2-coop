@@ -71,7 +71,7 @@ test('pictures are sent with their real type', () => {
 })
 
 test("links the script uses pass; any other link stops the answer being posted", () => {
-  for (const ok of ['<https://github.com/BigCheeseThe3st/rdr2-coop/releases>', 'https://www.nexusmods.com/reddeadredemption2/mods/11238',
+  for (const ok of ['<https://github.com/enzoCayetano/rdr2-redux/releases>', 'https://www.nexusmods.com/reddeadredemption2/mods/11238',
                     '<https://www.dev-c.com/rdr2/scripthookrdr2/>', 'https://ko-fi.com/rdr2_coop', 'https://discord.gg/NAYzjAaQDs',
                     'https://github.com/Halen84/ScriptHookRDR2DotNet-V2/releases/tag/2.2.0', 'press **F10**, file RDR2Coop.log, RDR2Redux-0.7.3.zip'])
     assert.equal(unsafeLink(ok), null, ok)

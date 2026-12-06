@@ -1,4 +1,4 @@
-# RDR2 Co-op - changelog
+# RDR2 Redux - changelog
 
 Servers and players must run the same protocol version; when it changes, update
 the server's relay.py together with the mod.

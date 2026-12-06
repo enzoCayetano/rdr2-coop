@@ -34,7 +34,7 @@ Setup
   installer from https://dotnet.microsoft.com/download/dotnet/9.0), reopen the terminal and
   check again. Git too (`git --version`; else `winget install Git.Git`). No Visual Studio,
   mono or zig needed.
-- Upstream: https://github.com/Erekle2909/rdr2-coop. Fork it to my GitHub account,
+- Upstream: https://github.com/enzoCayetano/rdr2-redux. Fork it to my GitHub account,
   clone my fork, add upstream as a remote. Before every new piece of work:
   git fetch upstream && git checkout -b <issue-number>-<short-name> upstream/main
 - Read README.md, BUILDING.md, CONTRIBUTING.md and CHANGELOG.md first and keep to them.

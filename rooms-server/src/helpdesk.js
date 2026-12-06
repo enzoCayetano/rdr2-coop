@@ -104,7 +104,7 @@ export function transcript(msgs, botId, isStaff, files = {}) {
 
 // The only places the bot may link to. A player's message or file could try to make it post another
 // link (a fake "fix" download) with the bot's authority, in a ticket or in public: such an answer isn't posted.
-const SAFE_LINK = /^(?:www\.)?(?:github\.com\/(?:BigCheeseThe3st|Halen84)\/|nexusmods\.com\/reddeadredemption2\/|dev-c\.com\/|ko-fi\.com\/rdr2_coop\b|discord\.gg\/NAYzjAaQDs\b|discord\.com\/channels\/1563512390056943709\/)/i
+const SAFE_LINK = /^(?:www\.)?(?:github\.com\/(?:enzoCayetano|BigCheeseThe3st|Halen84)\/|nexusmods\.com\/reddeadredemption2\/|dev-c\.com\/|ko-fi\.com\/rdr2_coop\b|discord\.gg\/NAYzjAaQDs\b|discord\.com\/channels\/1563512390056943709\/)/i
 
 /** The first link in a reply that isn't one of ours, or null. */
 export function unsafeLink(text) {

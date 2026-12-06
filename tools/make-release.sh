@@ -7,7 +7,7 @@
 #   RDR2Redux-Full-<v>.zip                  GitHub release: all of them in one (incl. the enRage patch)
 #   RDR2Redux-Windows-<v>.zip               GitHub release: mod + server + enRage patch + Windows installer exe
 #   RDR2Redux-enRage-Patch-<pv>.zip         optional: the enRage co-op patch (binary patch)
-# All unpack into a folder called RDR2-Coop, so they land together. The main file
+# All unpack into a folder called RDR2Redux, so they land together. The main file
 # carries the .NET runtime (Microsoft, MIT; ~35 MB zipped), so its first Nexus
 # upload may wait in quarantine. No enRage code or files ship.
 #   tools/make-release.sh
@@ -36,7 +36,7 @@ fi
 if grep -q "^enrage-patch $PATCH_VERSION " "$BUILT" && ! grep -qx "enrage-patch $PATCH_VERSION $PATCHED_SHA" "$BUILT"; then
   echo "the enRage patch changed since $PATCH_VERSION was built: bump ENRAGE_PATCH_VERSION + its changelog"; exit 1
 fi
-N=RDR2-Coop                              # top folder in every zip
+N=RDR2Redux                              # top folder in every zip
 MAIN=release/.stage/main/$N
 SHDN=release/.stage/shdn/$N
 TOOLS=release/.stage/tools/$N
@@ -126,7 +126,7 @@ cat > "$TOOLS/README-INSTALLER.txt" <<'EOF'
 RDR2 Redux - Linux installer (optional download)
 ================================================
 Unpack this in the same place as the main RDR2 Redux download: it goes into
-the same RDR2-Coop folder.
+the same RDR2Redux folder.
 
   setup.py           Linux (Steam + Proton) installer: python3 setup.py
                      Installs ScriptHookRDR2 if missing (downloaded from its

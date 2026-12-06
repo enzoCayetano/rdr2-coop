@@ -34,13 +34,13 @@ Installation instructions
 
 Windows (installer)
 
-1. Download RDR2Redux-Windows-<version>.zip from GitHub and unpack it anywhere (not in the game folder).
+1. Download RDR2Redux-<version>.zip from GitHub and unpack it anywhere (not in the game folder).
 2. Double-click RDR2ReduxSetup.exe. It's unsigned, so Windows may warn you: click "More info", then "Run anyway".
 3. Answer its questions: your name, whether your game runs the server (the host), the room password, and whether to list your game online. It installs ScriptHookRDR2 if you don't have it, lets RDR2 through Windows Firewall, and switches ScriptHookRDR2DotNet off so the co-op link works.
 
 Linux (Steam + Proton, installer)
 
-1. Download RDR2Redux-Full-<version>.zip from GitHub, unpack it, and run python3 setup.py in that folder.
+1. Download RDR2Redux-Linux-Installer-<version>.zip from GitHub, unpack it, and run python3 setup.py in that folder.
 2. In Steam, open Red Dead Redemption 2 > Properties:
 
 Launch options: WINEDLLOVERRIDES="dinput8=n,b" %command%
