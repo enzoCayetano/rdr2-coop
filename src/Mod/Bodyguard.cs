@@ -34,6 +34,12 @@ namespace RDR2Coop.Mod
         bool _combatOn = true, _leaving;
         long _leftAt, _lastTask, _lastGuard, _lastSeat, _lastFight, _lastHealth = -1;
         long _engagedUntil, _loggedFightAt = -10000, _mountingUntil, _dismountUntil, _lastMount = -1000, _lastWeapon;
+        long _lastRagdoll = -1000;   // downed: the game stood him up and the ragdoll has to go back on
+        long _lastAction = -1000;    // last time he was in a fight or an order: the holster clock runs from it
+        long _rideInUntil, _lastRideIn = -10000, _lastRideTry = -1000;   // the ride-in window, its task clock, and the spawn retry
+        bool _rideInRetry;   // the ride-in is waiting on a model; he must not pop in beside you meanwhile
+        long _lastHorseTry, _horseDeadAt = -1;   // -1 = no horse died yet
+        int _horseAttempt;                        // which of HorseSpot's three tries the next spawn uses
         bool _wasMounted;
         int _loggedFightTarget;
         long _now, _lastAimMs = -1, _lastBleedTick = -1;
@@ -52,6 +58,9 @@ namespace RDR2Coop.Mod
         long _lastVehicleTask, _vehicleSince = -1;
         int _vehicleTarget;
         bool _friendlyFire;
+        bool _masked;            // his bandana is up, mirroring the player's
+        bool _maskTold;          // the no-mask-piece log is once a mask, not every half second
+        long _lastMask = -1000;
         bool _confirmLetGo;
         HoldFire _hold = new HoldFire();
 
@@ -83,16 +92,52 @@ namespace RDR2Coop.Mod
         public static bool AloneNow(ServerLink link) =>
             BodyguardRules.Alone(link != null, link != null && link.State == LinkState.Connected, link != null && link.IAmHost, link != null ? link.Roster.Count : 0);
 
-        /// <summary>Spawns him near the player with his saved look and kit; false while the model streams.</summary>
+        /// <summary>Spawns him near the player with his saved look and kit; false while the model streams. In open
+        /// country he rides in from down the road instead of appearing at your elbow (asked for, 5 Dec).</summary>
         public bool TrySpawn(bool gateOpen, int slot, long now)
         {
             if (!gateOpen || PLAYER.PLAYER_PED_ID() == 0 || Record.State != GuardState.Active) return false;
             int myPed = PLAYER.PLAYER_PED_ID();
+
+            if (CanRideIn(now))
+            {
+                int horse;
+                bool retry;
+                int riding = SpawnRiding(myPed, now, out horse, out retry);
+                if (riding != 0)
+                {
+                    Adopt(riding, slot, now);
+                    _horse = horse;
+                    DressHorse(horse);
+                    PED.SET_PED_ONTO_MOUNT(riding, horse, -1, true);
+                    _rideInUntil = now + 60000;
+                    _lastRideIn = -10000;
+                    CoopScript.Say($"{Name} is riding in.");
+                    CoopScript.Log($"bodyguard: riding in {riding} '{Name}' from {Peds.Position(riding).DistanceTo(Peds.Position(myPed)):0} m");
+                    return true;
+                }
+                if (retry) { _rideInRetry = true; return false; }   // the models are still streaming: never pop in at his elbow now
+                _rideInRetry = false;                               // no road there: he appears beside you, as before
+            }
+            if (_rideInRetry) return false;   // waiting on the ride-in models; the next second tries again
+
             Vector3 at = ENTITY.GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS(myPed, slot * 1.5f, -3f, 0f);
             int ped = Peds.TrySpawn(Record.Model, at, ENTITY.GET_ENTITY_HEADING(myPed));
             if (ped == 0) return false;
 
+            Adopt(ped, slot, now);
+            TryHorse(now);
+            CoopScript.Log($"bodyguard: spawned {ped} '{Name}' ({Record.Model:X8})");
+            return true;
+        }
+
+        void Adopt(int ped, int slot, long now)
+        {
             _ped = ped; _slot = slot; _leaving = false;
+            _rideInRetry = false;
+            _masked = false; _maskTold = false; _lastMask = -1000;
+            _rideInUntil = 0; _lastRideIn = -10000;
+            _horseDeadAt = -1;
             _captureAt = _applyAt = _reviveAt = _reviveLeftAt = -1;
             if (Record.Look.Tags == null || Record.Look.Tags.Count == 0)
             {
@@ -104,11 +149,38 @@ namespace RDR2Coop.Mod
             SetUp();
             _blip = MAP.BLIP_ADD_FOR_ENTITY(MISC.GET_HASH_KEY("BLIP_STYLE_FRIENDLY"), ped);
             if (_blip != 0) { MAP._SET_BLIP_NAME(_blip, $"{Name} (bodyguard)"); Blips.Note(_blip); }
-            TryHorse();
             _lastTask = _lastGuard = _lastSeat = _lastFight = 0; _lastHealth = -1; _combatOn = true;
-            CoopScript.Log($"bodyguard: spawned {ped} '{Name}' ({Record.Model:X8})");
             Dirty = true;
-            return true;
+        }
+
+        // A ride-in needs open country, a player on foot and a road behind him; indoors or in a mission he still
+        // appears next to you as before.
+        bool CanRideIn(long now) =>
+            !MissionProbe.StoryMission && Peds.VehicleOf(PLAYER.PLAYER_PED_ID()) == 0
+            && INTERIOR.GET_INTERIOR_FROM_ENTITY(PLAYER.PLAYER_PED_ID()) == 0
+            && now - _lastRideTry > 1000;
+
+        // Finds the nearest road 120 m behind the player and spawns man and horse there, facing you. 0 when there is
+        // no road there (retry false: he appears beside you) or the models are still streaming (retry true).
+        unsafe int SpawnRiding(int myPed, long now, out int horse, out bool retry)
+        {
+            horse = 0;
+            retry = false;
+            _lastRideTry = now;
+            double r = ENTITY.GET_ENTITY_HEADING(myPed) * Math.PI / 180.0;
+            Vector3 behind = Peds.Position(myPed) + new Vector3((float)Math.Sin(r) * 120f, (float)-Math.Cos(r) * 120f, 0f);
+            float* node = stackalloc float[6];   // the game writes a script vector: x, y and z in 8-byte slots
+            if (!PATHFIND.GET_CLOSEST_VEHICLE_NODE(behind, (Vector3*)node, 1, 3f, 0f)) return 0;
+            var at = new Vector3(node[0], node[2], node[4]);
+            if (at.DistanceTo(behind) > 80f || at.DistanceTo(Peds.Position(myPed)) < 40f) return 0;
+            float z = 0f;
+            if (MISC.GET_GROUND_Z_FOR_3D_COORD(at.X, at.Y, at.Z + 50f, &z, false)) at.Z = z;
+            int h = Peds.TrySpawn(Record.Horse, at, 0f);
+            if (h == 0) { retry = true; return 0; }
+            int ped = Peds.TrySpawn(Record.Model, at, 0f);
+            if (ped == 0) { Peds.Delete(h); retry = true; return 0; }
+            horse = h;
+            return ped;
         }
 
         void DespawnPed()
@@ -118,6 +190,8 @@ namespace RDR2Coop.Mod
             DeleteHorse();
             Blips.Remove(ref _blip);
             _ped = 0; _leaving = false; _target = 0; _myTarget = 0; _wasMounted = false;
+            _rideInRetry = false;
+            _masked = false; _maskTold = false; _lastMask = -1000; _rideInUntil = 0;
             _mountingUntil = _dismountUntil = 0; _order = BodyguardOrder.Follow;
             _lastMinute = -1;   // the gap while he was away is not time rode with you
             _captureAt = _applyAt = _reviveAt = _reviveLeftAt = -1;
@@ -191,7 +265,7 @@ namespace RDR2Coop.Mod
             int aimed = AimedAt();
             if (aimed != 0) { _lastAim = aimed; _lastAimMs = now; }
             if (_applyAt >= 0 && now >= _applyAt) { Looks.Apply(_ped, Record.Look); _applyAt = -1; }
-            if (_captureAt >= 0 && now >= _captureAt)
+            if (_captureAt >= 0 && now >= _captureAt && !_masked)
             {
                 var look = Looks.Capture(_ped);
                 if (look.Tags != null && look.Tags.Count > 0) { Record.Look = look; Dirty = true; _captureAt = -1; }
@@ -199,8 +273,10 @@ namespace RDR2Coop.Mod
             }
             TickVehicle(now);
             TickFriendlyFire();
-            if (Peds.Exists(_horse) && ENTITY.IS_ENTITY_DEAD(_horse)) DeleteHorse();   // a dead horse is no horse
-            if (!Peds.Exists(_horse)) TryHorse();
+            TickMask(now);
+            if (_rideInUntil > 0) { TickRideIn(now); return GuardTick.None; }   // the ride in owns him until he arrives
+            if (Peds.Exists(_horse) && ENTITY.IS_ENTITY_DEAD(_horse)) { DeleteHorse(); _horseDeadAt = now; }   // a dead horse is no horse
+            if (!Peds.Exists(_horse) && (_horseDeadAt < 0 || now - _horseDeadAt > 30000)) TryHorse(now);
             TickRide(PLAYER.PLAYER_PED_ID(), now);
             TickSeats(now);
             TickMission(now);
@@ -232,9 +308,10 @@ namespace RDR2Coop.Mod
             ENTITY.SET_ENTITY_HEALTH(_ped, GuardRules.DownedHealth, 0);
             PED.REMOVE_PED_FROM_GROUP(_ped);
             TASK.CLEAR_PED_TASKS_IMMEDIATELY(_ped, true, true);
-            PED.SET_PED_TO_RAGDOLL(_ped, GuardRules.BleedOutMs, GuardRules.BleedOutMs, 0, true, true, null);
+            PED.SET_PED_TO_RAGDOLL(_ped, GuardRules.BleedOutMs, GuardRules.BleedOutMs, 0, false, false, null);
             if (_blip != 0) MAP._SET_BLIP_NAME(_blip, $"{Name} (down, revive him)");
             _lastBleedTick = now;
+            _lastRagdoll = now;
             CoopScript.Say($"{Name} is down! Get to him and revive him.");
             CoopScript.Log("bodyguard: down: " + Name);
         }
@@ -242,6 +319,16 @@ namespace RDR2Coop.Mod
         GuardTick TickDowned(bool paused, long now)
         {
             if (IsDead() || ENTITY.GET_ENTITY_HEALTH(_ped) < GuardRules.DownedHealth) return DieNow();
+
+            // Kept limp the way DownState keeps the player down: the game stood him up a few seconds in
+            // (5 Dec), because a 40-health man is "injured" to it and the ragdoll aborts. While limp the
+            // timer is reset each tick instead of knocking him over again every second.
+            if (PED.IS_PED_RAGDOLL(_ped)) PED.RESET_PED_RAGDOLL_TIMER(_ped);
+            else if (now - _lastRagdoll > 500)
+            {
+                _lastRagdoll = now;
+                PED.SET_PED_TO_RAGDOLL(_ped, 4000, 4000, 0, false, false, null);
+            }
 
             if (_reviveAt >= 0)
             {
@@ -280,15 +367,34 @@ namespace RDR2Coop.Mod
             return GuardTick.None;
         }
 
-        /// <summary>Back on his feet and off to recover for a game day.</summary>
+        /// <summary>Revived with his heart going: the first down puts him straight back in the fight; a second
+        /// within a game day sends him off to recover, as before.</summary>
         public void Revive()
         {
-            Record.State = GuardState.LaidUp;
-            Record.LaidUpUntil = GuardRules.LaidUpUntil(BodyguardCrew.NowGameMinutes());
+            long now = BodyguardCrew.NowGameMinutes();
             Record.BledMs = 0;
             Record.Revives++;
             Dirty = true;
             _reviveAt = -1;
+            if (GuardRules.Revive(Record.FirstDownAt, now) == ReviveFate.BackUp)
+            {
+                Record.FirstDownAt = now;
+                Record.State = GuardState.Active;
+                ENTITY.SET_ENTITY_HEALTH(_ped, GuardRules.MaxHealth / 2, 0);
+                TASK.CLEAR_PED_TASKS_IMMEDIATELY(_ped, true, true);
+                // With friend fire on he stays out of the group, or the player's fists could not reach him again.
+                if (_friendlyFire) PED.REMOVE_PED_FROM_GROUP(_ped);
+                else PED.SET_PED_AS_GROUP_MEMBER(_ped, PLAYER.GET_PLAYER_GROUP(PLAYER.PLAYER_ID()));
+                if (_blip != 0) MAP._SET_BLIP_NAME(_blip, $"{Name} (bodyguard)");
+                _combatOn = true;
+                CoopScript.Say($"{Name} gets back on his feet. A second time down today and he's out till tomorrow.");
+                CoopScript.Log("bodyguard: back on his feet: " + Name);
+                return;
+            }
+
+            Record.FirstDownAt = 0;
+            Record.State = GuardState.LaidUp;
+            Record.LaidUpUntil = GuardRules.LaidUpUntil(now);
             TASK.CLEAR_PED_TASKS_IMMEDIATELY(_ped, true, true);
             PED.REMOVE_PED_FROM_GROUP(_ped);
             TASK.TASK_WANDER_STANDARD(_ped, 0f, 0);
@@ -316,6 +422,7 @@ namespace RDR2Coop.Mod
             Record.State = GuardState.LaidUp;
             Record.LaidUpUntil = GuardRules.LaidUpUntil(BodyguardCrew.NowGameMinutes());
             Record.BledMs = 0;
+            Record.FirstDownAt = 0;
             Dirty = true;
         }
 
@@ -381,6 +488,7 @@ namespace RDR2Coop.Mod
             if (Record.State != GuardState.LaidUp) return;
             if (GuardRules.Recover(Record.State, Record.LaidUpUntil, minute) != GuardState.OffDuty) return;
             Record.State = GuardState.OffDuty;
+            Record.FirstDownAt = 0;
             CoopScript.Say($"{Name} is fit to ride again.");
             CoopScript.Log("bodyguard: laid-up time over: " + Name);
             Dirty = true;
@@ -400,23 +508,36 @@ namespace RDR2Coop.Mod
             ENTITY.SET_ENTITY_MAX_HEALTH(_ped, GuardRules.MaxHealth);
             ENTITY.SET_ENTITY_HEALTH(_ped, GuardRules.MaxHealth, 0);
             WEAPON.SET_PED_DROPS_WEAPONS_WHEN_DEAD(_ped, false);
-            // The long gun is the one in his hands: he was reaching for the revolver too often (the author, 4 Dec).
+            // The kit follows [Gameplay] BodyguardWeapons: All keeps the long gun in his hands (he was reaching for
+            // the revolver too often, the author, 4 Dec), Sidearm drops the long gun, Fists drops both.
             _sidearm = Record.Sidearm;
             _longGun = Record.LongGun;
             Give(_ped, MISC.GET_HASH_KEY(BodyguardRules.Knife));
-            Give(_ped, _sidearm);
-            Give(_ped, _longGun);
-            WEAPON.SET_CURRENT_PED_WEAPON(_ped, _longGun, true, 0, false, false);
+            if (Sync.BodyguardWeapons != BodyguardRules.GuardWeapons.Fists)
+            {
+                Give(_ped, _sidearm);
+                if (Sync.BodyguardWeapons == BodyguardRules.GuardWeapons.All) Give(_ped, _longGun);
+            }
+            uint start = Sync.BodyguardWeapons == BodyguardRules.GuardWeapons.Fists ? MISC.GET_HASH_KEY("WEAPON_UNARMED")
+                : Sync.BodyguardWeapons == BodyguardRules.GuardWeapons.Sidearm ? _sidearm : _longGun;
+            WEAPON.SET_CURRENT_PED_WEAPON(_ped, start, true, 0, false, false);
         }
 
-        // The game hands him the sidearm when he mounts and he may reach for it in a fight; back to the long gun on
-        // foot, checked every couple of seconds so a deliberate switch is not fought every frame.
-        void KeepLongGun(long now)
+        // The gun in his hands follows BodyguardRules.WantedWeapon: holstered when nothing is happening, the long gun
+        // on foot in a fight, the sidearm in the saddle or in Sidearm mode. Checked every couple of seconds so a
+        // deliberate switch is not fought every frame.
+        void KeepWeapon(long now)
         {
-            if (_longGun == 0 || PED.IS_PED_ON_MOUNT(_ped) || now - _lastWeapon < 2000) return;
-            if (Peds.CurrentWeapon(_ped) != _sidearm) return;
+            if (now - _lastWeapon < 2000) return;
+            bool fighting = PED.IS_PED_IN_COMBAT(_ped, 0) || PED.IS_PED_SHOOTING(_ped) || _order == BodyguardOrder.Attack
+                || now < _engagedUntil;
+            if (fighting) _lastAction = now;
+            var want = BodyguardRules.WantedWeapon(Sync.BodyguardWeapons, fighting, PED.IS_PED_ON_MOUNT(_ped), now - _lastAction);
+            uint weapon = want == BodyguardRules.HeldWeapon.Sidearm ? _sidearm
+                : want == BodyguardRules.HeldWeapon.LongGun ? _longGun : MISC.GET_HASH_KEY("WEAPON_UNARMED");
+            if (weapon == 0 || Peds.CurrentWeapon(_ped) == weapon) return;
             _lastWeapon = now;
-            WEAPON.SET_CURRENT_PED_WEAPON(_ped, _longGun, true, 0, false, false);
+            WEAPON.SET_CURRENT_PED_WEAPON(_ped, weapon, true, 0, false, false);
         }
 
         static void Give(int ped, uint weapon)
@@ -425,26 +546,91 @@ namespace RDR2Coop.Mod
             WEAPON.SET_PED_INFINITE_AMMO(ped, true, weapon);
         }
 
-        void TryHorse()
+        // His horse is brought from behind him, not out of his back pocket: a spawn 3 m away could land on the
+        // player while he walked (reported 5 Dec). A spot with no ground (water, a roof) moves on to the next try.
+        unsafe void TryHorse(long now)
         {
+            if (now - _lastHorseTry < 500) return;
+            _lastHorseTry = now;
             int myPed = PLAYER.PLAYER_PED_ID();
-            Vector3 at = ENTITY.GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS(myPed, 2.5f + _slot, -2.5f, 0f);
+            var (ox, oy) = GuardRules.HorseSpot(_slot, _horseAttempt);
+            Vector3 at = ENTITY.GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS(myPed, ox, oy, 0f);
+            float z = 0f;
+            if (!MISC.GET_GROUND_Z_FOR_3D_COORD(at.X, at.Y, at.Z + 50f, &z, false))
+            {
+                _horseAttempt = (_horseAttempt + 1) % 3;   // no ground there: try the mirror side, then straight behind
+                return;
+            }
+            at.Z = z;
+            if (Peds.Position(myPed).DistanceTo(at) < GuardRules.HorseMinAway) { _horseAttempt = (_horseAttempt + 1) % 3; return; }
             int horse = Peds.TrySpawn(Record.Horse, at, ENTITY.GET_ENTITY_HEADING(myPed));
-            if (horse == 0) return;
+            if (horse == 0) return;   // the model is still streaming: the same spot next time
+            _horseAttempt = 0;
             _horse = horse;
-            // Tack is a shop item, not an outfit: dress the horse directly. The player's saddle pointers stay untouched.
-            // Hashes are single-player items from rdr3_discoveries clothes/cloth_hash_names.lua (saddle, blanket,
-            // stirrups, saddlebag, bedroll).
+            DressHorse(horse);
+            CoopScript.Log($"bodyguard: horse {horse}: tack applied");
+        }
+
+        // Tack is a shop item, not an outfit: dress the horse directly. The player's saddle pointers stay untouched.
+        // Hashes are single-player items from rdr3_discoveries clothes/cloth_hash_names.lua (saddle, blanket,
+        // stirrups, saddlebag, bedroll).
+        void DressHorse(int horse)
+        {
             uint[] tack = { 0x20359E53, 0x508B80B9, 0x67AF7302, 0xF0C30271, 0x12F0DF9F };
             foreach (uint item in tack) PED._APPLY_SHOP_ITEM_TO_PED(horse, item, true, false, false);
             PED._UPDATE_PED_VARIATION(horse, true, true, true, true, true);
-            CoopScript.Log($"bodyguard: horse {horse}: tack applied");
         }
 
         void DeleteHorse()
         {
             if (Peds.Exists(_horse)) Peds.Delete(_horse);
             _horse = 0;
+        }
+
+        // Masks mirror the player's (asked for, 5 Dec): bandana up when his is up, his own saved look back when it
+        // comes down. The mask is never captured into Record.Look, so hiring him while masked cannot save it.
+        void TickMask(long now)
+        {
+            if (now - _lastMask < 500) return;
+            _lastMask = now;
+            if (PLAYER.PLAYER_PED_ID() == 0) return;
+            bool mine = Disguise.Masked(PLAYER.PLAYER_PED_ID());
+            if (mine == _masked) return;
+            if (mine)
+            {
+                if (!ApplyMask()) return;   // nothing on the player looks like a mask yet: try again next half second
+                _masked = true;
+                CoopScript.Log("bodyguard: bandana up with yours");
+                return;
+            }
+            _masked = false;
+            _maskTold = false;
+            if (Record.Look.Tags != null && Record.Look.Tags.Count > 0) Looks.Apply(_ped, Record.Look);
+            else RemoveMask();
+            CoopScript.Log("bodyguard: bandana down");
+        }
+
+        // Copies only the player's mask pieces onto him, leaving his own clothes alone.
+        bool ApplyMask()
+        {
+            var look = Looks.Capture(PLAYER.PLAYER_PED_ID());
+            if (look.Tags == null) return false;
+            bool any = false;
+            foreach (var t in look.Tags)
+            {
+                if (!RDR2Coop.Net.Disguise.IsMaskComponent(t.Drawable)) continue;
+                PED._SET_META_PED_TAG(_ped, t.Drawable, t.Albedo, t.Normal, t.Material, t.Palette, t.Tint0, t.Tint1, t.Tint2);
+                any = true;
+            }
+            if (!any) { if (!_maskTold) { _maskTold = true; CoopScript.Log("bodyguard: no mask piece found on the player to copy"); } return false; }
+            PED._UPDATE_PED_VARIATION(_ped, false, true, true, true, false);
+            return true;
+        }
+
+        void RemoveMask()
+        {
+            foreach (uint c in RDR2Coop.Net.Disguise.MaskComponents) PED.REMOVE_TAG_FROM_META_PED(_ped, c, 0);
+            PED._UPDATE_PED_VARIATION(_ped, false, true, true, true, false);
         }
 
         /// <summary>[Gameplay] FriendlyFire also lets the player's shots reach his own man; off, they pass through
@@ -457,12 +643,17 @@ namespace RDR2Coop.Mod
             PED.SET_PED_RELATIONSHIP_GROUP_HASH(_ped, on ? PvpGroup() : MISC.GET_HASH_KEY("PLAYER"));
             PED.SET_PED_CAN_BE_TARGETTED(_ped, on);
             PED.SET_PED_CONFIG_FLAG(_ped, 233, on);   // PCF_PedIsEnemyToPlayer
+            // Fists on a companion are the game's call, not the relationship group's: without these two it
+            // lets the man block every punch while guns still hurt him (reported 5 Dec).
+            PED.SET_PED_CONFIG_FLAG(_ped, 569, on);   // PCF_CanBeAttackedByFriendlyPed
+            PED.SET_PED_CONFIG_FLAG(_ped, 187, on);   // PCF_ForceMeleeDamage
             // The player cannot fire on his own group members at all, whatever their relationship group.
             if (on) PED.REMOVE_PED_FROM_GROUP(_ped);
             else PED.SET_PED_AS_GROUP_MEMBER(_ped, PLAYER.GET_PLAYER_GROUP(PLAYER.PLAYER_ID()));
             // The enmity is only for the player's bullets: he must not start a fight with his own employer.
             PED.SET_PED_COMBAT_ATTRIBUTES(_ped, 46, !on);   // CA_ALWAYS_FIGHT
             PED.SET_PED_COMBAT_ATTRIBUTES(_ped, 5, !on);    // CA_CAN_FIGHT_ARMED_PEDS_WHEN_NOT_ARMED
+            CoopScript.Log(on ? "bodyguard: friendly fire on, fists land as well as lead" : "bodyguard: friendly fire off, shots pass through");
         }
 
         static uint _pvpGroup;
@@ -560,7 +751,7 @@ namespace RDR2Coop.Mod
                 PED.SET_PED_AS_GROUP_MEMBER(_ped, group);   // the game's follow and combat data live in the group
 
             bool fighting = TickAttackMine(now) || TickFight(now);
-            KeepLongGun(now);
+            KeepWeapon(now);
             switch (_order)
             {
                 case BodyguardOrder.Mount:
@@ -589,6 +780,25 @@ namespace RDR2Coop.Mod
             }
         }
 
+        // The ride in: he heads for you from down the road and hands back to the normal orders once he is close.
+        void TickRideIn(long now)
+        {
+            if (!Peds.Exists(_ped)) { _rideInUntil = 0; return; }
+            float near = Peds.Position(_ped).DistanceTo(Peds.Position(PLAYER.PLAYER_PED_ID()));
+            if (near <= 12f || now >= _rideInUntil)
+            {
+                _rideInUntil = 0;
+                _lastTask = 0;
+                CoopScript.Log(near <= 12f ? "bodyguard: rode in" : "bodyguard: the ride in took too long, he follows from there");
+                return;
+            }
+            if (now - _lastRideIn > 3000)
+            {
+                _lastRideIn = now;
+                TASK.TASK_GO_TO_ENTITY(_ped, PLAYER.PLAYER_PED_ID(), -1, 8f, 2f, 0, 0);
+            }
+        }
+
         // He rides when we ride, and steps down when we do (asked for by the author, 4 Dec). A task walks him onto
         // the horse, so he doesn't blink into the saddle; the horse is brought to him first if it wandered.
         // Getting off takes a window: a fight order issued in the same tick replaces the dismount task and leaves him
@@ -607,7 +817,11 @@ namespace RDR2Coop.Mod
                 {
                     if (!Peds.Exists(_horse) || _order == BodyguardOrder.Hold) return;
                     if (Peds.Position(_horse).DistanceTo(Peds.Position(_ped)) > 6f)
-                        ENTITY.SET_ENTITY_COORDS(_horse, ENTITY.GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS(_ped, 1.8f, -1.8f, 0f), false, false, false, true);
+                    {
+                        // Brought to him from behind the player, never on top of him.
+                        var (ox, oy) = GuardRules.HorseSpot(_slot, 0);
+                        ENTITY.SET_ENTITY_COORDS(_horse, ENTITY.GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS(myPed, ox, oy, 0f), false, false, false, true);
+                    }
                     _mountingUntil = now + 8000;
                     _lastMount = 0;
                 }

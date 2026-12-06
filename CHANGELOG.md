@@ -5,6 +5,14 @@ the server's relay.py together with the mod.
 
 ## Unreleased
 - A bodyguard's record now counts the nemeses he helped kill and the ambushes he came through (enRage patch 0.7.7), and the crew menu shows both.
+- Fixed: a downed bodyguard now stays down until he bleeds out or you revive him, instead of standing up again after a few seconds.
+- Fixed: with friendly fire on, your fists now hurt your bodyguard the way your gun does.
+- Fixed: a bodyguard's horse now comes from behind you, at least 6 m away, instead of appearing on top of you.
+- A bodyguard's first revive puts him straight back in the fight; a second down the same game day sends him off to recover.
+- A bodyguard now holsters his gun when nothing is happening and draws it again when a fight starts.
+- New `[Gameplay] BodyguardWeapons` setting: All, Sidearm (revolver only) or Fists (no guns).
+- A bodyguard pulls his bandana up when you put your mask on, and takes it off when you do.
+- A bodyguard now rides in from down the road instead of appearing next to you (indoors or in a story mission he still appears beside you).
 
 ## 0.10.0-beta.19.5 (beta, 5 Dec 2026) - protocol 14
 - No game changes: docs for the bodyguard crew, their enRage pages and the name-tag reveal.

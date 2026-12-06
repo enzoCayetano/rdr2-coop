@@ -30,6 +30,45 @@ static class BodyguardTests
         hold.Update(true, false);
         check(!hold.MayEngage, "a new mission resets the latch");
 
+        // His horse spawns well behind the player, never on top of him (reported 5 Dec).
+        bool far = true, spread = true;
+        var seen = new System.Collections.Generic.HashSet<string>();
+        for (int slot = 0; slot < GuardRules.MaxMen; slot++)
+            for (int attempt = 0; attempt < 3; attempt++)
+            {
+                var (x, y) = GuardRules.HorseSpot(slot, attempt);
+                if (Math.Sqrt(x * x + y * y) < GuardRules.HorseMinAway) far = false;
+                if (slot == 0) spread &= seen.Add($"{x}|{y}");
+            }
+        check(far, "his horse spawns at least 6 m from the player on every try");
+        check(spread, "the three men's horses come from three different spots");
+        check(Math.Sqrt(GuardRules.HorseSpot(0, 2).x * GuardRules.HorseSpot(0, 2).x
+            + GuardRules.HorseSpot(0, 2).y * GuardRules.HorseSpot(0, 2).y) >= 15f, "the last fallback is well behind");
+
+        // Revive: the first down is a scare, the second within a game day puts him out.
+        check(GuardRules.Revive(0, 5000) == ReviveFate.BackUp, "the first down gets him back on his feet");
+        check(GuardRules.Revive(5000, 5100) == ReviveFate.LaidUp, "a second down within the day lays him up");
+        check(GuardRules.Revive(5000, 5000 + GuardRules.LaidUpMinutes) == ReviveFate.BackUp, "a day later he gets the second chance again");
+        check(GuardRules.Revive(5000, 100) == ReviveFate.BackUp, "a clock that jumped back never costs him the chance");
+
+        // BodyguardWeapons: one setting for the crew, and the gun in his hands follows it.
+        check(BodyguardRules.ParseWeapons("Sidearm") == BodyguardRules.GuardWeapons.Sidearm
+            && BodyguardRules.ParseWeapons(" fists ") == BodyguardRules.GuardWeapons.Fists
+            && BodyguardRules.ParseWeapons("nonsense") == BodyguardRules.GuardWeapons.All
+            && BodyguardRules.ParseWeapons(null) == BodyguardRules.GuardWeapons.All, "the weapons setting parses loosely, All otherwise");
+        check(BodyguardRules.WantedWeapon(BodyguardRules.GuardWeapons.Fists, true, false, 0) == BodyguardRules.HeldWeapon.Unarmed,
+            "Fists mode never draws a gun");
+        check(BodyguardRules.WantedWeapon(BodyguardRules.GuardWeapons.All, false, false, 0) == BodyguardRules.HeldWeapon.LongGun,
+            "right after a fight the gun is still in his hand");
+        check(BodyguardRules.WantedWeapon(BodyguardRules.GuardWeapons.All, false, false, BodyguardRules.HolsterAfterMs) == BodyguardRules.HeldWeapon.Unarmed,
+            "idle for the wait: the gun is holstered");
+        check(BodyguardRules.WantedWeapon(BodyguardRules.GuardWeapons.All, true, false, 0) == BodyguardRules.HeldWeapon.LongGun,
+            "fighting on foot: the long gun");
+        check(BodyguardRules.WantedWeapon(BodyguardRules.GuardWeapons.All, true, true, 0) == BodyguardRules.HeldWeapon.Sidearm,
+            "fighting in the saddle: the sidearm");
+        check(BodyguardRules.WantedWeapon(BodyguardRules.GuardWeapons.Sidearm, true, false, 0) == BodyguardRules.HeldWeapon.Sidearm,
+            "Sidearm mode: never the long gun");
+
         var rng = new Random(7);
         var name = BodyguardRules.PickName(rng);
         var words = name.Split(' ');
