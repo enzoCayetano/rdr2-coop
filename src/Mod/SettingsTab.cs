@@ -46,6 +46,7 @@ namespace RDR2Coop.Mod
             T("Gameplay", "Law", "Crimes count for who did them", "The law goes after the player who did it.", true, false),
             T("Gameplay", "LawFilesCheck", "Warn when law mods differ", "Say so when a partner's law files (Crime and Law Rebalance, our tuning) don't match yours.", true, false),
             T("Gameplay", "Masks", "Masks hide who you are", "A masked crime is booked as an unknown suspect: no bounty on your name, unless someone sees you take the mask off.", true, false),
+            T("Gameplay", "LawRidesIn", "Lawmen ride in", "Outside story missions, lawmen answering a crime appear further away and ride in, instead of spawning right behind you.", true, false),
             T("Gameplay", "Doors", "Shared doors", "Doors and broken things match.", true, false),
             T("Gameplay", "Trains", "Shared trains", "Trains players drive, and ones the mod didn't know.", true, false),
             T("Gameplay", "MiniGames", "Step back for mini-games", "Co-op stands back while you play poker, fish, bathe and the like.", true, false),
