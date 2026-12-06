@@ -107,7 +107,7 @@ namespace RDR2Coop.Mod
             if (SafeLabel(_partyLabel, "party", ref errors) != null) actions.Add(new Room { Name = "Mission party", Version = Protocol.Version, Max = 4, Party = true });
             try { if (_canHost()) actions.Add(new Room { Name = "Host your own game here", Version = Protocol.Version, Max = 4, HostHere = true }); }
             catch (Exception e) { errors++; CoopScript.Log($"menu row (host): {e.GetType().Name}: {e.Message}"); }
-            foreach (var section in new[] { MenuExtra.PlayTogether, MenuExtra.Settings, MenuExtra.More, CheatRules.Tab })   // grouped under their headings
+            foreach (var section in new[] { MenuExtra.PlayTogether, MenuExtra.Settings, MenuExtra.More, CheatRules.Tab, CheatRules.TestingTab })   // grouped under their headings
                 for (int i = 0; i < Extras.Count; i++)
                 {
                     if (Extras[i].Section != section) continue;
@@ -298,12 +298,13 @@ namespace RDR2Coop.Mod
         // The menu's tabs, left to right; each row sits in the one SectionOf names.
         // (27 Oct: no "Play together" tab: the mod's own mini-games are gone from the menu; future ones are the game's own,
         // like its poker. Rows that still say PlayTogether, the partner actions, are listed under Session.)
-        static readonly string[] Tabs = { Session, Games, MenuExtra.Settings, MenuExtra.More, CheatRules.Tab };
+        static readonly string[] Tabs = { Session, Games, MenuExtra.Settings, MenuExtra.More, CheatRules.Tab, CheatRules.TestingTab };
 
-        /// <summary>Whether the Cheats tab shows at all (the host, or solo); CheatsTab sets it.</summary>
+        /// <summary>Whether the Cheats and Testing tabs show at all (the host, or solo); CheatsTab sets it.</summary>
         public static Func<bool> CheatTabShown;
 
-        string[] TabsNow() => CheatTabShown != null && !CheatTabShown() ? Tabs.Where(t => t != CheatRules.Tab).ToArray() : Tabs;
+        string[] TabsNow() => CheatTabShown != null && !CheatTabShown()
+            ? Tabs.Where(t => t != CheatRules.Tab && t != CheatRules.TestingTab).ToArray() : Tabs;
 
         /// <summary>The tab on screen now; clamped, because Cheats can go away under the cursor.</summary>
         string TabNow { get { var t = TabsNow(); return t[_tab < t.Length ? _tab : 0]; } }

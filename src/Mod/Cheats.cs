@@ -1,7 +1,7 @@
 // Every cheat, in one place, for the F10 Cheats tab and the dev bridge (Testing > DevBridge). The menu holds cheats
-// to the host's game (CheatRules.Allowed); the bridge is already gated by the ini. God mode is the player's own
-// invincibility flag, re-asserted every tick so a respawn, a load or the game's own script can't leave damage on;
-// off, it hands back to the mod's down state, as a party move does.
+// to the host's game (CheatRules.Allowed); the bridge is already gated by the ini. God mode and the toggles
+// (CheatRules.Toggles) are re-asserted every tick so a respawn, a load or the game's own script can't undo them;
+// off, god mode hands back to the mod's down state, as a party move does.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -18,7 +18,79 @@ namespace RDR2Coop.Mod
         static uint _group;
         static bool _god;
 
+        // The on/off cheats (CheatRules.Toggles): each is re-asserted every tick while on, as god mode is, and
+        // undone once when switched off.
+        static readonly HashSet<string> _on = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        static RDR2.Weapon _ammoWeapon;   // the one InfiniteAmmo was set on, so a put-away gun is cleared
+
+        /// <summary>Whether this player may cheat at all (the host, or solo); CheatsTab sets it. A player who may
+        /// not (a guest) has every toggle turned off, since the tab is gone and nothing else would.</summary>
+        public static Func<bool> Allowed;
+
         public static bool God => _god;
+
+        public static bool IsOn(string key) => _on.Contains(key);
+
+        public static void Switch(string key, bool on)
+        {
+            if (on) _on.Add(key); else _on.Remove(key);
+            Apply(key, on);
+            CoopScript.Log($"cheats: {key} {(on ? "on" : "off")}");
+        }
+
+        static void Apply(string key, bool on)
+        {
+            var me = Game.Player.Character;
+            if (me == null || !me.Exists()) return;   // over a loading screen: nothing to hold
+            int ped = me.Handle, player = PLAYER.PLAYER_ID();
+            switch (key)
+            {
+                case CheatRules.InfiniteAmmo:
+                    {
+                        // The native takes one weapon, so follow the one in hand and clear the one put away.
+                        if (!on) { if (_ammoWeapon != null) _ammoWeapon.InfiniteAmmo = false; _ammoWeapon = null; break; }
+                        var held = me.Weapons.Current;
+                        if (held == null || held.Hash == eWeapon.Unarmed) break;
+                        if (_ammoWeapon != null && _ammoWeapon != held) _ammoWeapon.InfiniteAmmo = false;
+                        held.InfiniteAmmo = true;
+                        _ammoWeapon = held;
+                        break;
+                    }
+                case CheatRules.NoReload:
+                    WEAPON._SET_PED_INFINITE_AMMO_CLIP(ped, on);
+                    break;
+                case CheatRules.Cores:
+                    ATTRIBUTE._SET_ATTRIBUTE_CORE_VALUE(ped, 0, 100);
+                    ATTRIBUTE._SET_ATTRIBUTE_CORE_VALUE(ped, 1, 100);
+                    ATTRIBUTE._SET_ATTRIBUTE_CORE_VALUE(ped, 2, 100);
+                    PLAYER.RESTORE_PLAYER_STAMINA(player, 100f);
+                    PLAYER._SPECIAL_ABILITY_RESTORE_OUTER_RING(player, 100f);
+                    break;
+                case CheatRules.Horse:
+                    {
+                        if (!on) break;
+                        int horse = PED.IS_PED_ON_MOUNT(ped) ? PED.GET_MOUNT(ped) : (Game.Player.ActiveHorse?.Handle ?? 0);
+                        if (horse == 0 || !ENTITY.DOES_ENTITY_EXIST(horse)) break;
+                        ENTITY.SET_ENTITY_HEALTH(horse, ENTITY.GET_ENTITY_MAX_HEALTH(horse, false), 0);
+                        ATTRIBUTE._SET_ATTRIBUTE_CORE_VALUE(horse, 0, 100);   // health core
+                        ATTRIBUTE._SET_ATTRIBUTE_CORE_VALUE(horse, 1, 100);   // stamina core
+                        break;
+                    }
+                case CheatRules.NeverWanted:
+                    if (!on) break;
+                    LAW.CLEAR_WANTED_SCORE(player); LAW.CLEAR_BOUNTY(player); LAW.CLEAR_PLAYER_PAST_CRIMES(player);
+                    break;
+                case CheatRules.SuperMove:
+                    PED.SET_PED_MOVE_RATE_OVERRIDE(ped, on ? 1.5f : 1f);
+                    if (on) MISC.SET_SUPER_JUMP_THIS_FRAME(player);
+                    break;
+            }
+        }
+
+        static void AllOff()
+        {
+            foreach (string key in _on.ToArray()) Switch(key, false);   // Switch removes from _on
+        }
 
         /// <summary>On: invincible from now on (each tick re-asserts it). Off: back to whatever the mod's own
         /// down state wants, the same handoff a party move makes (HostMove).</summary>
@@ -31,7 +103,9 @@ namespace RDR2Coop.Mod
 
         public static void Tick()
         {
+            if (Allowed != null && !Allowed() && _on.Count > 0) { AllOff(); return; }
             if (_god) PLAYER.SET_PLAYER_INVINCIBLE(PLAYER.PLAYER_ID(), true);
+            foreach (string key in _on) Apply(key, true);
         }
 
         public static void Heal()
@@ -66,6 +140,16 @@ namespace RDR2Coop.Mod
         }
 
         public static void SetWeather(string weather) => MISC.SET_WEATHER_TYPE(HashOf(weather), true, true, false, 0f, false);
+
+        /// <summary>The Testing tab's teleport: to the map waypoint, horse and all (as posse fast travel does).
+        /// Returns why it couldn't, or null.</summary>
+        public static string TeleportToWaypoint()
+        {
+            if (!MAP.IS_WAYPOINT_ACTIVE()) return "place a map waypoint first";
+            var at = MAP._GET_WAYPOINT_COORDS();   // its z is always 0: the height map gives the ground's
+            CoopScript.TravelTo(new Vector3(at.X, at.Y, PATHFIND.GET_APPROX_FLOOR_FOR_POINT(at.X, at.Y)), "the map waypoint");
+            return null;
+        }
 
         public static void ClearArea(float radius)
         {
@@ -136,10 +220,12 @@ namespace RDR2Coop.Mod
             return made_;
         }
 
-        /// <summary>The spawns gone, god mode off: what leaving the bridge or the end of a test session asks.</summary>
+        /// <summary>The spawns gone, the toggles and god mode off: what leaving the bridge or the end of a test
+        /// session asks.</summary>
         public static void Stop()
         {
             RemoveSpawned();
+            AllOff();
             if (_god) SetGod(false);
         }
 

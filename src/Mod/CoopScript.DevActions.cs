@@ -129,20 +129,24 @@ namespace RDR2Coop.Mod
                 case "/mission/launch": return MissionList(q.Q("name", ""));
                 case "/mission/story": return MissionStory();
                 case "/mission/replay": return MissionReplay(q);
-                case "/mission/cancel": return MissionCancel();
+                case "/mission/cancel":
+                    if (!MissionProbe.GlobalsOk) return new DevBridge.Answer(503, DevHttp.Error("the script globals don't match this game"));
+                    {
+                        string why = CancelFailScreen();
+                        return why != null ? new DevBridge.Answer(409, DevHttp.Error(why))
+                            : Ok(new Json().Obj().Key("ok").Bool(true).Key("cancelled").Str(_missionProbe.Running).End());
+                    }
                 case "/act/support":   // TestBridge's handler (CoopDiagnostics.DeveloperQuery), same arguments as there
                     {
                         var r = DeveloperQuery(new DevHttpRequest("POST", q.Path, q.Body ?? "", new Dictionary<string, string>(q.Query, StringComparer.Ordinal)));
                         return new DevBridge.Answer(r.Status, r.Json);
                     }
                 case "/mission/fail":   // a stuck mission: our player dies (god mode off), so the game's own fail screen comes up
-                    if (_missionProbe.Running == null) return new DevBridge.Answer(409, DevHttp.Error("no story mission running"));
-                    if (MissionProbe.InMissionScene || Cutscenes.Active) return new DevBridge.Answer(409, DevHttp.Error("a cutscene is playing: a death is ignored there"));
-                    Cheats.SetGod(false);
-                    PLAYER.SET_PLAYER_INVINCIBLE(PLAYER.PLAYER_ID(), false);   // a downed player's hold must not survive the kill
-                    ENTITY.SET_ENTITY_HEALTH(me.Handle, 0, 0);
-                    Log($"dev bridge: failing {_missionProbe.Running} (player killed)");
-                    return Ok(new Json().Obj().Key("ok").Bool(true).Key("failing").Str(_missionProbe.Running).End());
+                    {
+                        string why = FailMission();
+                        return why != null ? new DevBridge.Answer(409, DevHttp.Error(why))
+                            : Ok(new Json().Obj().Key("ok").Bool(true).Key("failing").Str(_missionProbe.Running).End());
+                    }
                 case "/mission/skip-checkpoint":
                     return new DevBridge.Answer(501, DevHttp.Error("not built yet: the retail game has no debug skip; the safe way (the game's own " +
                         "'skip checkpoint' after repeated fails) still needs mapping from the decompiled mission scripts"));
@@ -447,19 +451,34 @@ namespace RDR2Coop.Mod
         }
 
         // Cancel Mission on the death/fail screen, as its button does (short_update func_3368 + func_3371): what a stuck
-        // replay needs, since synthetic keys don't reach that screen. Refused when the screen offers no cancel.
-        DevBridge.Answer MissionCancel()
+        // replay needs, since synthetic keys don't reach that screen. Returns why it couldn't, or null.
+        internal string CancelFailScreen()
         {
-            if (!MissionProbe.GlobalsOk) return new DevBridge.Answer(503, DevHttp.Error("the script globals don't match this game"));
+            if (!MissionProbe.GlobalsOk) return "the script globals don't match this game";
             int msg = MissionProbe.GInt(FailScreen), flags = MissionProbe.GInt(FailFlags);
-            if (msg == 0) return new DevBridge.Answer(409, DevHttp.Error("no fail screen up"));
-            if ((flags & 64) != 0) return new DevBridge.Answer(409, DevHttp.Error("this fail screen offers no Cancel Mission"));
+            if (msg == 0) return "no fail screen up";
+            if ((flags & 64) != 0) return "this fail screen offers no Cancel Mission";
             SetGlobal(FailFlags, (flags | 4) & ~(1 << 10));
             CAM.DO_SCREEN_FADE_OUT(0);
             UISTICKYFEED._UI_STICKY_FEED_CLEAR_MESSAGE(msg);
             SetGlobal(FailScreen, 0);
             Log($"dev bridge: fail screen: Cancel Mission (flags {flags:X} -> {MissionProbe.GInt(FailFlags):X})");
-            return Ok(new Json().Obj().Key("ok").Bool(true).Key("cancelled").Str(_missionProbe.Running).End());
+            return null;
+        }
+
+        // Fail the running mission by killing the player (the game's own fail screen then comes up). Returns why it
+        // couldn't, or null.
+        internal string FailMission()
+        {
+            if (_missionProbe.Running == null) return "no story mission running";
+            if (MissionProbe.InMissionScene || Cutscenes.Active) return "a cutscene is playing: a death is ignored there";
+            int ped = PLAYER.PLAYER_PED_ID();
+            if (ped == 0) return "no player yet (loading?)";
+            Cheats.SetGod(false);
+            PLAYER.SET_PLAYER_INVINCIBLE(PLAYER.PLAYER_ID(), false);   // a downed player's hold must not survive the kill
+            ENTITY.SET_ENTITY_HEALTH(ped, 0, 0);
+            Log($"dev bridge: failing {_missionProbe.Running} (player killed)");
+            return null;
         }
 
         static unsafe void SetGlobal(int global, int value)

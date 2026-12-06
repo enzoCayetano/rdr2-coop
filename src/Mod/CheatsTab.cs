@@ -1,20 +1,37 @@
-// The F10 menu's Cheats tab (0.10.0): the host's cheats, or a solo player's. Guests never see the tab; every row
-// goes through Cheats, the same code the dev bridge uses, and says what it did in the mod's own feed line.
+// The F10 menu's Cheats and Testing tabs (0.10.0): the host's cheats, or a solo player's. Guests never see the tabs;
+// every row goes through Cheats or the dev bridge's own mission tools, and says what it did in the mod's own feed line.
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using RDR2;
+using RDR2.Native;
 using RDR2Coop.Net;
 
 namespace RDR2Coop.Mod
 {
     static class CheatsTab
     {
-        public static void Register(Func<bool> allowed)
+        static CoopScript _script;   // the running mod, for the mission tools the dev bridge shares
+
+        public static void Register(CoopScript script, Func<bool> allowed)
         {
+            _script = script;
             ServerBrowser.CheatTabShown = allowed;
+            Cheats.Allowed = allowed;
             ServerBrowser.Extras.Add(new MenuExtra(() => allowed() ? "God mode: " + (Cheats.God ? "On" : "Off") : null,
                 () => SetGod(!Cheats.God), CheatRules.Tab, () => "You take no damage. Party moves, missions and going down can't switch it off.", keepOpen: true));
+            foreach (var toggle in CheatRules.Toggles)
+            {
+                var t = toggle;
+                ServerBrowser.Extras.Add(new MenuExtra(
+                    () => allowed() ? t.Label + ": " + (Cheats.IsOn(t.Key) ? "On" : "Off") : null,
+                    () =>
+                    {
+                        bool on = !Cheats.IsOn(t.Key);
+                        Cheats.Switch(t.Key, on);
+                        Say("Cheats: " + t.Label.ToLowerInvariant() + (on ? " on" : " off"));
+                    }, CheatRules.Tab, () => t.Hint, keepOpen: true));
+            }
             ServerBrowser.Extras.Add(new MenuExtra(() => allowed() ? "Heal to full" : null,
                 () => { Cheats.Heal(); Say("Cheats: health, stamina and Dead Eye"); }, CheatRules.Tab));
             ServerBrowser.Extras.Add(new MenuExtra(() => allowed() ? "Clear wanted level and bounty" : null,
@@ -37,6 +54,25 @@ namespace RDR2Coop.Mod
                 ServerBrowser.Extras.Add(new MenuExtra(() => allowed() ? "Add " + Money.Dollars(step) : null,
                     () => { if (Money.Give(step)) Say($"Cheats: {Money.Dollars(step)} more, {Money.Dollars(Money.Cents)} in all"); else Say("Cheats: the game refused the money"); }, CheatRules.Tab));
             }
+
+            ServerBrowser.Extras.Add(new MenuExtra(() => allowed() ? "Teleport to waypoint" : null,
+                () => { string why = Cheats.TeleportToWaypoint(); Say(why == null ? "Testing: travelling to the waypoint" : "Testing: " + why); }, CheatRules.TestingTab));
+            ServerBrowser.Extras.Add(new MenuExtra(() => allowed() ? "Travel to a story mission..." : null,
+                PickMission, CheatRules.TestingTab));
+            ServerBrowser.Extras.Add(new MenuExtra(() => allowed() ? "Fail the current mission" : null,
+                () => { string why = _script.FailMission(); Say(why == null ? "Testing: the mission is failing" : "Testing: " + why); }, CheatRules.TestingTab));
+            ServerBrowser.Extras.Add(new MenuExtra(() => allowed() ? "Cancel mission (fail screen)" : null,
+                () => { string why = _script.CancelFailScreen(); Say(why == null ? "Testing: mission cancelled" : "Testing: " + why); }, CheatRules.TestingTab));
+        }
+
+        static void PickMission()
+        {
+            if (!MissionProbe.GlobalsOk) { Say("Testing: the script globals don't match this game: no mission list"); return; }
+            var offered = MissionProbe.Offered(out int done, out int count);
+            if (offered.Count == 0) { Say("Testing: this save offers no story missions"); return; }
+            var me = Peds.Position(PLAYER.PLAYER_PED_ID());
+            Pick("Travel to a story mission", offered.Select(o => (o.name + " (" + (o.at - me).Length().ToString("0") + " m)",
+                (Action)(() => { CoopScript.TravelTo(o.at, o.name); Say("Testing: travelling to " + o.name); }))).ToList());
         }
 
         static void SetGod(bool on)
