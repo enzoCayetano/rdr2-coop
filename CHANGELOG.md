@@ -5,6 +5,9 @@ the server's relay.py together with the mod.
 
 ## Unreleased
 
+## 0.10.0-beta.19.4 (beta, 5 Dec 2026) - protocol 14
+- A bodyguard's enRage page says he rides with you (patch 0.7.6).
+
 ## 0.10.0-beta.19.3 (beta, 5 Dec 2026) - protocol 14
 - Fixed: a bodyguard's enRage page no longer reads as a murderous nemesis; his nature and past show (patch 0.7.5).
 
