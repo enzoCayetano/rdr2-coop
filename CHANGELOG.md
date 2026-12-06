@@ -4,6 +4,8 @@ Servers and players must run the same protocol version; when it changes, update
 the server's relay.py together with the mod.
 
 ## Unreleased
+- Bodyguards are now lasting men: the co-op mod saves the one you hired (name, face, guns and horse) and he
+  rides back with you every session. He waits while a partner is in your game and returns when you're alone.
 
 ## 0.10.0-beta.13 (beta, 5 Dec 2026) - protocol 14
 - Partners' eating, drinking, smoking and journal now show on their stand-in: the item and its game state are

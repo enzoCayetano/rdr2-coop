@@ -1,7 +1,7 @@
-// A hired gun for a player with nobody else in their game (the rules: src/Net/BodyguardRules.cs; the spec:
-// .plans/2026-12-04-bodyguard-spec.md). The game's own gang-member AI follows, shoots and takes cover; this file
-// hires, gives the orders, and gets out of the way when a partner joins. No inventory (trading is its own feature),
-// no network messages and no bodyguard for guests: with nobody else there, there is nobody to send it to.
+// One bodyguard in the world (the crew: src/Mod/BodyguardCrew.cs; its record and rules: src/Net/GuardRecord.cs,
+// GuardRules.cs; the spec: .plans/2026-12-05-bodyguard-overhaul-spec.md). The game's own gang-member AI follows,
+// shoots and takes cover; this file spawns the saved man, gives the orders, and gets out of the way when a partner
+// joins. No inventory (trading is its own feature) and no bodyguard for guests: no network messages at all.
 using System;
 using System.Collections.Generic;
 using RDR2.Math;
@@ -13,75 +13,105 @@ namespace RDR2Coop.Mod
 {
     sealed class Bodyguard
     {
-        public Keys Key;   // [Keys] Bodyguard: opens the commands (empty = the co-op menu's row only)
-
-        const int HireRetryMs = 5000, TaskEveryMs = 500, SeatCheckMs = 1000, DeathCleanupMs = 10000;
-        static readonly string[] Models =
+        public static readonly string[] Models =
         {
             // Armed male travellers: the game's own gunslingers, not a model made for this.
             "A_M_M_GriFancyTravellers_01", "A_M_M_ByNFancyTravellers_01", "A_M_M_HtlFancyTravellers_01", "A_M_M_RkrFancyTravellers_01",
         };
-        const string HorseModel = "A_C_Horse_KentuckySaddle_Black";
+        public const string HorseModel = "A_C_Horse_KentuckySaddle_Black";
 
-        int _ped, _horse, _blip, _target;
-        uint _model, _sidearm, _longGun;
-        string _name;
-        static readonly Random _rng = new Random();   // a new name and kit per hire
-        bool _hiring, _leaving, _dead, _combatOn = true;
-        long _hireAt = -1, _leftAt, _diedAt, _lastTask, _lastGuard, _lastSeat, _lastFight, _lastHealth = -1;
+        const int TaskEveryMs = 500, SeatCheckMs = 1000;
+
+        public readonly GuardRecord Record;
+        public bool Dirty;                 // the crew saves on the next tick
+        public bool WantsRelease;          // "Let go": the crew drops him and saves
+
+        int _ped, _horse, _blip, _target, _slot;
+        uint _sidearm, _longGun;
+        bool _combatOn = true, _leaving;
+        long _leftAt, _lastTask, _lastGuard, _lastSeat, _lastFight, _lastHealth = -1;
         long _engagedUntil, _loggedFightAt = -10000, _mountingUntil, _dismountUntil, _lastMount = -1000, _lastWeapon;
         bool _wasMounted;
         int _loggedFightTarget;
-        long _cooldownUntil, _now, _lastAimMs = -1;
+        long _now, _lastAimMs = -1;
         int _lastAim, _myTarget;
         BodyguardOrder _order = BodyguardOrder.Follow;
         HoldFire _hold = new HoldFire();
 
-        public bool Exists => Peds.Exists(_ped);
+        public Bodyguard(GuardRecord rec) { Record = rec; }
+
+        public string Name => Record.Name;
+        public bool Spawned => Peds.Exists(_ped);
+        public bool KilledByPlayer { get; private set; }   // read on the Died tick, before the ped is gone
 
         public static bool AloneNow(ServerLink link) =>
             BodyguardRules.Alone(link != null, link != null && link.State == LinkState.Connected, link != null && link.IAmHost, link != null ? link.Roster.Count : 0);
 
-        public string MenuLabel(bool alone, bool playerDown) =>
-            !Sync.Bodyguard || !alone ? null : playerDown ? null
-                : _hiring ? "Bodyguard: hiring..."
-                : _leaving ? $"Bodyguard: {_name} walking off"   // the row reads "Bodyguard" for the 15 s he takes to leave
-                : Exists ? $"Bodyguard: {_name}" : "Hire a bodyguard";
-
-        public void MenuAct(bool alone, bool playerDown, long now)
+        /// <summary>Spawns him near the player with his saved look and kit; false while the model streams.</summary>
+        public bool TrySpawn(bool gateOpen, int slot, long now)
         {
-            if (MenuLabel(alone, playerDown) == null) return;   // not offered here
-            if (_leaving) { CoopScript.Say($"{_name} is walking off. Hire another once he's gone."); return; }
-            if (_hiring) { CoopScript.Say("Your bodyguard is on his way."); return; }
-            if (Exists) { Open(); return; }
-            if (!BodyguardRules.CanHire(Sync.Bodyguard, alone, Exists || _hiring, playerDown, now, _cooldownUntil))
-            {
-                if (now < _cooldownUntil) CoopScript.Say("Your last bodyguard is still dead.");
-                return;
-            }
-            Hire(now);
-        }
+            if (!gateOpen || PLAYER.PLAYER_PED_ID() == 0 || Record.State != GuardState.Active) return false;
+            int myPed = PLAYER.PLAYER_PED_ID();
+            Vector3 at = ENTITY.GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS(myPed, slot * 1.5f, -3f, 0f);
+            int ped = Peds.TrySpawn(Record.Model, at, ENTITY.GET_ENTITY_HEADING(myPed));
+            if (ped == 0) return false;
 
-        public bool OnKey(Keys key, bool alone, bool playerDown, long now)
-        {
-            if (Key == Keys.None || key != Key || !Sync.Bodyguard || !alone || playerDown) return false;
-            MenuAct(alone, playerDown, now);   // the menu row and the key say the same thing, including "walking off"
+            _ped = ped; _slot = slot; _leaving = false;
+            if (Record.Outfit == 0) Record.Outfit = PED._GET_PED_META_OUTFIT_HASH(ped);
+            else Looks.EquipOutfit(ped, Record.Outfit);
+            SetUp();
+            _blip = MAP.BLIP_ADD_FOR_ENTITY(MISC.GET_HASH_KEY("BLIP_STYLE_FRIENDLY"), ped);
+            if (_blip != 0) { MAP._SET_BLIP_NAME(_blip, $"{Name} (bodyguard)"); Blips.Note(_blip); }
+            TryHorse();
+            _lastTask = _lastGuard = _lastSeat = _lastFight = 0; _lastHealth = -1; _combatOn = true;
+            CoopScript.Log($"bodyguard: spawned {ped} '{Name}' ({Record.Model:X8})");
+            Dirty = true;
             return true;
         }
 
-        /// <summary>Every frame, connected or not (being alone is the point); only spawns while the world gate is open.</summary>
-        public void Tick(bool alone, bool gateOpen, long now)
+        void DespawnPed()
+        {
+            if (Peds.Exists(_ped)) Peds.Delete(_ped);
+            DeleteHorse();
+            Blips.Remove(ref _blip);
+            _ped = 0; _leaving = false; _target = 0; _myTarget = 0; _wasMounted = false;
+            _mountingUntil = _dismountUntil = 0; _order = BodyguardOrder.Follow;
+        }
+
+        public void Despawn() => DespawnPed();
+
+        /// <summary>Called every tick while a partner is in the game: he walks off and is gone; the record stays
+        /// Active, so he rides back once the player is alone again.</summary>
+        public void StepAside(long now)
+        {
+            if (!Spawned) { _leaving = false; return; }
+            if (!_leaving)
+            {
+                _leaving = true; _leftAt = now;
+                PED.REMOVE_PED_FROM_GROUP(_ped);
+                TASK.CLEAR_PED_TASKS_IMMEDIATELY(_ped, true, true);
+                TASK.TASK_WANDER_STANDARD(_ped, 0f, 0);
+                Blips.Remove(ref _blip);
+                DeleteHorse();
+                CoopScript.Say($"{Name} heads off.");
+                CoopScript.Log("bodyguard: stepping aside while a partner is here");
+                return;
+            }
+            if (now - _leftAt > BodyguardRules.WalkAwayMs) DespawnPed();
+        }
+
+        public GuardTick Tick(bool gateOpen, long now)
         {
             _now = now;
-            if (!Sync.Bodyguard) { if (Exists || _hiring || _leaving) Clear(); return; }
-            if (_hiring) { TryHire(now); return; }
-            if (!Exists) { Clear(); return; }
-            if (!gateOpen) return;
-            if (PLAYER.PLAYER_PED_ID() == 0) return;   // no character yet: loading or respawning
-
-            if (PED.IS_PED_DEAD_OR_DYING(_ped, true) || ENTITY.IS_ENTITY_DEAD(_ped)) { TickDead(now); return; }
-            if (BodyguardRules.ShouldLeave(alone) && !_leaving) Leave("a partner is in the game");
-            if (_leaving) { TickLeaving(now); return; }
+            if (!Spawned) return GuardTick.None;
+            if (!gateOpen) return GuardTick.None;
+            if (PLAYER.PLAYER_PED_ID() == 0) return GuardTick.None;
+            _leaving = false;
+            if (PED.IS_PED_DEAD_OR_DYING(_ped, true) || ENTITY.IS_ENTITY_DEAD(_ped))
+            {
+                KilledByPlayer = PED.GET_PED_SOURCE_OF_DEATH(_ped) == PLAYER.PLAYER_PED_ID();
+                return GuardTick.Died;
+            }
 
             int aimed = AimedAt();
             if (aimed != 0) { _lastAim = aimed; _lastAimMs = now; }
@@ -90,76 +120,41 @@ namespace RDR2Coop.Mod
             TickSeats(now);
             TickMission(now);
             TickOrder(now);
+            return GuardTick.None;
         }
 
-        public void Clear()
+        /// <summary>Laid-up men come back to the roster when their game day is up.</summary>
+        public void Recover(long minute)
         {
-            if (Peds.Exists(_ped)) Peds.Delete(_ped);
-            DeleteHorse();
-            Blips.Remove(ref _blip);
-            _ped = 0; _hiring = false; _leaving = false; _dead = false; _target = 0; _myTarget = 0;
-            _name = null; _sidearm = _longGun = 0;
-            _order = BodyguardOrder.Follow; _lastHealth = -1; _combatOn = true; _hold = new HoldFire(); _wasMounted = false;
-            _mountingUntil = _dismountUntil = 0;
+            if (Record.State != GuardState.LaidUp) return;
+            if (GuardRules.Recover(Record.State, Record.LaidUpUntil, minute) != GuardState.OffDuty) return;
+            Record.State = GuardState.OffDuty;
+            CoopScript.Say($"{Name} is fit to ride again.");
+            CoopScript.Log("bodyguard: laid-up time over: " + Name);
+            Dirty = true;
         }
 
-        void Hire(long now)
-        {
-            _hiring = true; _hireAt = now;
-            _model = MISC.GET_HASH_KEY(Models[(int)(now / 1000 % Models.Length)]);
-            _order = BodyguardOrder.Follow; _target = 0;
-            _name = BodyguardRules.PickName(_rng);
-            CoopScript.Say("You look around for a hired gun...");
-        }
-
-        void TryHire(long now)
-        {
-            if (now - _hireAt > HireRetryMs)
-            {
-                _hiring = false;
-                CoopScript.Say("The bodyguard couldn't be found.");
-                CoopScript.Log("bodyguard: hire gave up: model never streamed");
-                return;
-            }
-            if (!Peds.Gate.Open) return;
-            int myPed = PLAYER.PLAYER_PED_ID();
-            Vector3 at = ENTITY.GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS(myPed, 0f, -3f, 0f);
-            int ped = Peds.TrySpawn(_model, at, ENTITY.GET_ENTITY_HEADING(myPed));
-            if (ped == 0) return;
-
-            _ped = ped; _hiring = false;
-            var kit = BodyguardRules.PickLoadout(_rng);
-            SetUp(ped, kit);
-            _blip = MAP.BLIP_ADD_FOR_ENTITY(MISC.GET_HASH_KEY("BLIP_STYLE_FRIENDLY"), ped);
-            if (_blip != 0) { MAP._SET_BLIP_NAME(_blip, $"{_name} (bodyguard)"); Blips.Note(_blip); }
-            TryHorse();
-            _lastTask = _lastGuard = _lastSeat = _lastFight = 0; _lastHealth = -1; _combatOn = true;
-            CoopScript.Say($"{_name} signs on: he'll follow and fight for you.");
-            CoopScript.Log($"bodyguard: hired {_model:X8} ({ped}) '{_name}' {kit.longGun}/{kit.sidearm}");
-        }
-
-        void SetUp(int ped, (string sidearm, string longGun) kit)
+        void SetUp()
         {
             int group = PLAYER.GET_PLAYER_GROUP(PLAYER.PLAYER_ID());
-            PED.SET_PED_RELATIONSHIP_GROUP_HASH(ped, MISC.GET_HASH_KEY("PLAYER"));
-            PED.SET_PED_AS_GROUP_MEMBER(ped, group);
-            PED.SET_PED_CAN_BE_KNOCKED_OFF_VEHICLE(ped, 1);
-            PED.SET_PED_CONFIG_FLAG(ped, 53, true);   // PCF_DontEnterVehiclesInPlayersGroup: no wagon, boat or train seat
-            PED.SET_PED_ACCURACY(ped, 35);
-            PED.SET_PED_COMBAT_ATTRIBUTES(ped, 5, true);   // CA_CAN_FIGHT_ARMED_PEDS_WHEN_NOT_ARMED
-            PED.SET_PED_COMBAT_ATTRIBUTES(ped, 46, true);  // CA_ALWAYS_FIGHT
-            PED.SET_PED_KEEP_TASK(ped, true);
-            ENTITY.SET_ENTITY_MAX_HEALTH(ped, 250);   // the player's own 250: a hired gun shouldn't fold to two shots
-            ENTITY.SET_ENTITY_HEALTH(ped, 250, 0);
-            WEAPON.SET_PED_DROPS_WEAPONS_WHEN_DEAD(ped, false);
-            // A random kit per hire (asked for, 5 Dec): knife, one sidearm, one strong long gun. The long gun is the
-            // one in his hands: he was reaching for the revolver too often (the author, 4 Dec).
-            _sidearm = MISC.GET_HASH_KEY(kit.sidearm);
-            _longGun = MISC.GET_HASH_KEY(kit.longGun);
-            Give(ped, MISC.GET_HASH_KEY(BodyguardRules.Knife));
-            Give(ped, _sidearm);
-            Give(ped, _longGun);
-            WEAPON.SET_CURRENT_PED_WEAPON(ped, _longGun, true, 0, false, false);
+            PED.SET_PED_RELATIONSHIP_GROUP_HASH(_ped, MISC.GET_HASH_KEY("PLAYER"));
+            PED.SET_PED_AS_GROUP_MEMBER(_ped, group);
+            PED.SET_PED_CAN_BE_KNOCKED_OFF_VEHICLE(_ped, 1);
+            PED.SET_PED_CONFIG_FLAG(_ped, 53, true);   // PCF_DontEnterVehiclesInPlayersGroup: no wagon, boat or train seat
+            PED.SET_PED_ACCURACY(_ped, 35);
+            PED.SET_PED_COMBAT_ATTRIBUTES(_ped, 5, true);   // CA_CAN_FIGHT_ARMED_PEDS_WHEN_NOT_ARMED
+            PED.SET_PED_COMBAT_ATTRIBUTES(_ped, 46, true);  // CA_ALWAYS_FIGHT
+            PED.SET_PED_KEEP_TASK(_ped, true);
+            ENTITY.SET_ENTITY_MAX_HEALTH(_ped, GuardRules.MaxHealth);
+            ENTITY.SET_ENTITY_HEALTH(_ped, GuardRules.MaxHealth, 0);
+            WEAPON.SET_PED_DROPS_WEAPONS_WHEN_DEAD(_ped, false);
+            // The long gun is the one in his hands: he was reaching for the revolver too often (the author, 4 Dec).
+            _sidearm = Record.Sidearm;
+            _longGun = Record.LongGun;
+            Give(_ped, MISC.GET_HASH_KEY(BodyguardRules.Knife));
+            Give(_ped, _sidearm);
+            Give(_ped, _longGun);
+            WEAPON.SET_CURRENT_PED_WEAPON(_ped, _longGun, true, 0, false, false);
         }
 
         // The game hands him the sidearm when he mounts and he may reach for it in a fight; back to the long gun on
@@ -181,8 +176,8 @@ namespace RDR2Coop.Mod
         void TryHorse()
         {
             int myPed = PLAYER.PLAYER_PED_ID();
-            Vector3 at = ENTITY.GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS(myPed, 2.5f, -2.5f, 0f);
-            int horse = Peds.TrySpawn(MISC.GET_HASH_KEY(HorseModel), at, ENTITY.GET_ENTITY_HEADING(myPed));
+            Vector3 at = ENTITY.GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS(myPed, 2.5f + _slot, -2.5f, 0f);
+            int horse = Peds.TrySpawn(Record.Horse, at, ENTITY.GET_ENTITY_HEADING(myPed));
             if (horse == 0) return;
             _horse = horse;
             // Tack is a shop item, not an outfit: dress the horse directly. The player's saddle pointers stay untouched.
@@ -198,44 +193,6 @@ namespace RDR2Coop.Mod
         {
             if (Peds.Exists(_horse)) Peds.Delete(_horse);
             _horse = 0;
-        }
-
-        void TickDead(long now)
-        {
-            if (!_dead)
-            {
-                _dead = true; _diedAt = now;
-                CoopScript.Say($"{_name} is dead.");
-                CoopScript.Log("bodyguard: died");
-            }
-            if (now - _diedAt < DeathCleanupMs) return;
-            _cooldownUntil = now + BodyguardRules.RehireCooldownMs;
-            Clear();
-        }
-
-        void Leave(string why)
-        {
-            _leaving = true; _leftAt = -1;   // the game clock's now, set on the next tick
-            PED.REMOVE_PED_FROM_GROUP(_ped);
-            TASK.CLEAR_PED_TASKS_IMMEDIATELY(_ped, true, true);
-            TASK.TASK_WANDER_STANDARD(_ped, 0f, 0);
-            Blips.Remove(ref _blip);
-            DeleteHorse();
-            CoopScript.Say($"{_name} heads off.");
-            CoopScript.Log("bodyguard: leaving: " + why);
-        }
-
-        void TickLeaving(long now)
-        {
-            if (!Peds.Exists(_ped)) { _ped = 0; _leaving = false; return; }
-            if (_leftAt < 0) _leftAt = now;
-            float far = Peds.Position(_ped).DistanceTo(Peds.Position(PLAYER.PLAYER_PED_ID()));
-            if (far > BodyguardRules.GoneDistance && !ENTITY.IS_ENTITY_ON_SCREEN(_ped)
-                || now - _leftAt > BodyguardRules.WalkAwayMs)
-            {
-                CoopScript.Log("bodyguard: gone");
-                Clear();
-            }
         }
 
         void TickOrder(long now)
@@ -270,7 +227,7 @@ namespace RDR2Coop.Mod
                     if (now >= _dismountUntil && !PED.IS_PED_IN_COMBAT(_ped, _target)) TASK.TASK_COMBAT_PED(_ped, _target, 0, 16);
                     break;
                 default:
-                    if (!fighting) Follow(_order == BodyguardOrder.Close ? 2f : 3.5f, now);
+                    if (!fighting) Follow(_order == BodyguardOrder.Close ? 2f : 3.5f + _slot * 1.2f, now);
                     break;
             }
         }
@@ -449,17 +406,24 @@ namespace RDR2Coop.Mod
         }
 
         // His tag over his head, drawn like a partner's (src/Mod/NameTags.cs), never in a cutscene or at a card table.
-        public void Draw(bool menusOpen)
+        // With enRage patch 0.7.0 enRage draws his name card and this one steps aside (enrageCard).
+        public void Draw(bool menusOpen, bool enrageCard)
         {
-            if (!Visuals.Names || TableGames.Busy || Cutscenes.Playing || !Exists || _dead || _leaving) return;
+            if (enrageCard || !Visuals.Names || TableGames.Busy || Cutscenes.Playing || !Spawned) return;
             if (PLAYER.PLAYER_PED_ID() == 0) return;
-            NameTags.DrawExtra(_ped, _name, Peds.Position(PLAYER.PLAYER_PED_ID()), menusOpen);
+            NameTags.DrawExtra(_ped, Name, Peds.Position(PLAYER.PLAYER_PED_ID()), menusOpen);
         }
 
         // The commands list (src/Mod/PickList.cs): one row per order, the same list the key opens.
-        void Open()
+        public void Open()
         {
-            if (!Peds.Exists(_ped)) return;
+            if (!Peds.Exists(_ped))
+            {
+                if (Record.State == GuardState.OffDuty)
+                    CoopScript.Say($"{Name} is off duty. Send him to ride with you from the crew list.");
+                else CoopScript.Say($"{Name} is laid up and will be fit again soon.");
+                return;
+            }
             PickList.Open("BODYGUARD", new List<(string, Action)>
             {
                 ("Follow me", () => Order(BodyguardOrder.Follow)),
@@ -467,8 +431,9 @@ namespace RDR2Coop.Mod
                 ("Attack my target", Attack),
                 ("Stay close", () => Order(BodyguardOrder.Close)),
                 (PED.IS_PED_ON_MOUNT(_ped) ? "Get down" : "Mount up", () => Order(BodyguardOrder.Mount)),
-                ("Dismiss", () => Leave("dismissed")),
-            }, null, $"{_name}: aim at someone, then pick Attack my target (up to 20 s after you aim).");
+                ("Send off duty", () => { Record.State = GuardState.OffDuty; Dirty = true; Despawn(); CoopScript.Say($"{Name} heads off."); }),
+                ("Let go (he won't come back)", () => { WantsRelease = true; Dirty = true; }),
+            }, null, $"{Name}: aim at someone, then pick Attack my target (up to 20 s after you aim).");
         }
 
         void Attack()
@@ -490,4 +455,6 @@ namespace RDR2Coop.Mod
             return PLAYER.GET_ENTITY_PLAYER_IS_FREE_AIMING_AT(PLAYER.PLAYER_ID(), &entity) ? entity : 0;
         }
     }
+
+    enum GuardTick { None, Died }
 }
