@@ -149,6 +149,7 @@ namespace RDR2Coop.Mod
                 case "GET /state": return Ok(DevState());
                 case "GET /nearby": return Ok(DevNearby(q.QFloat("radius", 60f), q.QInt("limit", 60)));
                 case "GET /net": return Ok(DevNet());
+                case "GET /tasks": return Ok(DevTasks(q.QInt("from", 0), q.QInt("to", 740), q.QInt("ped", 0)));
                 case "GET /watchdog": return Ok(DevWatchdog());
                 case "POST /watchdog":
                     _watchOff = q.Q("on", "1") == "0";
@@ -156,6 +157,8 @@ namespace RDR2Coop.Mod
                     return Ok(DevWatchdog());
                 case "GET /global": return DevGlobal(q);
                 case "GET /log": return Ok(DevLog(q.QInt("after", 0), q.QInt("max", 100)));
+                case "POST /anim": return Ok(DevAnim(q.Q("dict", ""), q.Q("clip", "base"), q.QInt("ms", 2000), q.QInt("flags", 0), q.QInt("ped", 0)));
+                case "POST /brush": return Ok(DevBrush(q.QInt("ped", 0), q.QInt("target", 0), q.Q("type", "Interaction_Brush")));
                 case "POST /cmd": return DevCmd(q.Body.Length > 0 ? q.Body : q.Q("line", ""));
             }
             return DevAction(q);   // CoopScript.DevActions.cs: /act, /world, /mission
@@ -306,6 +309,50 @@ namespace RDR2Coop.Mod
                 j.End();
             }
             return j.End().End();
+        }
+
+        // Which of the game's tasks the player is running right now (partner actions, plan step 1): indices of
+        // eTaskType, plus what an item interaction is and who it targets. Dev only: a full scan is 740 checks.
+        Json DevTasks(int from, int to, int ped)
+        {
+            from = Math.Max(0, Math.Min(from, 740));
+            to = Math.Max(from, Math.Min(to, 740));
+            if (ped == 0 || !Peds.Exists(ped)) ped = PLAYER.PLAYER_PED_ID();
+            var j = new Json().Obj().Key("ok").Bool(true).Key("from").Num(from).Key("to").Num(to).Key("active").Arr();
+            for (int i = from; i < to; i++) if (TASK.GET_IS_TASK_ACTIVE(ped, i)) j.Num(i);
+            j.End();
+            j.Key("item").Obj()
+             .Key("running").Bool(TASK.IS_PED_RUNNING_TASK_ITEM_INTERACTION(ped))
+             .Key("item").Hex(TASK.GET_ITEM_INTERACTION_ITEM_ID(ped))
+             .Key("state").Hex(TASK.GET_ITEM_INTERACTION_STATE(ped)).End();
+            int lootTarget = PED.GET_LOOTING_PICKUP_TARGET_ENTITY(ped);
+            j.Key("inspection").Bool(TASK.IS_PED_RUNNING_INSPECTION_TASK(ped))
+             .Key("scenario").Bool(PED.IS_PED_USING_ANY_SCENARIO(ped))
+             .Key("ransack").Num((long)TASK.GET_RANSACK_SCENARIO_POINT_PED_IS_USING(ped))
+             .Key("lootTarget").Num(lootTarget)
+             .Key("lootModel").Hex(lootTarget != 0 && ENTITY.DOES_ENTITY_EXIST(lootTarget) ? ENTITY.GET_ENTITY_MODEL(lootTarget) : 0)
+             .Key("mount").Num(PED.IS_PED_ON_MOUNT(ped) ? PED.GET_MOUNT(ped) : 0);
+            return j.End();
+        }
+
+        // Plays one animation on the player (or a ped) from the game's dictionaries, for testing a clip by eye.
+        Json DevAnim(string dict, string clip, int ms, int flags, int ped)
+        {
+            if (ped == 0 || !Peds.Exists(ped)) ped = PLAYER.PLAYER_PED_ID();
+            bool exists = dict.Length > 0 && STREAMING.DOES_ANIM_DICT_EXIST(dict);
+            if (exists) STREAMING.REQUEST_ANIM_DICT(dict);
+            bool loaded = exists && STREAMING.HAS_ANIM_DICT_LOADED(dict);
+            if (loaded) TASK.TASK_PLAY_ANIM(ped, dict, clip, 8f, -8f, ms, flags, 0f, false, 0, false, "", false);
+            return new Json().Obj().Key("ok").Bool(true).Key("ped").Num(ped).Key("exists").Bool(exists).Key("loaded").Bool(loaded).End();
+        }
+
+        // The game's own horse care on a ped and a horse, for testing the animation by eye.
+        Json DevBrush(int ped, int target, string type)
+        {
+            if (ped == 0 || !Peds.Exists(ped)) ped = PLAYER.PLAYER_PED_ID();
+            if (target == 0) target = PED.IS_PED_ON_MOUNT(ped) ? PED.GET_MOUNT(ped) : PED._GET_LAST_MOUNT(ped);
+            if (target != 0) TASK.TASK_ANIMAL_INTERACTION(ped, target, MISC.GET_HASH_KEY(type), MISC.GET_HASH_KEY("p_brushHorse02x"), true);
+            return new Json().Obj().Key("ok").Bool(target != 0).Key("ped").Num(ped).Key("target").Num(target).End();
         }
 
         Json DevNet()

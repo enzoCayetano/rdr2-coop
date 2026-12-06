@@ -5,6 +5,11 @@ the server's relay.py together with the mod.
 
 ## Unreleased
 
+## 0.10.0-beta.13 (beta, 5 Dec 2026) - protocol 14
+- Partners' eating, drinking, smoking and journal now show on their stand-in: the item and its game state are
+  sent along, so the game plays its own animation. Off with `[Visuals] Actions=No`. Looting and skinning are
+  recognised but their animation is still to do.
+
 ## 0.10.0-beta.12.2 (beta, 5 Dec 2026) - protocol 14
 - Insert (reload) leaves fewer old copies of the mod and enRage in memory: two of the things that kept
   every old copy alive are gone, so enRage's "Two copies of enRage" count grows more slowly. Not fully

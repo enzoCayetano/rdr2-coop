@@ -239,6 +239,7 @@ namespace RDR2Coop.Mod
         readonly Stance _stance = new Stance();   // their crouch, jumps, climbs and falls ([Visuals] Stance)
         readonly Emotes.Act _act = new Emotes.Act();   // the scenario it plays for its player
         readonly ReloadCue _reload = new ReloadCue();   // their reload, once per reload (src/Net/ReloadCue.cs)
+        uint _actItem, _actState;   // the item use it last started (src/Mod/PartnerActions.cs)
         uint _reloadSaid;   // the weapon its reload was last logged for
         uint _reloadWeapon;    // the gun in its hand when this reload started
         long _reloadAt;        // when its gun was ordered up
@@ -326,6 +327,7 @@ namespace RDR2Coop.Mod
             if (_wasMounted) Dismount();
             // One order at a time on foot: their scenario (they stand still by it), else a move that has
             // started, else their aim, else plain following. Skipping stance and aim meanwhile is safe: both reset after a pause.
+            if (Visuals.Actions && PartnerActions.Play(_ped, s, ref _actItem, ref _actState)) { _lastTaskMs = 0; return; }   // eating, drinking: the game's own animation
             if (Visuals.Emotes && Emotes.Play(_ped, s, now, _act)) { _lastTaskMs = 0; return; }   // sitting, leaning...: not steered meanwhile
             if (Carried.PickingUp) { _lastTaskMs = 0; return; }   // let TASK_CARRIABLE attach a shoulder load before steering overrides it
             bool stance = _stance.Show(_ped, s, now);   // a move plays: Steer only snaps it if it falls far behind

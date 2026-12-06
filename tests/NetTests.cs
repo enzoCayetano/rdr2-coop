@@ -2327,7 +2327,7 @@ static partial class NetTests
             MountPosition = new Vec3(-300.4f, 800.2f, 116f), MountHeading = 270f, Following = 2, Weapon = 0x169F59F7,
             Pose = PoseFlags.Crouching | PoseFlags.Aiming, Shots = 7, AimAt = new Vec3(-310f, 805f, 120.5f), Scenario = 0xAABBCCDD,
             Carrying = 0x11223344, CarryKind = 1, Wet = 200, Dirt = 50, Health = 180, RidingWith = 3, VehicleOwner = 2,
-            Honor = HonorTag.Pack(-5),
+            Honor = HonorTag.Pack(-5), Act = PartnerAct.Item, ActItem = 0x462C8D1C, ActState = 0xBA862294,
         };
         var bytes = Protocol.State(s);
         var p = Protocol.Read(bytes, bytes.Length);
@@ -2346,14 +2346,17 @@ static partial class NetTests
         var coverBytes = Protocol.State(s);
         Check(Protocol.Read(coverBytes, coverBytes.Length).State.Pose == (PoseFlags.Cover | PoseFlags.CoverLeft | PoseFlags.Aiming), "in cover, facing left, aiming from it");
         Check(r.Honor == HonorTag.Pack(-5), "honor on the end");
-        var v080 = Protocol.Read(bytes, bytes.Length - 2);   // a 0.8.0 - 0.9.0-beta.8 state: no vehicle owner or honor on the end
-        Check(v080 != null && v080.State.RidingWith == 3 && v080.State.VehicleOwner == 0 && v080.State.Honor == 0, "a state without the new bytes reads them as 0");
+        Check(r.Act == PartnerAct.Item && r.ActItem == 0x462C8D1C && r.ActState == 0xBA862294, "partner action on the end");
+        var v080 = Protocol.Read(bytes, bytes.Length - 11);   // a 0.8.0 - 0.9.0-beta.8 state: no vehicle owner, honor or action on the end
+        Check(v080 != null && v080.State.RidingWith == 3 && v080.State.VehicleOwner == 0 && v080.State.Honor == 0
+              && v080.State.Act == PartnerAct.None && v080.State.ActItem == 0, "a state without the new bytes reads them as 0");
+        Check(PartnerAction.IsLoot(444) && PartnerAction.IsLoot(467) && !PartnerAction.IsLoot(470), "the loot task family");
         Near(r.AimAt.Z, 120.5f, "aim point");
         // A state from 0.7.1 (weapon, no pose block) reads with default poses.
         var v071 = Protocol.Read(bytes, bytes.Length - 30);
         Check(v071 != null && v071.State.Weapon == 0x169F59F7 && v071.State.Pose == PoseFlags.None && v071.State.Carrying == 0, "0.7.1 state");
         // A state from before 0.7.1 (no weapon on the end) still reads, with empty hands.
-        var old = Protocol.Read(bytes, bytes.Length - 30 - 4);
+        var old = Protocol.Read(bytes, bytes.Length - 30 - 4 - 9);   // + 9: the vehicle owner, honor and action bytes after it
         Check(old != null && old.State.Seq == 42 && old.State.Weapon == 0, "old state without the weapon");
     }
 
@@ -2361,7 +2364,7 @@ static partial class NetTests
     {
         Check(Protocol.Read(new byte[] { 1, 2, 3, 4, 5, 6 }, 6) == null, "bad magic");
         var bytes = Protocol.State(At(1, 5));
-        Check(Protocol.Read(bytes, bytes.Length - 30 - 4 - 3) == null, "truncated state");   // into the fields every version sends (the weapon on the end is optional)
+        Check(Protocol.Read(bytes, bytes.Length - 30 - 4 - 3 - 9) == null, "truncated state");   // into the fields every version sends (the weapon on the end is optional)
         var hello = Protocol.Hello("Alice", false);
         Check(Protocol.Read(hello, hello.Length - 2) == null, "truncated name");
         var bad = (byte[])hello.Clone();

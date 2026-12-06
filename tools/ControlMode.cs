@@ -15,6 +15,7 @@
 //   down | up                      lie downed waiting for a revive / get up
 //   revive [player=<id>]           revive a downed player (the real one by default)
 //   health pct                     the health share it reports (party list)
+//   act [kind=1] [item=0x...] [state=0x...]   report an everyday action: 1 item use (the hashes from GET /tasks), 2 loot
 //   notice kind text [to=255]      send any notice (kind by name: Chat, Ping, Emote...)
 //   world [max=20]                 print the NPCs of the area it shares
 //   status                         print where it is and what it's doing
@@ -143,6 +144,9 @@ static class ControlMode
     static float N(Dictionary<string, string> c, string k, float fallback) =>
         c.TryGetValue(k, out var v) && float.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out float f) ? f : fallback;
     static bool B(Dictionary<string, string> c, string k) => c.TryGetValue(k, out var v) && (v == "true" || v == "1");
+    // A number, in hex with 0x or plain decimal: item and state hashes come from the probe in hex.
+    static uint U(Dictionary<string, string> c, string k) =>
+        c.TryGetValue(k, out var v) && uint.TryParse(v.StartsWith("0x") ? v.Substring(2) : v, v.StartsWith("0x") ? NumberStyles.HexNumber : NumberStyles.None, CultureInfo.InvariantCulture, out uint n) ? n : 0;
 
     // ---- the bot -------------------------------------------------------------------------------------------
 
@@ -178,6 +182,8 @@ static class ControlMode
         Vec3? aimAt = null;
         uint weapon = 0;
         byte health = 255;
+        PartnerAct act = PartnerAct.None;
+        uint actItem = 0, actState = 0;
         long lastStatus = 0;
         bool assist = false;
         int assistEvery = 1500, assistDamage = 34;
@@ -307,6 +313,11 @@ static class ControlMode
                                 break;
                             }
                         case "health": health = (byte)Math.Max(0, Math.Min(255, N(c, "pct", 100) * 255 / 100)); break;
+                        case "act":
+                            act = (PartnerAct)(int)N(c, "kind", 1);
+                            actItem = U(c, "item"); actState = U(c, "state");
+                            Emit("act", "kind", act.ToString(), "item", "0x" + actItem.ToString("X8"), "state", "0x" + actState.ToString("X8"));
+                            break;
                         case "notice":
                             {
                                 if (!Enum.TryParse(S(c, "kind", "Text"), true, out NoticeKind k)) { Emit("error", "error", "unknown notice kind"); break; }
@@ -382,6 +393,7 @@ static class ControlMode
                         if (x.Dead && shotAt.Contains(x.Id) && killed.Add(x.Id)) Emit("killed", "entity", (int)x.Id, "model", "0x" + x.Model.ToString("X8"));
                 }
                 if (downed) s.Flags |= StateFlags.Downed;
+                if (act != PartnerAct.None) { s.Act = act; s.ActItem = actItem; s.ActState = actState; }
                 if (aimPlayer) { s.Pose |= PoseFlags.Aiming | PoseFlags.FriendlyFire; s.AimAt = o; }
                 else if (aimAt.HasValue) { s.Pose |= PoseFlags.Aiming; s.AimAt = aimAt.Value; }
                 link.SendState(s);
