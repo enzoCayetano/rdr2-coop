@@ -4,6 +4,8 @@ Servers and players must run the same protocol version; when it changes, update
 the server's relay.py together with the mod.
 
 ## Unreleased
+
+## 0.10.0-beta.13 (beta, 5 Dec 2026) - protocol 14
 - Partners' eating, drinking, smoking and journal now show on their stand-in: the item and its game state are
   sent along, so the game plays its own animation. Off with `[Visuals] Actions=No`. Looting and skinning are
   recognised but their animation is still to do.
