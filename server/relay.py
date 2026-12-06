@@ -120,7 +120,7 @@ class Relay:
     """All routing logic, with no sockets, so tests can drive it directly.
     handle() returns a list of (bytes, addr) to send."""
 
-    def __init__(self, password, clock=time.monotonic, log=print, name="RDR2 Co-op server"):
+    def __init__(self, password, clock=time.monotonic, log=print, name="RDR2 Redux server"):
         self.key = password.encode()
         self.name = name
         self.clock = clock
@@ -315,7 +315,7 @@ def write_status(path, relay, empty_since, now):
     os.replace(tmp, path)
 
 
-def serve(port, password, bind="0.0.0.0", name="RDR2 Co-op server", list_server=None, status_file=None):
+def serve(port, password, bind="0.0.0.0", name="RDR2 Redux server", list_server=None, status_file=None):
     relay = Relay(password, log=lambda m: print(time.strftime("%H:%M:%S"), m, flush=True), name=name)
     stop = threading.Event()
     if list_server:   # player counts are read without a lock: a stale count for a minute is fine
@@ -392,7 +392,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--port", type=int, default=27460, help="UDP port (default 27460)")
     ap.add_argument("--bind", default="0.0.0.0", help="address to listen on (default: all)")
-    ap.add_argument("--name", default="RDR2 Co-op server", help="room name in the server browser")
+    ap.add_argument("--name", default="RDR2 Redux server", help="room name in the server browser")
     ap.add_argument("--public", action="store_true", help="list the room in the online server browser")
     ap.add_argument("--list-server", default=DEFAULT_LIST_SERVER, help="online room list URL")
     ap.add_argument("--status-file", help="write who's in the room to this JSON file every few seconds")

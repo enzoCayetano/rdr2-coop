@@ -345,7 +345,7 @@ class RelayTest(unittest.TestCase):
         self.assertLessEqual(len(ans), len(q), "answer never bigger than the question")
         version, players, most = struct.unpack_from("<iBB", ans, 4)
         name, _ = R.read_string(ans, 10)
-        self.assertEqual((ans[:4], version, players, most, name), (R.ANSWER, R.VERSION, 1, 4, "RDR2 Co-op server"))
+        self.assertEqual((ans[:4], version, players, most, name), (R.ANSWER, R.VERSION, 1, 4, "RDR2 Redux server"))
 
     def test_hello_flood_is_rate_limited(self):
         outs = [self.r.handle(hello("spam"), ("4.4.4.4", p)) for p in range(30)]

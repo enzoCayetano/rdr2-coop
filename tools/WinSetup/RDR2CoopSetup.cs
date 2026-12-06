@@ -28,7 +28,7 @@ static class Setup
     const string ShrSha256 = "a3be69dcd33e6cffe316d7c17ee5c4f7fcedf0c7b7fa8cf68177398e6594c39f";
     const string GuideUrl = "https://enzocayetano.github.io/rdr2-redux/";
     const string ConnectGuideUrl = "https://enzocayetano.github.io/rdr2-redux/#connect";
-    const string FirewallRule = "RDR2 Redux server";
+    const string FirewallRule = "RDR2 Co-op server";
 
     static readonly Version ShrVersion = new Version(1, 0, 1491, 17);
     static readonly string Here = AppDomain.CurrentDomain.BaseDirectory;
