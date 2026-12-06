@@ -54,9 +54,6 @@ normal).
   good. Up to three men ride with you, as slots unlock through a man's record. They wait while a
   partner is in your game and come back when you're alone (`[Gameplay] Bodyguard`, and `[Keys]
   Bodyguard` for the crew).
-- **enRage knows your bodyguards**: with enRage 0.9.7.1 and the co-op patch 0.7.0, enRage shows
-  your men's real names on its name cards, writes their backstory, counts their kills as yours and
-  reports their deaths. With an older patch they keep the co-op mod's own name tag.
 - **Partners see me as**: pick the story character your partners see you as.
 - **Shared slow motion**: one player's Dead Eye slows every game (the weapon wheel stays at normal
   speed; off by default).
