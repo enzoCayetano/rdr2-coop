@@ -3,6 +3,9 @@
 For enRage 0.9.7.1 (Nexus mod 10967). Needs RDR2 Co-op; host only. For enRage 0.9.6, use patch 0.5.0;
 for 0.9.5.2, patch 0.4.3; for 0.9.5.1, patch 0.4.1.
 
+## 0.7.5 (5 Dec 2026) - for enRage 0.9.7.1; needs RDR2 Co-op 0.10.0-beta.19.3 or newer
+- Fixed: a bodyguard in the Van der Linde roster carries no gang hate and shows his nature and past on his page instead of reading as a nemesis who hunts you.
+
 ## 0.7.4 (5 Dec 2026) - for enRage 0.9.7.1; needs RDR2 Co-op 0.10.0-beta.19.2 or newer
 - Fixed: the Van der Linde page lists the co-op bodyguards as well as the story cast, so a hired man has his own entry and page.
 

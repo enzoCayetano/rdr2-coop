@@ -5,6 +5,9 @@ the server's relay.py together with the mod.
 
 ## Unreleased
 
+## 0.10.0-beta.19.3 (beta, 5 Dec 2026) - protocol 14
+- Fixed: a bodyguard's enRage page no longer reads as a murderous nemesis; his nature and past show (patch 0.7.5).
+
 ## 0.10.0-beta.19.2 (beta, 5 Dec 2026) - protocol 14
 - Fixed: bodyguards now appear on enRage's Van der Linde page with their own entry (patch 0.7.4).
 
